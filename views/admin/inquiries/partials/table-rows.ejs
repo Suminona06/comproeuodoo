@@ -1,6 +1,14 @@
 <% if (inquiries && inquiries.length > 0) { %>
   <% inquiries.forEach(function(item) { %>
     <tr data-status="<%= item.status %>" id="inq-row-<%= item.id %>">
+      <td class="adm-bulk-col">
+        <input
+          type="checkbox"
+          class="adm-bulk-check"
+          data-bulk-id="<%= item.id %>"
+          aria-label="<%= typeof t === 'function' ? t('admin_bulk.select_row', { name: item.name || item.company || ('#' + item.id) }) : ('Pilih ' + (item.name || item.company || ('#' + item.id))) %>"
+        >
+      </td>
       <td>
         <span class="adm-inq-time-val">
           <%= new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) %>
@@ -51,7 +59,7 @@
   <% }); %>
 <% } else { %>
   <tr>
-    <td colspan="6" class="adm-inq-empty-td">
+    <td colspan="7" class="adm-inq-empty-td">
       Tidak ada data permintaan penawaran pada filter ini.
     </td>
   </tr>

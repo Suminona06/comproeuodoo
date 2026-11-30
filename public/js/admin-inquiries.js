@@ -162,7 +162,107 @@ const paginationOptions = {
   }
 };
 
-function loadInquiries(url, opts = {}) {
+function updateSidebarPendingBadge(baruCount) {
+  let badge = document.getElementById('sidePendingCount');
+  if (baruCount <= 0) {
+    if (badge) {
+      badge.hidden = true;
+      badge.classList.add('adm-d-none');
+    }
+    return;
+  }
+
+  if (!badge) {
+    const navLink = document.querySelector('a.nav-item[href="/admin/inquiries"]');
+    if (!navLink) return;
+    badge = document.createElement('span');
+    badge.className = 'nav-badge';
+    badge.id = 'sidePendingCount';
+    navLink.appendChild(badge);
+  }
+  badge.textContent = String(baruCount);
+  badge.hidden = false;
+  badge.classList.remove('adm-d-none');
+}
+
+function updateInquiryStatsUI(stats) {
+  if (!stats || typeof stats !== 'object') return;
+
+  ['baru', 'dibaca', 'ditindaklanjuti', 'total'].forEach((key) => {
+    const el = document.querySelector(`[data-inq-stat="${key}"]`);
+    if (el && stats[key] !== undefined) el.textContent = String(stats[key]);
+  });
+
+  const baruCount = Number(stats.baru) || 0;
+  const baruMeta = document.querySelector('[data-inq-baru-meta]');
+  if (baruMeta) {
+    baruMeta.classList.toggle('highlight', baruCount > 0);
+    baruMeta.textContent = baruCount > 0
+      ? `${baruCount} butuh respon tim sales`
+      : 'Semua telah ditinjau';
+  }
+
+  const tabMap = {
+    all: stats.total,
+    baru: stats.baru,
+    dibaca: stats.dibaca,
+    ditindaklanjuti: stats.ditindaklanjuti,
+    ditolak: stats.ditolak
+  };
+  Object.entries(tabMap).forEach(([key, val]) => {
+    const el = document.querySelector(`[data-inq-tab-count="${key}"]`);
+    if (el && val !== undefined) el.textContent = String(val);
+  });
+
+  updateSidebarPendingBadge(baruCount);
+}
+
+function rebindInquiriesPagination(data) {
+  const pgnWrap = document.getElementById('inquiryPaginationWrap');
+  if (pgnWrap && data.paginationHtml) {
+    pgnWrap.innerHTML = data.paginationHtml;
+  }
+
+  const newBar = document.getElementById('inquiryPaginationBar') || document.querySelector('.pgn-bar');
+  if (!newBar) return;
+  if (window.EuDropdown && typeof window.EuDropdown.init === 'function') {
+    window.EuDropdown.init(newBar);
+  }
+  if (window.EuPagination) {
+    window.EuPagination.bind(newBar, paginationOptions);
+  }
+}
+
+function handleInquiriesLoaded(data, tbody) {
+  if (tbody) {
+    tbody.innerHTML = data.rowsHtml;
+    tbody.style.opacity = '1';
+    window.initEuDropdowns(tbody);
+  }
+  document.dispatchEvent(new CustomEvent('admin:table-loaded'));
+
+  if (data.stats) updateInquiryStatsUI(data.stats);
+
+  inquiriesData = data.inquiries || [];
+  const dataScript = document.getElementById('inquiriesDataJson');
+  if (dataScript) dataScript.textContent = JSON.stringify(inquiriesData);
+
+  rebindInquiriesPagination(data);
+
+  if (inquiriesData.length === 0 && data.currentPage > 1) {
+    const prevPage = Math.max(1, data.currentPage - 1);
+    const newUrl = window.EuPagination.createPaginationUrl(
+      '/admin/inquiries',
+      { status: currentStatus, search: searchQuery },
+      prevPage,
+      data.perPage
+    );
+    window.EuPagination.updateUrlState(newUrl, true);
+    loadInquiries(newUrl, { isPopState: false });
+  }
+}
+
+function loadInquiries(url, _opts = {}) {
   const tbody = document.getElementById('inquiryTableBody');
   if (tbody) {
     tbody.style.opacity = '0.5';
@@ -170,50 +270,7 @@ function loadInquiries(url, opts = {}) {
 
   window.EuPagination.fetchPageData(
     url,
-    (data) => {
-      if (tbody) {
-        tbody.innerHTML = data.rowsHtml;
-        tbody.style.opacity = '1';
-      }
-
-      const pgnWrap = document.getElementById('inquiryPaginationWrap');
-      if (pgnWrap && data.paginationHtml) {
-        pgnWrap.innerHTML = data.paginationHtml;
-      }
-
-      inquiriesData = data.inquiries || [];
-      const dataScript = document.getElementById('inquiriesDataJson');
-      if (dataScript) {
-        dataScript.textContent = JSON.stringify(inquiriesData);
-      }
-
-      if (tbody) {
-        if (window.EuDropdown && typeof window.EuDropdown.init === 'function') {
-          window.EuDropdown.init(tbody);
-        }
-        if (typeof window.initEuDropdowns === 'function') {
-          window.initEuDropdowns(tbody);
-        }
-      }
-
-      const newBar = document.getElementById('inquiryPaginationBar') || document.querySelector('.pgn-bar');
-      if (newBar && window.EuPagination) {
-        window.EuPagination.bind(newBar, paginationOptions);
-      }
-
-      // Mundur otomatis jika halaman terakhir kosong setelah aksi
-      if (inquiriesData.length === 0 && data.currentPage > 1) {
-        const prevPage = Math.max(1, data.currentPage - 1);
-        const newUrl = window.EuPagination.createPaginationUrl(
-          '/admin/inquiries',
-          { status: currentStatus, search: searchQuery },
-          prevPage,
-          data.perPage
-        );
-        window.EuPagination.updateUrlState(newUrl, true);
-        loadInquiries(newUrl, { isPopState: false });
-      }
-    },
+    (data) => handleInquiriesLoaded(data, tbody),
     () => {
       if (tbody) tbody.style.opacity = '1';
       if (typeof window.showToast === 'function') {
@@ -221,6 +278,19 @@ function loadInquiries(url, opts = {}) {
       }
     }
   );
+}
+
+function registerBulkDeleteRefresh() {
+  if (!window.AdminBulkSelect || typeof window.AdminBulkSelect.registerRefreshHandler !== 'function') {
+    return;
+  }
+  window.AdminBulkSelect.registerRefreshHandler('inquiries', (data) => {
+    if (data && data.stats) {
+      updateInquiryStatsUI(data.stats);
+    }
+    const activeUrl = `${window.location.pathname}${window.location.search}`;
+    loadInquiries(activeUrl, { isPopState: false });
+  });
 }
 
 function syncFilterAndSearchUI() {
@@ -266,6 +336,7 @@ function initInquiriesEvents() {
   if (window.EuPagination) {
     window.EuPagination.init(paginationOptions);
   }
+  registerBulkDeleteRefresh();
 
   // Delegasi klik tombol tinjau cepat
   document.addEventListener('click', (e) => {

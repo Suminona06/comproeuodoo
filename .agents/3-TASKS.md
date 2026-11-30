@@ -81,7 +81,7 @@
 - **Skill Relevan:** `code-simplification`.
 - **Verifikasi Deterministik:** `npm run lint && npm run lint:i18n`
 
-### [TODO] `T-479` `[Tier: Argon Medium]` - UI Bulk Delete Inquiry/RFQ & Sinkronisasi Fetch + Statistik
+### [DONE] `T-479` `[Tier: Argon Medium]` - UI Bulk Delete Inquiry/RFQ & Sinkronisasi Fetch + Statistik
 - **File Terdampak (3):** `views/admin/inquiries/index.ejs`, `views/admin/inquiries/partials/table-rows.ejs`, `public/js/admin-inquiries.js`.
 - **Langkah Kerja:**
   1. Di `views/admin/inquiries/index.ejs`, pasang atribut `data-bulk-table="inquiries"`, `data-bulk-endpoint="/admin/inquiries/bulk-delete"`, dan `data-bulk-mode="fetch"` (Keputusan `4a`) pada `.table-card`.
@@ -97,7 +97,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-ui`.
 - **Verifikasi Deterministik:** `npm run lint && npm run lint:views && npm run lint:i18n`
 
-### [TODO] `T-480` `[Tier: Hydrogen Medium]` - UI Bulk Delete Banner Hero & Merek Terdaftar
+### [DONE] `T-480` `[Tier: Hydrogen Medium]` - UI Bulk Delete Banner Hero & Merek Terdaftar
 - **File Terdampak (2):** `views/admin/banners/index.ejs`, `views/admin/brands/index.ejs`.
 - **Langkah Kerja:**
   1. Di `views/admin/banners/index.ejs`, pasang `data-bulk-table="banners"`, `data-bulk-endpoint="/admin/banners/bulk-delete"`, `data-bulk-mode="reload"` pada `.table-card`; tambahkan `.adm-bulk-toolbar-group` berisi tombol `.adm-btn.adm-btn-danger.adm-btn-sm.adm-bulk-delete-btn.adm-bulk-hidden` (`t('admin_bulk.confirm_banners')`) di `.table-toolbar`.
