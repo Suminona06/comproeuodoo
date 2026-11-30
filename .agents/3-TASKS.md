@@ -143,7 +143,7 @@
 - **Skill Relevan:** `antislop-ui`, `antislop-layoutmobile`.
 - **Verifikasi Deterministik:** `npm run lint && node --test tests/test-dropdown-css.js`
 
-### [TODO] `T-483` `[Tier: Argon Medium]` - Drag-and-Drop Reorder Galeri Foto Produk (EJS + Pointer Events, Keyboard & Badge Urut)
+### [DONE] `T-483` `[Tier: Argon Medium]` - Drag-and-Drop Reorder Galeri Foto Produk (EJS + Pointer Events, Keyboard & Badge Urut)
 - **File Terdampak (2):** `views/admin/products/partials/gallery.ejs`, `public/js/admin-product-form.js`.
 - **Langkah Kerja:**
   1. Di `views/admin/products/partials/gallery.ejs`:
@@ -166,7 +166,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-human`.
 - **Verifikasi Deterministik:** `npm run lint && npm run lint:views && npm run lint:i18n`
 
-### [TODO] `T-484` `[Tier: Hydrogen Medium]` - CSS Drag-and-Drop Galeri Produk, Badge Urut & Pembersihan CSS Mati
+### [DONE] `T-484` `[Tier: Hydrogen Medium]` - CSS Drag-and-Drop Galeri Produk, Badge Urut & Pembersihan CSS Mati
 - **File Terdampak (1):** `public/css/admin/page-catalog.css`.
 - **Langkah Kerja:**
   1. Hapus aturan CSS mati `.prod-gallery-reorder`, `.prod-gallery-btn-move`, `.prod-gallery-btn-move:hover`, dan selector `.prod-gallery-btn-move:focus-visible`.

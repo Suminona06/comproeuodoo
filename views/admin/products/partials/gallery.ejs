@@ -2,6 +2,12 @@
   const p = typeof product !== 'undefined' ? product : (typeof formData !== 'undefined' ? formData : {});
   const imgUrl = p.image_url || '';
   const galleryVal = p.gallery_images ? (typeof p.gallery_images === 'string' ? p.gallery_images : JSON.stringify(p.gallery_images)) : '[]';
+  const galleryTitle = typeof t === 'function' ? t('admin_products.gallery_title') : 'Foto Gallery';
+  const galleryHint = typeof t === 'function' ? t('admin_products.gallery_hint') : 'Pilih beberapa foto sekaligus. Seret foto atau gunakan tombol panah kiri/kanan pada keyboard untuk mengatur urutan, atau hapus dengan ×.';
+  const galleryDragAria = typeof t === 'function' ? t('admin_products.gallery_drag_aria') : 'Seret atau gunakan panah kiri/kanan untuk mengatur urutan foto {index}';
+  const galleryMovedAria = typeof t === 'function' ? t('admin_products.gallery_moved_aria') : 'Foto dipindahkan ke posisi {position} dari {total}';
+  const galleryRemove = typeof t === 'function' ? t('admin_products.gallery_remove') : 'Hapus foto';
+  const galleryItems = Array.isArray(p.gallery_items) ? p.gallery_items.filter(function(it) { return it && it.url; }) : [];
 %>
 <div class="form-card">
   <div class="form-card-title">2. Foto Utama &amp; Galeri Produk</div>
@@ -38,27 +44,21 @@
           <svg class="adm-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           <span>Pilih Foto</span>
         </button>
-        <span class="prod-gallery-hint">Pilih beberapa foto sekaligus. Atur urutan dengan tombol ▲ ▼ atau hapus dengan &times;.</span>
+        <span class="prod-gallery-hint"><%= galleryHint %></span>
       </div>
       <input type="hidden" id="gallery_images_input" name="gallery_images" value="<%= galleryVal %>">
-      <div class="prod-gallery-strip" id="prodGalleryStrip">
-        <% if (Array.isArray(p.gallery_items)) { %>
-          <% p.gallery_items.forEach(function(item) { %>
-            <% if (item && item.url) { %>
-              <div class="prod-gallery-item" data-id="<%= item.id || '' %>" data-url="<%= item.url %>">
-                <div class="prod-gallery-thumb-box">
-                  <img src="<%= item.url %>" alt="" class="prod-gallery-thumb" width="64" height="64" loading="lazy">
-                  <button type="button" class="prod-gallery-btn-del" title="Hapus foto" aria-label="Hapus foto"><svg class="prod-gallery-icon-del" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-                </div>
-                <div class="prod-gallery-reorder">
-                  <button type="button" class="prod-gallery-btn-move prod-gallery-btn-up" title="Geser ke kiri / atas" aria-label="Geser ke kiri">▲</button>
-                  <button type="button" class="prod-gallery-btn-move prod-gallery-btn-down" title="Geser ke kanan / bawah" aria-label="Geser ke kanan">▼</button>
-                </div>
-              </div>
-            <% } %>
-          <% }); %>
-        <% } %>
+      <div class="prod-gallery-strip" id="prodGalleryStrip" role="list" aria-label="<%= galleryTitle %>" data-msg-drag-aria="<%= galleryDragAria %>" data-msg-moved-aria="<%= galleryMovedAria %>" data-msg-remove="<%= galleryRemove %>">
+        <% galleryItems.forEach(function(item, idx) { %>
+          <div class="prod-gallery-item" role="listitem" tabindex="0" data-index="<%= idx %>" data-id="<%= item.id || '' %>" data-url="<%= item.url %>" aria-label="<%= galleryDragAria.replace('{index}', String(idx + 1)) %>">
+            <div class="prod-gallery-thumb-box">
+              <span class="prod-gallery-order-badge" aria-hidden="true"><%= idx + 1 %></span>
+              <img src="<%= item.url %>" alt="" class="prod-gallery-thumb" width="64" height="64" loading="lazy" draggable="false">
+              <button type="button" class="prod-gallery-btn-del" title="<%= galleryRemove %>" aria-label="<%= galleryRemove %>"><svg class="prod-gallery-icon-del" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+          </div>
+        <% }); %>
       </div>
+      <div class="prod-gallery-live sr-only" id="prodGalleryLive" aria-live="polite" aria-atomic="true"></div>
     </div>
   </div>
 </div>
