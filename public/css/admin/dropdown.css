@@ -13,7 +13,10 @@
 }
 
 .table-card:has(.eu-dd.is-open),
-.table-scroll-wrapper:has(.eu-dd.is-open) {
+.table-scroll-wrapper:has(.eu-dd.is-open),
+.pgn-bar:has(.eu-dd.is-open),
+.adm-inq-pagination-wrap:has(.eu-dd.is-open),
+.adm-prod-pagination-wrap:has(.eu-dd.is-open) {
   overflow: visible !important;
 }
 

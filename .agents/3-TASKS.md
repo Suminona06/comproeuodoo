@@ -112,7 +112,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-layoutmobile`.
 - **Verifikasi Deterministik:** `npm run lint:views && npm run lint:i18n`
 
-### [TODO] `T-481` `[Tier: Argon Medium]` - Migrasi Dropdown `Baris per halaman` Paginasi Admin ke `.eu-dd--outlined` Kompak (EJS + JS)
+### [DONE] `T-481` `[Tier: Argon Medium]` - Migrasi Dropdown `Baris per halaman` Paginasi Admin ke `.eu-dd--outlined` Kompak (EJS + JS)
 - **File Terdampak (3):** `views/partials/pagination.ejs`, `public/js/pagination.js`, `public/js/admin-products.js`.
 - **Langkah Kerja:**
   1. Di `views/partials/pagination.ejs` khusus dalam blok `<% if (!isPublic) { %>`, tambahkan class `.pgn-dd-wrap` pada `.pgn-select-wrap` dan pasang atribut `data-eu-dropdown="outlined"` (Keputusan `3a`), `data-eu-size="sm"`, dan `data-inline="true"` pada `<select id="<%= selectId %>" class="pgn-per-page-select">`.
@@ -127,7 +127,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-human`.
 - **Verifikasi Deterministik:** `npm run lint && npm run lint:views && node --test tests/test-t312-unified-pagination.js`
 
-### [TODO] `T-482` `[Tier: Hydrogen Medium]` - Styling Kompak `.eu-dd--outlined` pada Paginasi Admin & Anti-Overflow Panel
+### [DONE] `T-482` `[Tier: Hydrogen Medium]` - Styling Kompak `.eu-dd--outlined` pada Paginasi Admin & Anti-Overflow Panel
 - **File Terdampak (2):** `public/css/admin/pagination.css`, `public/css/admin/dropdown.css`.
 - **Langkah Kerja:**
   1. Di `public/css/admin/pagination.css`, ganti aturan styling `<select>` native (`.pgn-per-page-select` termasuk data-URI SVG panah) dengan aturan ter-scope khusus `.pgn-per-page .eu-dd*` & `.pgn-dd-wrap`:
