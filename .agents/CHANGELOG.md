@@ -76,3 +76,5 @@
 - 2026-11-28 | Pembersihan legacy CSS header, eliminasi garis batas header-hero, peningkatan tipografi `.nav-link`, animasi drawer mobile GSAP GPU swipe-down interaktif dengan gestur swipe-up mengikuti jari, serta QA E2E Playwright 7 viewport ID/EN & audit CDP 4x CPU throttling | T-472..T-474
 
 - 2026-11-30 | Bulk delete 3 modul admin (`inquiries`, `banners` proteksi 409 min 1 aktif, `brands` sinkron `#liveSearchInput`), migrasi dropdown paginasi admin `.eu-dd--outlined` kompak anti-clipping, drag-and-drop galeri foto produk (Pointer Events, badge urut, keyboard + `aria-live`), serta unit/HTTP/Playwright QA multi-viewport | T-475..T-485
+
+- 2026-11-30 | Perbaikan kesimetrisan geometri & hover Counter 2x2 (`.abt-cnt-*` `grid-auto-rows: 1fr`, `0px` drift), tokenisasi & penghalusan *soft localized scrim* overlay kartu T-I-C-K-E-T (`--tkt-overlay-*` zero-blue WCAG AA), serta regression guard CSS modular & QA Playwright `/about` 6 viewport ID/EN | T-486..T-488

@@ -2010,3 +2010,15 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-485: Unit Test, HTTP Security Test & Playwright QA Multi-Viewport [DONE]
 - **File Terdampak:** `tests/test-admin-bulk-delete-3mod-services.js`, `tests/test-admin-bulk-delete-3mod-http.js`, `tests/test-admin-pgn-dd-gallery-dnd-qa.js`
 - **Verifikasi:** 12 unit test service/controller (termasuk 409 banner & 500 DB error masking), 6 HTTP CSRF/RBAC/route-order integration tests, dan Playwright QA multi-viewport (`320px`–`1440px` + zoom `125%`, ID & EN, 0 console/page/CSS error, regresi nol `/news` & `/`) lulus 100%. Selesai 2026-11-30.
+
+### T-486: Perbaikan Kesimetrisan Geometri & Hover Counter 2x2 (`.abt-cnt-*`) [DONE]
+- **File Terdampak:** `public/css/components/about-story.css`
+- **Verifikasi:** Penambahan `grid-auto-rows: 1fr` (dan `grid-template-rows: repeat(2, minmax(0, 1fr))` pada `--quad`), penghapusan `translateY` pada hover kartu (`0px` drift), serta verifikasi notch konsentris `320px-1440px` (`0` raw hex, `<= 620` baris); `lint` & `test-public-css-modular.js` lulus. Selesai 2026-11-30.
+
+### T-487: Tokenisasi & Penghalusan Overlay Kartu T-I-C-K-E-T (`.abt-tkt-overlay`) [DONE]
+- **File Terdampak:** `public/css/tokens.css`, `public/css/components/about-ticket.css`, `views/partials/head.ejs`
+- **Verifikasi:** 6 token hijau gelap zero-blue (`--tkt-overlay-idle`, `--tkt-overlay-active`, `--tkt-overlay-mobile-idle`, `--tkt-overlay-mobile-active`, `--tkt-text-shadow-title`, `--tkt-text-shadow-body`) dengan *soft localized scrim* pada desktop/tablet/mobile (`>= 4.5:1` WCAG AA) dan pembaruan `?v=` di `head.ejs`; `lint`, `lint:views`, & `test-public-css-modular.js` lulus. Selesai 2026-11-30.
+
+### T-488: Pengujian Kontrak CSS Modular & QA Playwright Multi-Viewport `/about` [DONE]
+- **File Terdampak:** `tests/test-public-css-modular.js`, `tests/test-about-counter-ticket-qa.js`
+- **Verifikasi:** Regression guard kontrak `about-story.css`, `about-ticket.css`, & token `--tkt-*` pada `test-public-css-modular.js` (7/7 pass) serta QA Playwright `/about` 6 viewport (`320`–`1440`) x 2 bahasa (`ID` & `EN`) untuk simetri Counter 2x2 (`<= 1px` offset, `<= 0.5px` row delta, `0px` hover drift), overlay/interaksi T-I-C-K-E-T + kontras WCAG AA, `prefers-reduced-motion`, dan regresi penuh `/about` lulus 100%. Selesai 2026-11-30.
