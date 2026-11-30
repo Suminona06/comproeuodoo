@@ -39,7 +39,7 @@
 
 ---
 
-### [ ] `T-487` [Tier: Argon Medium] Tokenisasi & Penghalusan Overlay Kartu T-I-C-K-E-T (`.abt-tkt-overlay`)
+### [DONE] `T-487` [Tier: Argon Medium] Tokenisasi & Penghalusan Overlay Kartu T-I-C-K-E-T (`.abt-tkt-overlay`)
 - **Proposal & Spek:** `changes/2026-11-30_about-counter-alignment-and-ticket-overlay.md`, `.agents/prd/public-about.md` (`FR-32`), `.agents/tech/public-about-ticket.md` §2.B.
 - **Tujuan:** Memindahkan definisi overlay gelap kartu T-I-C-K-E-T ke token hijau gelap zero-blue di `public/css/tokens.css`, menerapkan gaya *soft localized scrim* (Keputusan 1a, 2a, 3a) pada desktop, tablet, dan mobile agar warna foto alami dan jelas sambil menjaga kontras teks putih WCAG AA (`>= 4.5:1`).
 - **File Terdampak (3 file):**

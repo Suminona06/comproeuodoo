@@ -89,6 +89,16 @@
   --hero-heading-text-shadow: 0 2px 14px rgba(7, 31, 23, 0.60), 0 1px 4px rgba(0, 0, 0, 0.45);
   --hero-explore-track: rgba(255, 255, 255, 0.45);
   --hero-explore-runner: rgba(255, 255, 255, 1);
+
+  /* T-I-C-K-E-T Accordion Overlay & Text Shadow Tokens */
+  --tkt-overlay-idle: linear-gradient(180deg, rgba(7, 31, 23, 0.32) 0%, rgba(7, 31, 23, 0.44) 52%, rgba(7, 31, 23, 0.60) 100%);
+  --tkt-overlay-active:
+    linear-gradient(180deg, rgba(7, 31, 23, 0.14) 0%, rgba(7, 31, 23, 0.10) 42%, rgba(7, 31, 23, 0.58) 72%, rgba(7, 31, 23, 0.78) 100%),
+    linear-gradient(90deg, rgba(7, 31, 23, 0.42) 0%, rgba(7, 31, 23, 0.18) 22%, rgba(7, 31, 23, 0) 42%);
+  --tkt-overlay-mobile-idle: linear-gradient(180deg, rgba(7, 31, 23, 0.52) 0%, rgba(7, 31, 23, 0.56) 50%, rgba(7, 31, 23, 0.60) 100%);
+  --tkt-overlay-mobile-active: linear-gradient(180deg, rgba(7, 31, 23, 0.48) 0%, rgba(7, 31, 23, 0.16) 24%, rgba(7, 31, 23, 0.12) 44%, rgba(7, 31, 23, 0.58) 68%, rgba(7, 31, 23, 0.78) 100%);
+  --tkt-text-shadow-title: 0 2px 12px rgba(7, 31, 23, 0.72), 0 1px 3px rgba(7, 31, 23, 0.56);
+  --tkt-text-shadow-body: 0 1px 8px rgba(7, 31, 23, 0.70), 0 1px 2px rgba(7, 31, 23, 0.54);
   --color-secondary-navy: #071f17;
   --color-navy-deep: #071f17;
   --color-navy-surface: #0b281e;
