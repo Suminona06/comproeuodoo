@@ -76,7 +76,7 @@
 
 ---
 
-### [ ] `T-488` [Tier: Argon Medium] Pengujian Kontrak CSS Modular & QA Playwright Multi-Viewport `/about`
+### [DONE] `T-488` [Tier: Argon Medium] Pengujian Kontrak CSS Modular & QA Playwright Multi-Viewport `/about`
 - **Proposal & Spek:** `changes/2026-11-30_about-counter-alignment-and-ticket-overlay.md`, `.agents/tech/public-ui-css.md` §5.
 - **Tujuan:** Menambahkan regression guard otomatis pada tes CSS modular dan menjalankan verifikasi Playwright deterministik multi-viewport (`320px-1440px`, ID & EN) untuk kesimetrisan Counter 2x2, overlay & kontras T-I-C-K-E-T, serta regresi penuh halaman `/about`.
 - **File Terdampak (2 file):**

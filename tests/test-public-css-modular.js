@@ -241,4 +241,41 @@ describe('Public CSS Modular Architecture (T-449)', () => {
       );
     }
   });
+
+  it('g) about-story.css, about-ticket.css, and tokens.css enforce Counter 2x2 and T-I-C-K-E-T overlay contracts', () => {
+    const storyCss = stripCssComments(readPublicComponentCss('about-story.css'));
+    const gridMatch = storyCss.match(/\.abt-cnt-grid\s*\{([^}]*)\}/);
+    assert.ok(gridMatch, 'Missing .abt-cnt-grid rule in about-story.css');
+    assert.match(gridMatch[1], /grid-auto-rows\s*:\s*1fr\b/);
+
+    const hoverMatch = storyCss.match(/\.abt-cnt-card:hover\s*\{([^}]*)\}/);
+    assert.ok(hoverMatch, 'Missing .abt-cnt-card:hover rule in about-story.css');
+    assert.doesNotMatch(hoverMatch[1], /translateY\s*\(/i);
+
+    const tokensCss = readPublicTokensCss();
+    const tktTokens = [
+      '--tkt-overlay-idle',
+      '--tkt-overlay-active',
+      '--tkt-overlay-mobile-idle',
+      '--tkt-overlay-mobile-active',
+      '--tkt-text-shadow-title',
+      '--tkt-text-shadow-body'
+    ];
+    for (const token of tktTokens) {
+      const tokenMatch = tokensCss.match(new RegExp(`${token}\\s*:([^;]+);`));
+      assert.ok(tokenMatch, `Missing token ${token} in tokens.css`);
+      for (const rgbaMatch of tokenMatch[1].matchAll(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,/g)) {
+        const [, r, g, b] = rgbaMatch.map(Number);
+        assert.ok(b <= g && b <= 25 && r <= b, `Token ${token} has non-zero-blue rgba(${r}, ${g}, ${b})`);
+      }
+    }
+
+    const ticketCss = stripCssComments(readPublicComponentCss('about-ticket.css'));
+    const overlayMatches = [...ticketCss.matchAll(/(?:\.abt-tkt-panel\.is-active\s+)?\.abt-tkt-overlay\s*\{([^}]*)\}/g)];
+    assert.equal(overlayMatches.length, 4, 'Expected 4 .abt-tkt-overlay blocks (desktop & mobile idle/active)');
+    for (const m of overlayMatches) {
+      assert.match(m[1], /var\(--tkt-overlay-(?:mobile-)?(?:idle|active)\)/);
+      assert.doesNotMatch(m[1], /rgba\s*\(/i);
+    }
+  });
 });
