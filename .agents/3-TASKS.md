@@ -184,7 +184,7 @@
 - **Skill Relevan:** `antislop-ui`, `antislop-layoutmobile`.
 - **Verifikasi Deterministik:** `npm run lint && node -e "const fs=require('fs');const c=fs.readFileSync('public/css/admin/page-catalog.css','utf8');if(/#[0-9a-fA-F]{3,8}/.test(c))process.exit(1);if(c.split('\n').length>600)process.exit(1);console.log('OK');"`
 
-### [TODO] `T-485` `[Tier: Argon Medium]` - Unit Test, HTTP Security Test & Playwright QA Multi-Viewport
+### [DONE] `T-485` `[Tier: Argon Medium]` - Unit Test, HTTP Security Test & Playwright QA Multi-Viewport
 - **File Terdampak (3):** `tests/test-admin-bulk-delete-3mod-services.js` *(baru)*, `tests/test-admin-bulk-delete-3mod-http.js` *(baru)*, `tests/test-admin-pgn-dd-gallery-dnd-qa.js` *(baru)*.
 - **Langkah Kerja:**
   1. Buat `tests/test-admin-bulk-delete-3mod-services.js` (unit test `node --test` dengan mock model/storage): uji `bulkDeleteInquiries` (`400`/`404`/`200` + `stats`), `bulkDeleteBanners` (`400`/`404`/`409` tolak batch bila sisa banner aktif `< 1`/`200` + `deleteOrphanUploadFile` untuk `file_url` & `poster_url` + skip media terdaftar Media Library), dan `bulkDeleteBrands` (`400`/`404`/`200` + `deleteOrphanUploadFile`), serta controller `bulkDestroy` (termasuk 500 menyembunyikan error DB).
