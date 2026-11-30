@@ -1966,3 +1966,47 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-474: QA E2E Playwright Multi-Viewport, Audit Performa CDP 4x CPU Throttling, & Regresi Visual Header [DONE]
 - **File Terdampak:** `tests/test-header-typography-seam-motion-qa.js`
 - **Verifikasi:** Verifikasi E2E Playwright 7 viewport (`320px`–`1440px`) x ID/EN pada 5 rute transparan & 2 rute solid (`/products/<slug>`, `/news/<slug>`), anti-seam, sinkronisasi close, CDP 4x CPU throttling (`CLS = 0`, `0` long task `> 50ms`, `0` inline style tersisa), rapid tap 5x, Escape focus return, backdrop click, resize auto-close, & `prefers-reduced-motion: reduce` lulus 100%. Selesai 2026-11-28.
+
+### T-475: Backend Bulk Delete Inquiry/RFQ (Model, Service, Controller, Route) [DONE]
+- **File Terdampak:** `models/inquiryModel.js`, `services/inquiryService.js`, `controllers/admin/inquiryController.js`, `routes/adminRoutes.js`
+- **Verifikasi:** Endpoint `POST /admin/inquiries/bulk-delete` & `/admin/leads/bulk-delete` (RBAC `superadmin`/`admin`, CSRF, sebelum `/:id`), `parseBulkIds`, `findByIds`/`deleteMany`, refresh `stats`, dan masking error DB 500; lint & unit test lulus. Selesai 2026-11-30.
+
+### T-476: Backend Bulk Delete Banner Hero (Model, Service, Controller, Route) [DONE]
+- **File Terdampak:** `models/bannerModel.js`, `services/bannerBulkService.js`, `controllers/admin/bannerController.js`, `routes/adminRoutes.js`
+- **Verifikasi:** Endpoint `POST /admin/banners/bulk-delete`, proteksi minimal 1 banner aktif (`409 Conflict` bila sisa aktif `< 1`), pembersihan media lokal yatim `file_url` & `poster_url` via `deleteOrphanUploadFile()`; lint & unit test lulus. Selesai 2026-11-30.
+
+### T-477: Backend Bulk Delete Merek Terdaftar (Model, Service, Controller, Route) [DONE]
+- **File Terdampak:** `models/brandModel.js`, `services/brandService.js`, `controllers/admin/brandController.js`, `routes/adminRoutes.js`
+- **Verifikasi:** Endpoint `POST /admin/brands/bulk-delete`, `findByIds`/`deleteMany`, dan pembersihan logo lokal yatim via `deleteOrphanUploadFile()`; lint & unit test lulus. Selesai 2026-11-30.
+
+### T-478: Lokalisasi ID/EN & Generalisasi Shared Controller `admin-bulk-delete.js` [DONE]
+- **File Terdampak:** `locales/id.json`, `locales/en.json`, `public/js/admin-bulk-delete.js`
+- **Verifikasi:** Penambahan key i18n `admin_bulk.confirm_inquiries`/`confirm_banners`/`confirm_brands` & `admin_products.gallery_*` (ID & EN) serta API `AdminBulkSelect.registerRefreshHandler` dan listener `admin:table-filtered`; `lint` & `lint:i18n` lulus. Selesai 2026-11-30.
+
+### T-479: UI Bulk Delete Inquiry/RFQ & Sinkronisasi Fetch + Statistik [DONE]
+- **File Terdampak:** `views/admin/inquiries/index.ejs`, `views/admin/inquiries/partials/table-rows.ejs`, `public/js/admin-inquiries.js`
+- **Verifikasi:** Kolom checkbox bulk select, tombol kontekstual `.adm-btn-danger`, mode Fetch dengan pembaruan 4 kartu metrik, angka 5 tab status, `#sidePendingCount`, dan auto step-back halaman kosong; `lint`, `lint:views`, & `lint:i18n` lulus. Selesai 2026-11-30.
+
+### T-480: UI Bulk Delete Banner Hero & Merek Terdaftar [DONE]
+- **File Terdampak:** `views/admin/banners/index.ejs`, `views/admin/brands/index.ejs`, `public/js/admin-common.js`
+- **Verifikasi:** Integrasi `[data-bulk-table]` & checkbox pada `/admin/banners` dan `/admin/brands` serta event `admin:table-filtered` untuk sinkronisasi `#liveSearchInput`; `lint`, `lint:views`, & `lint:i18n` lulus. Selesai 2026-11-30.
+
+### T-481: Migrasi Dropdown `Baris per halaman` Paginasi Admin ke `.eu-dd--outlined` Kompak (EJS + JS) [DONE]
+- **File Terdampak:** `views/partials/pagination.ejs`, `public/js/pagination.js`, `public/js/admin-inquiries.js`, `public/js/admin-products.js`
+- **Verifikasi:** Migrasi `<select class="pgn-per-page-select">` ke `data-eu-dropdown="outlined" data-eu-size="sm" data-inline="true"`, inisialisasi & re-init `window.EuDropdown.init(newBar)` pasca-Fetch, tanpa menyentuh `.pgn-bar--public`; `lint`, `lint:views`, & `lint:i18n` lulus. Selesai 2026-11-30.
+
+### T-482: Styling Kompak `.eu-dd--outlined` pada Paginasi Admin & Anti-Overflow Panel [DONE]
+- **File Terdampak:** `public/css/admin/pagination.css`, `public/css/admin/dropdown.css`
+- **Verifikasi:** Override kompak `.pgn-per-page .eu-dd*` (`34px` desktop, `>= 44px` mobile) dan guard anti-clipping `:has(.eu-dd.is-open)` tanpa raw hex dan tanpa mengubah `.eu-dd` form lain; `lint` lulus. Selesai 2026-11-30.
+
+### T-483: Drag-and-Drop Reorder Galeri Foto Produk (EJS + Pointer Events, Keyboard & Badge Urut) [DONE]
+- **File Terdampak:** `views/admin/products/create.ejs`, `views/admin/products/edit.ejs`, `public/js/admin-product-form.js`
+- **Verifikasi:** Reorder galeri produk via Pointer Events (mouse & touch, threshold `6px`, `setPointerCapture`), badge nomor urut `.prod-gallery-order-badge`, keyboard `ArrowLeft`/`ArrowRight` + `#prodGalleryLive` (`aria-live`), dan penghapusan tombol panah `▲`/`▼`; `lint`, `lint:views`, & `lint:i18n` lulus. Selesai 2026-11-30.
+
+### T-484: CSS Drag-and-Drop Galeri Produk, Badge Urut & Pembersihan CSS Mati [DONE]
+- **File Terdampak:** `public/css/admin/page-catalog.css`
+- **Verifikasi:** Pembersihan CSS mati `.prod-gallery-reorder`/`.prod-gallery-btn-move`, state drag GPU-only (`transform` & `opacity`), badge `.prod-gallery-order-badge`, `:focus-visible`, dan `prefers-reduced-motion` berbasis token (`0` raw hex); `lint` lulus. Selesai 2026-11-30.
+
+### T-485: Unit Test, HTTP Security Test & Playwright QA Multi-Viewport [DONE]
+- **File Terdampak:** `tests/test-admin-bulk-delete-3mod-services.js`, `tests/test-admin-bulk-delete-3mod-http.js`, `tests/test-admin-pgn-dd-gallery-dnd-qa.js`
+- **Verifikasi:** 12 unit test service/controller (termasuk 409 banner & 500 DB error masking), 6 HTTP CSRF/RBAC/route-order integration tests, dan Playwright QA multi-viewport (`320px`–`1440px` + zoom `125%`, ID & EN, 0 console/page/CSS error, regresi nol `/news` & `/`) lulus 100%. Selesai 2026-11-30.
