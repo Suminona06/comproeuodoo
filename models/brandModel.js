@@ -16,6 +16,15 @@ export const brandModel = {
     return rows.length > 0 ? rows[0] : null;
   },
 
+  async findByIds(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return [];
+    const placeholders = ids.map(() => '?').join(', ');
+    return await query(
+      `SELECT id, name, logo_url FROM brands WHERE id IN (${placeholders})`,
+      ids
+    );
+  },
+
   async create(data) {
     const sql = `
       INSERT INTO brands (name, logo_url, description_id, description_en, sort_order, is_active)
@@ -56,6 +65,13 @@ export const brandModel = {
   async delete(id) {
     const result = await execute('DELETE FROM brands WHERE id = ?', [id]);
     return result.affectedRows > 0;
+  },
+
+  async deleteMany(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return 0;
+    const placeholders = ids.map(() => '?').join(', ');
+    const result = await execute(`DELETE FROM brands WHERE id IN (${placeholders})`, ids);
+    return result.affectedRows || 0;
   },
 
   async toggleActive(id) {

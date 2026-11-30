@@ -311,10 +311,12 @@
     "confirm_delete_row_text": "This row contains text data that will be removed. Proceed?",
     "gallery_title": "Gallery Photos",
     "gallery_pick": "Select Photos",
-    "gallery_hint": "Select multiple photos at once. Reorder using left/right controls or remove with ×.",
+    "gallery_hint": "Select multiple photos at once. Drag photos or use left/right arrow keys to reorder, or remove with ×.",
     "gallery_empty": "No gallery photos selected yet.",
     "gallery_move_left": "Move photo left",
     "gallery_move_right": "Move photo right",
+    "gallery_drag_aria": "Drag or use left/right arrow keys to reorder photo {index}",
+    "gallery_moved_aria": "Photo moved to position {position} of {total}",
     "gallery_remove": "Remove photo"
   },
   "media_picker": {
@@ -376,10 +378,14 @@
     "confirm_product_categories": "You are about to delete {count} selected product categories. This action cannot be undone.",
     "confirm_posts": "You are about to permanently delete {count} selected articles. This action cannot be undone.",
     "confirm_post_categories": "You are about to delete {count} selected news categories. This action cannot be undone.",
+    "confirm_inquiries": "You are about to permanently delete {count} selected inquiries/RFQs. This action cannot be undone.",
+    "confirm_banners": "You are about to permanently delete {count} selected hero banners. This action cannot be undone.",
+    "confirm_brands": "You are about to permanently delete {count} selected brands. This action cannot be undone.",
     "confirm_related_products": "{count} related products will remain as uncategorized.",
     "confirm_related_posts": "{count} related articles will remain as uncategorized.",
     "success_deleted": "{count} items deleted successfully.",
     "error_empty": "Please select at least 1 item first.",
-    "error_failed": "Failed to delete selected items."
+    "error_failed": "Failed to delete selected items.",
+    "error_min_active_banner": "At least 1 active banner must remain in the system."
   }
 }

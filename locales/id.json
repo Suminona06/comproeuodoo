@@ -311,10 +311,12 @@
     "confirm_delete_row_text": "Baris ini memiliki data teks yang akan ikut terhapus. Lanjutkan?",
     "gallery_title": "Foto Gallery",
     "gallery_pick": "Pilih Foto",
-    "gallery_hint": "Pilih beberapa foto sekaligus. Atur urutan dengan tombol geser kiri/kanan atau hapus dengan ×.",
+    "gallery_hint": "Pilih beberapa foto sekaligus. Seret foto atau gunakan tombol panah kiri/kanan pada keyboard untuk mengatur urutan, atau hapus dengan ×.",
     "gallery_empty": "Belum ada foto galeri dipilih.",
     "gallery_move_left": "Geser foto ke kiri",
     "gallery_move_right": "Geser foto ke kanan",
+    "gallery_drag_aria": "Seret atau gunakan panah kiri/kanan untuk mengatur urutan foto {index}",
+    "gallery_moved_aria": "Foto dipindahkan ke posisi {position} dari {total}",
     "gallery_remove": "Hapus foto"
   },
   "media_picker": {
@@ -376,10 +378,14 @@
     "confirm_product_categories": "Anda akan menghapus {count} kategori produk terpilih. Tindakan ini tidak dapat dibatalkan.",
     "confirm_posts": "Anda akan menghapus {count} artikel terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
     "confirm_post_categories": "Anda akan menghapus {count} kategori berita terpilih. Tindakan ini tidak dapat dibatalkan.",
+    "confirm_inquiries": "Anda akan menghapus {count} pesan inquiry/RFQ terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
+    "confirm_banners": "Anda akan menghapus {count} banner hero terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
+    "confirm_brands": "Anda akan menghapus {count} merek terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
     "confirm_related_products": "{count} produk terkait akan tetap ada dengan status tanpa kategori.",
     "confirm_related_posts": "{count} artikel terkait akan tetap ada dengan status tanpa kategori.",
     "success_deleted": "{count} data berhasil dihapus.",
     "error_empty": "Pilih minimal 1 data terlebih dahulu.",
-    "error_failed": "Gagal menghapus data terpilih."
+    "error_failed": "Gagal menghapus data terpilih.",
+    "error_min_active_banner": "Minimal harus tersisa 1 banner aktif di sistem."
   }
 }

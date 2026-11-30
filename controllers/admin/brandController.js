@@ -5,6 +5,7 @@ import {
   createBrand,
   updateBrand,
   deleteBrand,
+  bulkDeleteBrands,
   toggleBrandStatus
 } from '../../services/brandService.js';
 import logger from '../../utils/logger.js';
@@ -133,6 +134,28 @@ export const brandController = {
     } catch (err) {
       logger.error('Brand controller destroy error:', err);
       return brandRedirect(res, 'error', 'Gagal menghapus merek.');
+    }
+  },
+
+  async bulkDestroy(req, res) {
+    try {
+      const result = await bulkDeleteBrands(req.body);
+      if (result.status === 'validation_error') {
+        return res.status(400).json({ success: false, message: result.message });
+      }
+      if (result.status === 'not_found') {
+        return res.status(404).json({ success: false, message: result.message });
+      }
+      return res.json({
+        success: true,
+        deletedCount: result.deletedCount,
+        requestedCount: result.requestedCount,
+        skippedIds: result.skippedIds,
+        message: result.message
+      });
+    } catch (err) {
+      logger.error('Brand controller bulkDestroy error:', { message: err.message });
+      return res.status(500).json({ success: false, message: 'Gagal menghapus merek terpilih.' });
     }
   },
 

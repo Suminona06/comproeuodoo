@@ -47,7 +47,7 @@
 - **Skill Relevan:** `api-and-interface-design`, `security-and-hardening`.
 - **Verifikasi Deterministik:** `npm run lint && node --test tests/test-admin-batch2-services.js`
 
-### [TODO] `T-477` `[Tier: Argon Medium]` - Backend Bulk Delete Merek Terdaftar (Model, Service, Controller, Route)
+### [DONE] `T-477` `[Tier: Argon Medium]` - Backend Bulk Delete Merek Terdaftar (Model, Service, Controller, Route)
 - **File Terdampak (4):** `models/brandModel.js`, `services/brandService.js`, `controllers/admin/brandController.js`, `routes/adminRoutes.js`.
 - **Langkah Kerja:**
   1. Di `models/brandModel.js`, tambahkan `findByIds(ids)` (`SELECT id, name, logo_url FROM brands WHERE id IN (...)`) dan `deleteMany(ids)` (`DELETE FROM brands WHERE id IN (...)`, mengembalikan `result.affectedRows || 0`).
@@ -64,7 +64,7 @@
 - **Skill Relevan:** `api-and-interface-design`, `security-and-hardening`.
 - **Verifikasi Deterministik:** `npm run lint && node --test tests/test-admin-batch2-services.js`
 
-### [TODO] `T-478` `[Tier: Hydrogen Medium]` - Lokalisasi ID/EN & Generalisasi Shared Controller `admin-bulk-delete.js`
+### [DONE] `T-478` `[Tier: Hydrogen Medium]` - Lokalisasi ID/EN & Generalisasi Shared Controller `admin-bulk-delete.js`
 - **File Terdampak (3):** `locales/id.json`, `locales/en.json`, `public/js/admin-bulk-delete.js`.
 - **Langkah Kerja:**
   1. Di `locales/id.json` dan `locales/en.json`, tambahkan kunci simetris di `admin_bulk`: `confirm_inquiries`, `confirm_banners`, `confirm_brands`, `error_min_active_banner`.
