@@ -9,6 +9,13 @@
   const SELECT_ALL_SEL = '[data-bulk-select-all]';
   const DELETE_BTN_SEL = '[data-bulk-delete-btn]';
   const BTN_LABEL_SEL = '[data-bulk-btn-label]';
+  const refreshHandlers = new Map();
+
+  function registerRefreshHandler(tableName, fn) {
+    if (typeof tableName === 'string' && tableName && typeof fn === 'function') {
+      refreshHandlers.set(tableName, fn);
+    }
+  }
 
   function isRowVisible(row) {
     if (!row || row.hidden || row.style.display === 'none') return false;
@@ -115,10 +122,21 @@
     btn.disabled = loading;
   }
 
-  function refreshAfterDelete(container) {
+  function refreshAfterDelete(container, data) {
     const mode = container.getAttribute('data-bulk-mode') || 'reload';
-    if (mode === 'fetch' && typeof window.reloadAdminProductsAfterBulkDelete === 'function') {
-      window.reloadAdminProductsAfterBulkDelete();
+    if (mode !== 'fetch') {
+      window.location.reload();
+      return;
+    }
+
+    const tableName = container.getAttribute('data-bulk-table') || '';
+    const handler = refreshHandlers.get(tableName);
+    if (typeof handler === 'function') {
+      handler(data, container);
+      return;
+    }
+    if (tableName === 'products' && typeof window.reloadAdminProductsAfterBulkDelete === 'function') {
+      window.reloadAdminProductsAfterBulkDelete(data, container);
       return;
     }
     window.location.reload();
@@ -170,7 +188,7 @@
       const data = await postBulkDeleteIds(endpoint, ids, failedMsg);
       notifyToast('success', getSuccessMessage(btn, data, ids.length));
       reset(container);
-      refreshAfterDelete(container);
+      refreshAfterDelete(container, data);
     } catch (err) {
       notifyToast('error', (err && err.message) || failedMsg);
     } finally {
@@ -232,9 +250,10 @@
 
     document.addEventListener('admin:table-filtered', resetAllContainers);
     document.addEventListener('admin:products-loaded', resetAllContainers);
+    document.addEventListener('admin:table-loaded', resetAllContainers);
   }
 
-  window.AdminBulkSelect = { reset, sync };
+  window.AdminBulkSelect = { reset, sync, registerRefreshHandler };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

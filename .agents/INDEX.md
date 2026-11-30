@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (3 Task aktif: T-472..T-474; 471 task selesai T-01..T-471).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (11 Task aktif T-475..T-485; 474 task selesai T-01..T-474).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -16,7 +16,7 @@
 | **Public Home** | ACTIVE | 2026-11-27 | [prd/public-home.md](prd/public-home.md) | [tech/public-home.md](tech/public-home.md) | `views/public/index.ejs`, `controllers/public/homeController.js`, `services/homeService.js`, `controllers/admin/homeContentController.js`, `services/homeContentService.js` |
 | **Public Home Sections** | ACTIVE | 2026-11-27 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-sections.md](tech/public-home-sections.md) | `views/partials/home/*.ejs`, `public/js/home.js`, `public/images/wcu-botanical.svg` |
 | **Public Home News Carousel** | ACTIVE | 2026-11-24 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-news-carousel.md](tech/public-home-news-carousel.md) | `views/partials/home/news.ejs`, `services/homeService.js`, `public/js/home-news-carousel.js` |
-| **Public Header & Motion** | ACTIVE | 2026-11-21 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
+| **Public Header & Motion** | ACTIVE | 2026-11-28 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
 | **Public About** | ACTIVE | 2026-11-20 | [prd/public-about.md](prd/public-about.md) | [tech/public-about.md](tech/public-about.md) | `views/public/about.ejs`, `views/partials/about/vision-mission.ejs`, `views/partials/about/gallery-bento.ejs`, `controllers/public/pageController.js`, `services/publicPageService.js`, `controllers/admin/aboutController.js`, `services/aboutService.js`, `services/aboutCrudService.js` |
 | **Public About Story & Timeline** | ACTIVE | 2026-11-23 | [prd/public-about-timeline.md](prd/public-about-timeline.md) | [tech/public-about-timeline.md](tech/public-about-timeline.md) | `views/partials/about/story-counter.ejs`, `views/partials/about/history-timeline.ejs`, `public/js/about-story.js` |
 | **Public About Ticket Accordion** | ACTIVE | 2026-11-16 | [prd/public-about.md](prd/public-about.md) | [tech/public-about-ticket.md](tech/public-about-ticket.md) | `views/partials/about/ticket-accordion.ejs`, `public/js/ticket-accordion.js` |
@@ -34,6 +34,7 @@
 | **Admin CMS & Users** | ACTIVE | 2026-11-19 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
 | **Admin Products & RFQ** | ACTIVE | 2026-11-21 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-11-26 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
+| **Admin UI Pagination** | ACTIVE | 2026-11-26 | [prd/admin-ui-pagination.md](prd/admin-ui-pagination.md) | [tech/admin-ui.md](tech/admin-ui.md) | `views/partials/pagination.ejs`, `public/css/admin/pagination.css`, `public/js/pagination.js` |
 | **Admin UI — Modular CSS Architecture** | ACTIVE | 2026-11-26 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-css.md](tech/admin-ui-css.md) | `public/css/admin/*.css`, `views/partials/admin-header.ejs`, `views/admin/login.ejs`, `views/admin/403.ejs` |
 | **Admin UI Dropdown Component** | ACTIVE | 2026-11-26 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-dropdown.md](tech/admin-ui-dropdown.md) | `public/css/admin/dropdown.css`, `public/js/admin-dropdown.js` |
 | **Admin UI: Tabs & Bulk Actions** | ACTIVE | 2026-11-27 | [prd/admin-ui-tabs-bulk.md](prd/admin-ui-tabs-bulk.md) | [tech/admin-ui-tabs-bulk.md](tech/admin-ui-tabs-bulk.md) | `public/css/admin/tabs-toggles.css`, `public/css/admin/tables-badges.css`, `public/js/admin-bulk-delete.js`, `utils/bulkIdsHelper.js` |

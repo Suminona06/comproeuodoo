@@ -52,6 +52,9 @@ function loadProducts(url, opts = {}) {
       }
 
       const newBar = document.getElementById('productPaginationBar') || document.querySelector('.pgn-bar');
+      if (newBar && window.EuDropdown && typeof window.EuDropdown.init === 'function') {
+        window.EuDropdown.init(newBar);
+      }
       if (newBar && window.EuPagination) {
         window.EuPagination.bind(newBar, paginationOptions);
       }

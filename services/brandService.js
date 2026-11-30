@@ -3,6 +3,7 @@ import settingModel from '../models/settingModel.js';
 import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 import { sanitizeSafePath } from '../utils/sanitizer.js';
+import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 import {
   parseSortOrder,
   parseActiveFlag,
@@ -168,6 +169,52 @@ export async function deleteBrand(id, deps = {}) {
   return { status: 'ok' };
 }
 
+function collectUniqueBrandLogoUrls(brands) {
+  const urls = new Set();
+  for (const brand of brands) {
+    if (brand.logo_url) urls.add(brand.logo_url);
+  }
+  return [...urls];
+}
+
+async function cleanupDeletedBrandLogos(brands, deps) {
+  const cleaner = deps.deleteOrphanUploadFile || deleteOrphanUploadFile;
+  const urls = collectUniqueBrandLogoUrls(brands);
+  await Promise.all(urls.map((url) => cleaner(url, deps)));
+}
+
+export async function bulkDeleteBrands(rawBody, deps = {}) {
+  const model = deps.brandModel || brandModel;
+  const parsed = parseBulkIds(rawBody);
+  if (parsed.status !== 'ok') {
+    return { status: 'validation_error', error: parsed.error, message: parsed.error };
+  }
+
+  const ids = parsed.ids;
+  const existing = await model.findByIds(ids);
+  if (!Array.isArray(existing) || existing.length === 0) {
+    const msg = 'Merek yang dipilih tidak ditemukan.';
+    return { status: 'not_found', error: msg, message: msg };
+  }
+
+  const foundSet = new Set(existing.map((item) => item.id));
+  const targetIds = existing.map((item) => item.id);
+  const skippedIds = ids.filter((id) => !foundSet.has(id));
+  const deletedCount = await model.deleteMany(targetIds);
+
+  if (deletedCount > 0) {
+    await cleanupDeletedBrandLogos(existing, deps);
+  }
+
+  return {
+    status: 'ok',
+    deletedCount,
+    requestedCount: ids.length,
+    skippedIds,
+    message: `${deletedCount} merek berhasil dihapus.`
+  };
+}
+
 export async function toggleBrandStatus(id, deps = {}) {
   const model = deps.brandModel || brandModel;
   const result = await model.toggleActive(id);
@@ -189,5 +236,6 @@ export default {
   createBrand,
   updateBrand,
   deleteBrand,
+  bulkDeleteBrands,
   toggleBrandStatus
 };

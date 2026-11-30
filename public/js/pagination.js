@@ -123,6 +123,41 @@
     }
   }
 
+  function bindPerPageLabel(bar, perPageSelect) {
+    const trigger = bar.querySelector('.pgn-per-page .eu-dd-trigger');
+    const selectAriaLabel = perPageSelect.getAttribute('aria-label');
+    if (trigger && selectAriaLabel && !trigger.hasAttribute('aria-label')) {
+      trigger.setAttribute('aria-label', selectAriaLabel);
+    }
+
+    if (!perPageSelect.id) return;
+    const perPageLabel = bar.querySelector(`label.pgn-per-page-label[for="${perPageSelect.id}"]`);
+    if (!perPageLabel) return;
+
+    perPageLabel.addEventListener('click', (e) => {
+      const activeTrigger = bar.querySelector('.pgn-per-page .eu-dd-trigger');
+      if (!activeTrigger) return;
+      e.preventDefault();
+      activeTrigger.focus();
+    });
+  }
+
+  function bindPerPageDropdown(bar, opts) {
+    if (window.EuDropdown && typeof window.EuDropdown.init === 'function') {
+      window.EuDropdown.init(bar);
+    }
+
+    const perPageSelect = bar.querySelector('.pgn-per-page-select');
+    if (!perPageSelect) return;
+
+    bindPerPageLabel(bar, perPageSelect);
+
+    perPageSelect.addEventListener('change', () => {
+      const newPerPage = parseInt(perPageSelect.value, 10) || 10;
+      triggerPageChange(bar, 1, newPerPage, opts);
+    });
+  }
+
   function bindBarEvents(bar, options) {
     if (!bar) return;
     const opts = options || activeOptions || {};
@@ -136,13 +171,7 @@
       if (page) triggerPageChange(bar, page, null, opts);
     });
 
-    const perPageSelect = bar.querySelector('.pgn-per-page-select');
-    if (perPageSelect) {
-      perPageSelect.addEventListener('change', () => {
-        const newPerPage = parseInt(perPageSelect.value, 10) || 10;
-        triggerPageChange(bar, 1, newPerPage, opts);
-      });
-    }
+    bindPerPageDropdown(bar, opts);
 
     const pageInput = bar.querySelector('.pgn-page-input');
     if (pageInput) {

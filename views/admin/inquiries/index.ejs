@@ -16,61 +16,77 @@
 <div class="metrics-row">
   <div class="metric-box">
     <span class="metric-label-txt">Inquiry Baru</span>
-    <span class="metric-num-txt"><%= stats.baru %></span>
-    <% if (stats.baru > 0) { %>
-      <span class="metric-meta-txt highlight"><%= stats.baru %> butuh respon tim sales</span>
-    <% } else { %>
-      <span class="metric-meta-txt">Semua telah ditinjau</span>
-    <% } %>
+    <span class="metric-num-txt" data-inq-stat="baru"><%= stats.baru %></span>
+    <span class="metric-meta-txt<%= stats.baru > 0 ? ' highlight' : '' %>" data-inq-baru-meta><%= stats.baru > 0 ? (stats.baru + ' butuh respon tim sales') : 'Semua telah ditinjau' %></span>
   </div>
   <div class="metric-box">
     <span class="metric-label-txt">Sedang Ditindaklanjuti</span>
-    <span class="metric-num-txt"><%= stats.dibaca %></span>
+    <span class="metric-num-txt" data-inq-stat="dibaca"><%= stats.dibaca %></span>
     <span class="metric-meta-txt">Tahap diskusi &amp; penawaran</span>
   </div>
   <div class="metric-box">
     <span class="metric-label-txt">Selesai Ditangani</span>
-    <span class="metric-num-txt"><%= stats.ditindaklanjuti %></span>
+    <span class="metric-num-txt" data-inq-stat="ditindaklanjuti"><%= stats.ditindaklanjuti %></span>
     <span class="metric-meta-txt">Telah diterbitkan PO / Closing</span>
   </div>
   <div class="metric-box">
     <span class="metric-label-txt">Total Permintaan</span>
-    <span class="metric-num-txt"><%= stats.total %></span>
+    <span class="metric-num-txt" data-inq-stat="total"><%= stats.total %></span>
     <span class="metric-meta-txt">Akumulasi leads masuk</span>
   </div>
 </div>
 
-<div class="table-card">
+<div class="table-card" data-bulk-table="inquiries" data-bulk-endpoint="/admin/inquiries/bulk-delete" data-bulk-mode="fetch">
   <div class="table-toolbar">
     <div class="filter-tabs-wrap">
       <a href="/admin/inquiries?status=all" class="tab-btn <%= currentStatus === 'all' ? 'active' : '' %>">
-        Semua (<%= stats.total %>)
+        Semua (<span data-inq-tab-count="all"><%= stats.total %></span>)
       </a>
       <a href="/admin/inquiries?status=baru" class="tab-btn <%= currentStatus === 'baru' ? 'active' : '' %>">
-        Baru (<%= stats.baru %>)
+        Baru (<span data-inq-tab-count="baru"><%= stats.baru %></span>)
       </a>
       <a href="/admin/inquiries?status=dibaca" class="tab-btn <%= currentStatus === 'dibaca' ? 'active' : '' %>">
-        Dibaca (<%= stats.dibaca %>)
+        Dibaca (<span data-inq-tab-count="dibaca"><%= stats.dibaca %></span>)
       </a>
       <a href="/admin/inquiries?status=ditindaklanjuti" class="tab-btn <%= currentStatus === 'ditindaklanjuti' ? 'active' : '' %>">
-        Selesai (<%= stats.ditindaklanjuti %>)
+        Selesai (<span data-inq-tab-count="ditindaklanjuti"><%= stats.ditindaklanjuti %></span>)
       </a>
       <a href="/admin/inquiries?status=ditolak" class="tab-btn <%= currentStatus === 'ditolak' ? 'active' : '' %>">
-        Ditolak (<%= stats.ditolak %>)
+        Ditolak (<span data-inq-tab-count="ditolak"><%= stats.ditolak %></span>)
       </a>
     </div>
 
-    <form action="/admin/inquiries" method="GET" class="search-input-wrap">
-      <input type="hidden" name="status" value="<%= currentStatus %>">
-      <svg class="search-icon-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input type="text" name="search" placeholder="Cari nama, PT, telepon..." value="<%= searchQuery %>" aria-label="Cari inquiry">
-    </form>
+    <div class="adm-bulk-toolbar-group">
+      <button
+        type="button"
+        class="adm-btn adm-btn-danger adm-btn-sm adm-bulk-delete-btn adm-bulk-hidden"
+        data-bulk-delete-btn
+        data-bulk-label-template="<%= t('admin_bulk.delete_selected') %>"
+        data-bulk-confirm-title="<%= t('admin_bulk.confirm_title') %>"
+        data-bulk-confirm-text="<%= t('admin_bulk.confirm_inquiries') %>"
+        data-bulk-success-text="<%= t('admin_bulk.success_deleted') %>"
+        data-bulk-error-empty="<%= t('admin_bulk.error_empty') %>"
+        data-bulk-error-failed="<%= t('admin_bulk.error_failed') %>"
+      >
+        <svg class="adm-btn-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span data-bulk-btn-label><%= t('admin_bulk.delete_selected', { count: 0 }) %></span>
+      </button>
+
+      <form action="/admin/inquiries" method="GET" class="search-input-wrap">
+        <input type="hidden" name="status" value="<%= currentStatus %>">
+        <svg class="search-icon-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" name="search" placeholder="Cari nama, PT, telepon..." value="<%= searchQuery %>" aria-label="Cari inquiry">
+      </form>
+    </div>
   </div>
 
   <div class="table-scroll-wrapper">
     <table class="data-table">
       <thead>
         <tr>
+          <th class="adm-bulk-col">
+            <input type="checkbox" class="adm-bulk-check" data-bulk-select-all aria-label="<%= t('admin_bulk.select_all') %>" title="<%= t('admin_bulk.select_all') %>">
+          </th>
           <th class="adm-inq-th-time">Waktu</th>
           <th>Klien / Perusahaan</th>
           <th>Kontak</th>

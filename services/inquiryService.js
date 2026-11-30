@@ -1,5 +1,6 @@
 import inquiryModel, { INQUIRY_STATUSES } from '../models/inquiryModel.js';
 import { formatSelectedVariantsText } from './productVariantService.js';
+import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 
 export { INQUIRY_STATUSES };
 export const ALLOWED_PER_PAGE = [10, 25, 50, 100];
@@ -157,6 +158,39 @@ export async function deleteInquiry(id, deps = {}) {
   return { status: 'ok', message: 'Inquiry berhasil dihapus.' };
 }
 
+export async function bulkDeleteInquiries(rawBody, deps = {}) {
+  const model = deps.inquiryModel || inquiryModel;
+  const parsed = parseBulkIds(rawBody);
+  if (parsed.status !== 'ok') {
+    return { status: 'validation_error', error: parsed.error, message: parsed.error };
+  }
+
+  const ids = parsed.ids;
+  const existing = await model.findByIds(ids);
+  if (!Array.isArray(existing) || existing.length === 0) {
+    return {
+      status: 'not_found',
+      error: 'Inquiry yang dipilih tidak ditemukan.',
+      message: 'Inquiry yang dipilih tidak ditemukan.'
+    };
+  }
+
+  const foundSet = new Set(existing.map((item) => item.id));
+  const targetIds = existing.map((item) => item.id);
+  const skippedIds = ids.filter((id) => !foundSet.has(id));
+  const deletedCount = await model.deleteMany(targetIds);
+  const stats = await model.getStats();
+
+  return {
+    status: 'ok',
+    deletedCount,
+    requestedCount: ids.length,
+    skippedIds,
+    stats,
+    message: `${deletedCount} inquiry berhasil dihapus.`
+  };
+}
+
 export function buildInquiryCsvFilename(date = new Date()) {
   return `inquiries-rfq-euodoo-${date.toISOString().slice(0, 10)}.csv`;
 }
@@ -189,6 +223,7 @@ export default {
   getInquiryDetailAndMarkRead,
   updateInquiryStatus,
   deleteInquiry,
+  bulkDeleteInquiries,
   buildInquiryCsvFilename,
   getInquiryCsvExportPayload
 };

@@ -19,6 +19,15 @@ export const bannerModel = {
     return rows.length > 0 ? this._normalizeFields(rows[0]) : null;
   },
 
+  async findByIds(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return [];
+    const placeholders = ids.map(() => '?').join(', ');
+    return query(
+      `SELECT id, file_url, poster_url, media_type, is_active, sort_order FROM banners WHERE id IN (${placeholders}) ORDER BY sort_order ASC, id ASC`,
+      ids
+    );
+  },
+
   async countActive() {
     const rows = await query('SELECT COUNT(*) as total FROM banners WHERE is_active = 1');
     return rows[0]?.total || 0;
@@ -103,6 +112,13 @@ export const bannerModel = {
   async delete(id) {
     const result = await execute('DELETE FROM banners WHERE id = ?', [id]);
     return result.affectedRows > 0;
+  },
+
+  async deleteMany(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return 0;
+    const placeholders = ids.map(() => '?').join(', ');
+    const result = await execute(`DELETE FROM banners WHERE id IN (${placeholders})`, ids);
+    return result.affectedRows || 0;
   },
 
   async toggleActive(id) {

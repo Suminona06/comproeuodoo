@@ -86,8 +86,8 @@
 
       <div class="pgn-per-page">
         <label for="<%= selectId %>" class="pgn-per-page-label"><%= txtRowsPerPage %></label>
-        <div class="pgn-select-wrap">
-          <select id="<%= selectId %>" class="pgn-per-page-select" aria-label="<%= txtRowsPerPage %>">
+        <div class="pgn-select-wrap pgn-dd-wrap">
+          <select id="<%= selectId %>" class="pgn-per-page-select" data-eu-dropdown="outlined" data-eu-size="sm" data-inline="true" aria-label="<%= txtRowsPerPage %>">
             <% [10, 25, 50, 100].forEach(function(val) { %>
               <option value="<%= val %>" <%= perPage === val ? 'selected' : '' %>><%= val %></option>
             <% }); %>

@@ -17,9 +17,9 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 - **Base (`.adm-btn`):** `inline-flex`, `align-items: center`, `justify-content: center`, `gap: 6px`, `padding: 6px 14px`, `font-size: 12px`, `font-weight: 600`, `border-radius: var(--r-md)`, `box-shadow: var(--shadow-xs)`, `white-space: nowrap`, transisi berbasis `var(--ease)`.
 - **Varian 1 - Primary (`.adm-btn-primary`):** Latar `var(--adm-btn-primary-bg)`, border `var(--adm-btn-primary-border)`, teks & ikon `var(--adm-btn-primary-text)` (WCAG AAA).
 - **Varian 2 - Secondary (`.adm-btn-secondary`):** Latar `var(--bg-surface)`, border `var(--border-main)`, teks & ikon `var(--primary)`; hover memakai `var(--primary-subtle)`, `var(--primary-border)`, `var(--primary-hover)`.
-- **Varian 3 - Neutral (`.adm-btn-neutral`):** Latar `var(--bg-surface)`, border `var(--border-main)`, teks & ikon `var(--text-secondary)`; hover memakai `var(--bg-subtle)`, `var(--text-main)` *(alias `.adm-btn-ghost` dihapus)*.
+- **Varian 3 - Neutral (`.adm-btn-neutral`):** Latar `var(--bg-surface)`, border `var(--border-main)`, teks & ikon `var(--text-secondary)`; hover memakai `var(--bg-subtle)`, `var(--text-main)`.
 - **Varian 4 - Danger (`.adm-btn-danger`):** Latar `var(--st-ditolak-bg)`, border `var(--st-ditolak-border)`, teks & ikon `var(--st-ditolak-text)` dengan state hover berbasis token `--danger-hover-*`.
-- **Modifier Ukuran & State:** `.adm-btn-sm`, `.adm-btn-block`, `.is-loading` / `:disabled`, dan `min-height: 44px` pada `@media (max-width: 768px)` *(modifier `.adm-btn-lg` dan `.adm-btn-spinner` dihapus)*.
+- **Modifier Ukuran & State:** `.adm-btn-sm`, `.adm-btn-block`, `.is-loading` / `:disabled`, dan `min-height: 44px` pada `@media (max-width: 768px)`.
 
 ### C. Animasi Mikro & Ikon SVG Kiri
 - Setiap `.adm-btn` memuat tepat 1 ikon `<svg class="adm-btn-icon" aria-hidden="true">` (`14px x 14px`, `stroke-width="2"`).
@@ -47,14 +47,15 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 ## 6. Komponen Paginasi Bersama Varian 1 (`.pgn-*`)
 1. **Berkas Komponen Bersama:**
    - Partial EJS: `views/partials/pagination.ejs` (menerima `pagination: { page, perPage, totalRows, totalPages, baseUrl, queryParams }`).
-   - Modul Klien: `public/js/pagination.js` (`AbortController`, `history.pushState`/`popstate`, validasi input halaman, `aria-live="polite"`).
-   - Kamus Lokalisasi: Kunci `pagination.*` (`page`, `of`, `rows_per_page`, `previous`, `next`, `first_page`, `last_page`, `go_to_page`) di `locales/id.json` dan `locales/en.json`.
-2. **Anatomi & Styling Identik Varian 1 (`public/css/admin/pagination.css`):**
+   - Modul Klien: `public/js/pagination.js` (`AbortController`, `history.pushState`/`popstate`, validasi input halaman, `aria-live="polite"`, serta pemanggilan `window.EuDropdown.init(bar)` + delegasi klik label ke `.eu-dd-trigger` `[PENDING T-481]`).
+   - Kamus Lokalisasi: Kunci `pagination.*` (`nav_label`, `page`, `of`, `rows_per_page`, `first`, `previous`, `next`, `last`, `go_to_page`) di `locales/id.json` dan `locales/en.json`.
+2. **Anatomi & Styling Kompak Varian 1 (`public/css/admin/pagination.css`, `public/css/admin/dropdown.css`):**
    - `.pgn-bar`: kontainer flex (`justify-content: space-between`, `gap: 16px`, `padding: 10px 16px`, `background: var(--bg-surface)`, `border: 1px solid var(--border-main)`, `border-radius: var(--r-xl)`).
-   - `.pgn-left`: `.pgn-page-jump` (`.pgn-page-input` `38x34px` + `of <totalPages>`), `.pgn-divider` (`1x18px`), `.pgn-per-page` (`<select class="pgn-per-page-select">` native ter-style tinggi `34px`).
+   - `.pgn-left`: `.pgn-page-jump` (`.pgn-page-input` `44x34px` + `of <totalPages>`), `.pgn-divider` (`1x18px`), dan `.pgn-per-page` (`.pgn-dd-wrap` membungkus `<select class="pgn-per-page-select" data-eu-dropdown="outlined" data-eu-size="sm" data-inline="true">` `[PENDING T-481]`; override ukuran kompak `34px` desktop / `44px` mobile & guard anti-clipping lihat [tech/admin-ui-dropdown.md](admin-ui-dropdown.md) `[PENDING T-482]`).
    - `.pgn-nav`: tombol `.pgn-btn` (`<<`, `<`, `>`, `>>`) & nomor `.pgn-num` kotak `34x34px`; halaman aktif `.pgn-num.is-active` (`[aria-current="page"]`) memakai `var(--bg-subtle)` & `var(--text-main)`; `.pgn-ellipsis` untuk elipsis `1 2 3 ... 8 9 10`.
-3. **State Interaksi, 1 Halaman, & Responsif Mobile:**
-   - Hover dalam `@media (hover: hover)` memakai `var(--primary-subtle)`, `var(--primary-border)`, `var(--primary-hover)`; focus-visible memakai `outline: 2px solid var(--primary)`.
+3. **State Interaksi, Re-Inisialisasi Fetch, & Responsif Mobile:**
+   - Hover dalam `@media (hover: hover)` memakai `var(--primary-subtle)`, `var(--primary-border)`, `var(--primary-hover)`; focus-visible `outline: 2px solid var(--primary)`.
+   - Pasca-Fetch di `public/js/admin-inquiries.js` (`loadInquiries`) dan `public/js/admin-products.js` (`loadProducts`), `window.EuDropdown.init(newBar)` wajib dipanggil ulang bersama `window.EuPagination.bind(newBar, ...)` `[PENDING T-479, T-481]`.
    - State 1 halaman (`totalPages <= 1`): `.pgn-bar` tetap tampil dengan tombol chevron `disabled`; mobile (`<= 768px`) menumpuk 2 baris dengan format ringkas (`<< < 2 / 10 > >>`) dan target sentuh `>= 44x44px`.
 4. **Varian Publik Bersama (`.pgn-bar--public`):**
-   - Partial `views/partials/pagination.ejs` mendukung `variant: 'public'` pada `/news` (`public/js/news-filter.js`): menyembunyikan `.pgn-left`, memusatkan `.pgn-nav` dengan tautan `<a href="...">` SSR nyata, menampilkan nomor elipsis desktop & format ringkas mobile, tetap tampil `disabled` saat `totalPages <= 1`, dan memakai `t('pagination.*')` dwibahasa.
+   - Partial `views/partials/pagination.ejs` mendukung `variant: 'public'` pada `/news` (`public/js/news-filter.js`): tidak merender `.pgn-left` maupun `.eu-dd-*`, memusatkan `.pgn-nav` dengan tautan `<a href="...">` SSR nyata, tetap tampil `disabled` saat `totalPages <= 1`, dan memakai `t('pagination.*')` dwibahasa.
