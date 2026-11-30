@@ -63,9 +63,14 @@
 .abt-cnt-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: var(--abt-cnt-gap);
   margin: 0;
   padding: 0;
+}
+
+.abt-cnt-grid--quad {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
 .abt-cnt-card {
@@ -81,7 +86,7 @@
   text-align: center;
   position: relative;
   min-width: 0;
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+  transition: box-shadow var(--transition-normal);
 }
 
 .abt-cnt-grid--quad .abt-cnt-card--q1 {
@@ -142,7 +147,6 @@
 
 @media (hover: hover) {
   .abt-cnt-card:hover {
-    transform: translateY(-2px);
     box-shadow: var(--shadow-level-2);
   }
 }

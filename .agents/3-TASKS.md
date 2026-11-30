@@ -12,7 +12,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [ ] `T-486` [Tier: Hydrogen Medium] Perbaikan Kesimetrisan Geometri & Hover Counter 2x2 (`.abt-cnt-*`)
+### [DONE] `T-486` [Tier: Hydrogen Medium] Perbaikan Kesimetrisan Geometri & Hover Counter 2x2 (`.abt-cnt-*`)
 - **Proposal & Spek:** `changes/2026-11-30_about-counter-alignment-and-ticket-overlay.md`, `.agents/tech/public-about-timeline.md` §2.
 - **Tujuan:** Memperbaiki ketidaksimetrisan vertikal `.abt-cnt-badges` terhadap notch cekung 4 kartu statistik (`.abt-cnt-card--q1..q4`) di seluruh ukuran layar dan variasi panjang label ID/EN, serta menghapus pergeseran `translateY` saat hover kartu agar simetri notch-lencana selalu presisi 100%.
 - **File Terdampak (1 file):**
