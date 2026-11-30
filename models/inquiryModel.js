@@ -141,9 +141,25 @@ export const inquiryModel = {
     return result.affectedRows > 0;
   },
 
+  async findByIds(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return [];
+    const placeholders = ids.map(() => '?').join(', ');
+    return query(
+      `SELECT id, status FROM inquiries WHERE id IN (${placeholders})`,
+      ids
+    );
+  },
+
   async delete(id) {
     const result = await execute('DELETE FROM inquiries WHERE id = ?', [id]);
     return result.affectedRows > 0;
+  },
+
+  async deleteMany(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return 0;
+    const placeholders = ids.map(() => '?').join(', ');
+    const result = await execute(`DELETE FROM inquiries WHERE id IN (${placeholders})`, ids);
+    return result.affectedRows || 0;
   },
 
   async getStats() {

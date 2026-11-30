@@ -107,6 +107,7 @@ router.post('/posts/:id/delete', requireAuth, roleMiddleware(['superadmin', 'adm
 // T-48: Inquiries & RFQ Management (Superadmin & Admin) + alias /leads
 router.get(['/inquiries', '/leads'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.index);
 router.get(['/inquiries/export', '/leads/export'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.exportCsv);
+router.post(['/inquiries/bulk-delete', '/leads/bulk-delete'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.bulkDestroy);
 router.get(['/inquiries/:id', '/leads/:id'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.detail);
 router.post(['/inquiries/:id/status', '/leads/:id/status'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.updateStatus);
 router.post(['/inquiries/:id/delete', '/leads/:id/delete'], requireAuth, roleMiddleware(['superadmin', 'admin']), inquiryController.destroy);
@@ -129,6 +130,7 @@ router.post(
 router.get('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.index);
 router.get('/banners/create', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.createView);
 router.post('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), bannerController.store);
+router.post('/banners/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.bulkDestroy);
 router.get('/banners/:id/edit', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.editView);
 router.post('/banners/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), bannerController.update);
 router.post('/banners/:id/status', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.toggleStatus);

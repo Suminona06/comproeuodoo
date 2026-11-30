@@ -4,6 +4,7 @@ import {
   getInquiryDetailAndMarkRead,
   updateInquiryStatus,
   deleteInquiry,
+  bulkDeleteInquiries,
   getInquiryCsvExportPayload
 } from '../../services/inquiryService.js';
 import { sendCsvResponse } from '../../utils/csvExporter.js';
@@ -155,6 +156,29 @@ export const inquiryController = {
       return isJson
         ? res.status(500).json({ success: false, message: err.message })
         : inquiryRedirect(res, 'error', 'Gagal menghapus inquiry.');
+    }
+  },
+
+  async bulkDestroy(req, res) {
+    try {
+      const result = await bulkDeleteInquiries(req.body);
+      if (result.status === 'validation_error') {
+        return res.status(400).json({ success: false, message: result.message });
+      }
+      if (result.status === 'not_found') {
+        return res.status(404).json({ success: false, message: result.message });
+      }
+      return res.json({
+        success: true,
+        deletedCount: result.deletedCount,
+        requestedCount: result.requestedCount,
+        skippedIds: result.skippedIds,
+        stats: result.stats,
+        message: result.message
+      });
+    } catch (err) {
+      logger.error('Inquiry bulkDestroy error:', { message: err.message });
+      return res.status(500).json({ success: false, message: 'Gagal menghapus inquiry terpilih.' });
     }
   },
 

@@ -12,7 +12,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [TODO] `T-475` `[Tier: Argon Medium]` - Backend Bulk Delete Inquiry/RFQ (Model, Service, Controller, Route)
+### [DONE] `T-475` `[Tier: Argon Medium]` - Backend Bulk Delete Inquiry/RFQ (Model, Service, Controller, Route)
 - **File Terdampak (4):** `models/inquiryModel.js`, `services/inquiryService.js`, `controllers/admin/inquiryController.js`, `routes/adminRoutes.js`.
 - **Langkah Kerja:**
   1. Di `models/inquiryModel.js`, tambahkan `findByIds(ids)` (`SELECT id, status FROM inquiries WHERE id IN (...)`) dan `deleteMany(ids)` (`DELETE FROM inquiries WHERE id IN (...)`, mengembalikan `result.affectedRows || 0`) dengan guard array kosong.
@@ -29,7 +29,7 @@
 - **Skill Relevan:** `api-and-interface-design`, `security-and-hardening`.
 - **Verifikasi Deterministik:** `npm run lint && node --test tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js`
 
-### [TODO] `T-476` `[Tier: Argon Medium]` - Backend Bulk Delete Banner Hero (Model, Service, Controller, Route)
+### [DONE] `T-476` `[Tier: Argon Medium]` - Backend Bulk Delete Banner Hero (Model, Service, Controller, Route)
 - **File Terdampak (4):** `models/bannerModel.js`, `services/bannerBulkService.js` *(baru)*, `controllers/admin/bannerController.js`, `routes/adminRoutes.js`.
 - **Langkah Kerja:**
   1. Di `models/bannerModel.js`, tambahkan `findByIds(ids)` (`SELECT id, file_url, poster_url, media_type, is_active, sort_order FROM banners WHERE id IN (...) ORDER BY sort_order ASC, id ASC`) dan `deleteMany(ids)` (`DELETE FROM banners WHERE id IN (...)`, mengembalikan `result.affectedRows || 0`).
