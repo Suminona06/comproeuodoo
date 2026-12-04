@@ -134,7 +134,7 @@
 
 ---
 
-### [ ] T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport `[Tier: Argon Medium]`
+### [DONE] T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport `[Tier: Argon Medium]`
 - **File Terdampak (1 file):** `scripts/lint-views.js`
 - **Langkah Kerja:**
   1. Tambahkan tepat 3 path strict baru ke `DEFAULT_STRICT_PATHS` di `scripts/lint-views.js`: `'public/css/base.css'`, `'public/css/admin-tinymce.css'`, `'public/css/layout.css'`.
