@@ -2042,3 +2042,27 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport [DONE]
 - **File Terdampak:** `scripts/lint-views.js`, `public/css/admin/page-catalog.css`, `tests/test-t145-qa-regression.js`
 - **Verifikasi:** Penambahan `base.css`, `admin-tinymce.css`, dan `layout.css` ke `DEFAULT_STRICT_PATHS` (0 error, 0 warning di seluruh `public/css/**`); perbaikan duplikasi selector `page-catalog.css` dan guard `ft-offices` di `test-t145`; `lint`, `lint:views`, `lint:i18n`, `test:seed`, `test:footer`, `test-public-css-modular.js`, `test-admin-css-modular.js`, dan QA Playwright multi-viewport lulus 100%. Selesai 2026-12-04.
+
+### T-494: Perbaikan Kontras, Tipografi Mikro & Penyederhanaan Kicker Why Choose Us (`#why-us`) [DONE]
+- **File Terdampak:** `views/partials/home/why-choose-us.ejs`, `public/css/components/home-why-choose-us.css`
+- **Verifikasi:** `.wcu-kicker` disederhanakan menjadi inline datar non-interaktif (tanpa `tabindex`/`role="status"`/`cursor: pointer`), `span.wcu-accent` ke `--color-primary` (5.69:1), `.wcu-art-label`/`.wcu-float-desc` `11px` (`--font-size-label-sm`), `.wcu-float-eyebrow` `9px` agar bebas turun baris, dan `.wcu-float-card` `max-width: min(220px, calc(100% - 30px))`; `lint`, `lint:views`, & `test-wcu-dynamic-media.js` lulus. Selesai 2026-12-04.
+
+### T-495: Kamus i18n & Markup Kontrol Jeda Marquee Merek (`#merek`, WCAG 2.2.2) [DONE]
+- **File Terdampak:** `locales/id.json`, `locales/en.json`, `views/partials/home/brands-marquee.ejs`
+- **Verifikasi:** Penambahan 4 kunci i18n simetris (`brands_marquee_pause`, `brands_marquee_play`, `brands_marquee_pause_aria`, `brands_marquee_play_aria`) serta tombol `<button type="button" id="brandMarqueeToggle">` di dalam `.brand-strip-header` (di luar `.brand-strip-wrapper`) dengan SVG `aria-hidden="true"`; `lint:i18n`, `lint:views`, & `test-t281-brands-views-refactor-qa.js` lulus. Selesai 2026-12-04.
+
+### T-496: Styling & Logika Jeda Manual Persisten Marquee Merek (`#merek`) [DONE]
+- **File Terdampak:** `public/css/components/home-cert-brands.css`, `public/js/home.js`
+- **Verifikasi:** Styling responsif `.brand-strip-header`/`.brand-strip-toggle` (`>= 44x44px`, kontras AA, `:focus-visible`, pemisahan `.brand-strip-icon-pause`/`.brand-strip-icon-play` bebas duplikat CSS), toggle `.is-paused` via `setBrandMarqueePaused` & `initBrandMarqueeControls` persisten saat `#brandPreviewModal` dibuka/tutup, serta fallback `prefers-reduced-motion: reduce`; `lint`, `lint:views`, `test-t188`, `test-brand-marquee-scaling.js`, & `test-public-css-modular.js` lulus. Selesai 2026-12-04.
+
+### T-497: Perbaikan Kontras & State Fokus Kartu Global CTA (`#global-cta`) [DONE]
+- **File Terdampak:** `public/css/components/cta-reveal.css`
+- **Verifikasi:** Latar `.cta-card` memakai custom property lokal berbasis scrim `--surface-dark-deep` 42%, `.cta-card-sub` ke `--text-on-dark`, `:hover` dibungkus `@media (hover: hover)`, dan `:focus-visible` berbagi token warna aktif yang sama + `outline: 3px solid var(--color-text-inverse)` (`>= 4.5:1` di seluruh stop gradien); `lint`, `lint:views`, & `test-rebrand-zero-blue.js` lulus. Selesai 2026-12-04.
+
+### T-498: Pembatasan Lebar Baca Optimal pada Detail Berita (`.nwd-prose`) [DONE]
+- **File Terdampak:** `public/css/components/news-detail.css`
+- **Verifikasi:** Pembatasan `.nwd-prose` ke `max-width: 680px` (~72 karakter baca efektif pada `Plus Jakarta Sans` `17px`, `< 840px`) serta penguatan `blockquote` dan `table` (`display: block; overflow-x: auto;`) bebas overflow di `320px-375px`; `lint`, `lint:views`, & `test-t320-t321-news-regression.js` lulus. Selesai 2026-12-04.
+
+### T-499: Uji Regresi End-to-End, Audit Aksesibilitas Multi-Viewport & Fix Peta `/contact` 0 Kartu [DONE]
+- **File Terdampak:** `tests/test-t494-t499-wcu-cta-brands-prose-qa.js`, `public/css/components/contact-page.css`
+- **Verifikasi:** Suite QA Playwright `320px`, `375px`, `768px`, `1440px` (ID & EN) untuk WCU, jeda marquee merek + modal + `reduced-motion`, kontras `#global-cta` (`/`, `/about`, `/products`), `.nwd-prose` + elemen kaya, serta perbaikan stretch `.cf-maps-wrap:only-child` / `.cf-maps-iframe` pada `/contact` saat 0 kartu alamat aktif (320–1440px); seluruh suite QA, `npm test`, `test-public-css-modular.js`, `test-t241`, `lint`, `lint:views`, & `lint:i18n` lulus 100%. Selesai 2026-12-04.

@@ -80,3 +80,5 @@
 - 2026-11-30 | Perbaikan kesimetrisan geometri & hover Counter 2x2 (`.abt-cnt-*` `grid-auto-rows: 1fr`, `0px` drift), tokenisasi & penghalusan *soft localized scrim* overlay kartu T-I-C-K-E-T (`--tkt-overlay-*` zero-blue WCAG AA), serta regression guard CSS modular & QA Playwright `/about` 6 viewport ID/EN | T-486..T-488
 
 - 2026-12-04 | Eliminasi menyeluruh raw/fallback hex pada CSS global (`base.css`, `admin-tinymce.css`, `layout.css`), penghapusan blok footer legacy mati, isolasi `--text-inverse` admin, sinkronisasi 4 tes regresi ke token CSS, penegakan strict lint `DEFAULT_STRICT_PATHS`, dan QA visual/kontras multi-viewport | T-489..T-493
+
+- 2026-12-04 | Polish aksesibilitas & keterbacaan: non-interaktivitas & kontras AA Why Choose Us, tombol jeda persisten marquee merek WCAG 2.2.2, scrim & state fokus AA Global CTA, batas lebar baca 680px detail berita (.nwd-prose), perbaikan tinggi peta /contact saat 0 kartu alamat aktif, serta QA Playwright multi-viewport ID/EN | T-494..T-499

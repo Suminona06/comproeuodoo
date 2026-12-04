@@ -178,12 +178,12 @@
   box-shadow: var(--focus-ring);
 }
 
-.brand-strip-icon-pause,
-.brand-strip-icon-play {
+.brand-strip-icon-pause {
   flex-shrink: 0;
 }
 
 .brand-strip-icon-play {
+  flex-shrink: 0;
   display: none;
 }
 

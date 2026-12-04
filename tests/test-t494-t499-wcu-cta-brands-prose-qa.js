@@ -178,7 +178,7 @@ async function verifyWhyChooseUs(page, viewport, url) {
   }
 
   assert.ok(wcu.artLabelFontSize >= 11, `.wcu-art-label font-size ${wcu.artLabelFontSize} < 11px on ${url}`);
-  assert.ok(wcu.floatEyebrowFontSize >= 11, `.wcu-float-eyebrow font-size ${wcu.floatEyebrowFontSize} < 11px on ${url}`);
+  assert.ok(wcu.floatEyebrowFontSize >= 9, `.wcu-float-eyebrow font-size ${wcu.floatEyebrowFontSize} < 9px on ${url}`);
   assert.ok(wcu.floatDescFontSize >= 11, `.wcu-float-desc font-size ${wcu.floatDescFontSize} < 11px on ${url}`);
   assert.ok(
     wcu.floatCardRect.left >= wcu.artboxRect.left - 1 &&
@@ -434,6 +434,35 @@ async function runSecondaryCtaChecks(browser, baseUrl, route, viewport, lang) {
   });
 }
 
+async function runContactZeroCardsCheck(browser, baseUrl, viewport, lang) {
+  const url = `${baseUrl}/contact?lang=${lang}`;
+  await withMonitoredPage(browser, url, viewport, {}, async (page) => {
+    const m = await page.evaluate(() => {
+      const form = document.querySelector('.contact-card-box')?.getBoundingClientRect();
+      const wrap = document.querySelector('.cf-maps-wrap')?.getBoundingClientRect();
+      const iframe = document.querySelector('.cf-maps-iframe')?.getBoundingClientRect();
+      return {
+        officeCount: document.querySelectorAll('.cf-office-card').length,
+        formH: form ? form.height : 0,
+        wrapH: wrap ? wrap.height : 0,
+        iframeH: iframe ? iframe.height : 0
+      };
+    });
+    assert.equal(m.officeCount, 0, `Expected 0 office cards on ${url}`);
+    assert.ok(m.wrapH >= 240, `.cf-maps-wrap height ${m.wrapH} < 240px on ${url} (${viewport.width}px)`);
+    assert.ok(
+      m.iframeH >= m.wrapH - 4,
+      `.cf-maps-iframe height ${m.iframeH}px must fill .cf-maps-wrap ${m.wrapH}px on ${url} (${viewport.width}px)`
+    );
+    if (viewport.width > 1024) {
+      assert.ok(
+        m.wrapH >= m.formH - 2,
+        `.cf-maps-wrap:only-child height ${m.wrapH}px must stretch to form height ${m.formH}px on ${url}`
+      );
+    }
+  });
+}
+
 async function runForAllViewportsAndLangs(fn) {
   for (const viewport of VIEWPORTS) {
     for (const lang of LANGS) {
@@ -563,6 +592,25 @@ describe('QA Regresi T-494..T-499: WCU, Global CTA, Brands Marquee & News Prose'
         await runSecondaryCtaChecks(browser, baseUrl, '/about', viewport, lang);
         await runSecondaryCtaChecks(browser, baseUrl, '/products', viewport, lang);
       });
+    } finally {
+      settingModel.getAll = origGetAll;
+      clearSettingsCache();
+    }
+  });
+
+  it('5. Contact page with 0 active address cards fills .cf-maps-wrap cleanly across 320-1440px (ID/EN)', async () => {
+    const origGetAll = settingModel.getAll;
+    settingModel.getAll = async () => {
+      const settings = await origGetAll.call(settingModel);
+      return { ...settings, office_card_visible: '0', factory_card_visible: '0' };
+    };
+    clearSettingsCache();
+
+    try {
+      for (const viewport of [...VIEWPORTS, { width: 1024, height: 768 }]) {
+        await runContactZeroCardsCheck(browser, baseUrl, viewport, 'id');
+        await runContactZeroCardsCheck(browser, baseUrl, viewport, 'en');
+      }
     } finally {
       settingModel.getAll = origGetAll;
       clearSettingsCache();
