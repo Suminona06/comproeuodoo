@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (5 Task aktif T-489..T-493; 488 task selesai T-01..T-488).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (6 Task Open T-494..T-499; 493 task terarsip T-01..T-493).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -15,8 +15,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Public Home** | ACTIVE | 2026-11-27 | [prd/public-home.md](prd/public-home.md) | [tech/public-home.md](tech/public-home.md) | `views/public/index.ejs`, `controllers/public/homeController.js`, `services/homeService.js`, `controllers/admin/homeContentController.js`, `services/homeContentService.js` |
 | **Public Home Sections** | ACTIVE | 2026-11-27 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-sections.md](tech/public-home-sections.md) | `views/partials/home/*.ejs`, `public/js/home.js`, `public/images/wcu-botanical.svg` |
+| **Public Home Brands** | ACTIVE | 2026-11-27 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-brands.md](tech/public-home-brands.md) | `views/partials/home/brands-marquee.ejs`, `views/partials/home/brand-*.ejs`, `public/css/components/home-cert-brands.css`, `public/js/home.js` |
 | **Public Home News Carousel** | ACTIVE | 2026-11-24 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-news-carousel.md](tech/public-home-news-carousel.md) | `views/partials/home/news.ejs`, `services/homeService.js`, `public/js/home-news-carousel.js` |
-| **Public Header & Motion** | ACTIVE | 2026-11-28 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
+| **Public Header & Motion** | ACTIVE | 2026-12-04 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
 | **Public About** | ACTIVE | 2026-11-30 | [prd/public-about.md](prd/public-about.md) | [tech/public-about.md](tech/public-about.md) | `views/public/about.ejs`, `views/partials/about/vision-mission.ejs`, `views/partials/about/gallery-bento.ejs`, `controllers/public/pageController.js`, `services/publicPageService.js`, `controllers/admin/aboutController.js`, `services/aboutService.js`, `services/aboutCrudService.js` |
 | **Public About Story & Timeline** | ACTIVE | 2026-11-30 | [prd/public-about-timeline.md](prd/public-about-timeline.md) | [tech/public-about-timeline.md](tech/public-about-timeline.md) | `views/partials/about/story-counter.ejs`, `views/partials/about/history-timeline.ejs`, `public/js/about-story.js` |
 | **Public About Ticket Accordion** | ACTIVE | 2026-11-30 | [prd/public-about.md](prd/public-about.md) | [tech/public-about-ticket.md](tech/public-about-ticket.md) | `views/partials/about/ticket-accordion.ejs`, `public/js/ticket-accordion.js` |
@@ -29,13 +30,13 @@
 | **News Card & Arrows** | ACTIVE | 2026-11-27 | [prd/news.md](prd/news.md) | [tech/news-card.md](tech/news-card.md) | `views/partials/news-card.ejs`, `views/partials/news/headline-section.ejs`, `public/js/news-filter.js` |
 | **News Detail** | ACTIVE | 2026-11-20 | [prd/news-detail.md](prd/news-detail.md) | [tech/news-detail.md](tech/news-detail.md) | `views/public/news-detail.ejs`, `public/js/news-detail.js`, `controllers/public/postController.js`, `services/publicPostService.js` |
 | **Contact, Footer & WA** | ACTIVE | 2026-11-21 | [prd/contact-footer.md](prd/contact-footer.md) | [tech/contact-footer.md](tech/contact-footer.md) | `views/public/contact.ejs`, `views/partials/contact/*.ejs`, `public/js/contact.js`, `controllers/public/contactController.js`, `services/publicContactService.js` |
-| **Public Footer** | ACTIVE | 2026-11-16 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
-| **Public UI — Modular CSS Architecture** | ACTIVE | 2026-11-30 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
+| **Public Footer** | ACTIVE | 2026-12-04 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
+| **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-04 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-11-19 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
 | **Admin Products & RFQ** | ACTIVE | 2026-11-30 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-11-30 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
 | **Admin UI Pagination** | ACTIVE | 2026-11-30 | [prd/admin-ui-pagination.md](prd/admin-ui-pagination.md) | [tech/admin-ui.md](tech/admin-ui.md) | `views/partials/pagination.ejs`, `public/css/admin/pagination.css`, `public/js/pagination.js` |
-| **Admin UI — Modular CSS Architecture** | ACTIVE | 2026-11-26 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-css.md](tech/admin-ui-css.md) | `public/css/admin/*.css`, `views/partials/admin-header.ejs`, `views/admin/login.ejs`, `views/admin/403.ejs` |
+| **Admin UI — Modular CSS Architecture** | ACTIVE | 2026-12-04 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-css.md](tech/admin-ui-css.md) | `public/css/admin/*.css`, `views/partials/admin-header.ejs`, `views/admin/login.ejs`, `views/admin/403.ejs` |
 | **Admin UI Dropdown Component** | ACTIVE | 2026-11-30 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-dropdown.md](tech/admin-ui-dropdown.md) | `public/css/admin/dropdown.css`, `public/js/admin-dropdown.js` |
 | **Admin UI: Tabs & Bulk Actions** | ACTIVE | 2026-11-30 | [prd/admin-ui-tabs-bulk.md](prd/admin-ui-tabs-bulk.md) | [tech/admin-ui-tabs-bulk.md](tech/admin-ui-tabs-bulk.md) | `public/css/admin/tabs-toggles.css`, `public/css/admin/tables-badges.css`, `public/js/admin-bulk-delete.js`, `utils/bulkIdsHelper.js` |
 | **Media Library** | ACTIVE | 2026-11-21 | [prd/media-library.md](prd/media-library.md) | [tech/media-library.md](tech/media-library.md) | `views/admin/media/`, `controllers/admin/mediaController.js`, `services/mediaService.js` |
@@ -45,7 +46,7 @@
 | **Site Settings Footer** | ACTIVE | 2026-11-16 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
 | **Site Settings Branding Assets** | ACTIVE | 2026-11-03 | [prd/settings.md](prd/settings.md) | [tech/settings-assets.md](tech/settings-assets.md) | `middleware/uploadMiddleware.js`, `views/admin/settings/partials/visual-identity-card.ejs` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |
-| **Code Conventions — Linting & Strict** | ACTIVE | 2026-11-26 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
+| **Code Conventions — Linting & Strict** | ACTIVE | 2026-12-04 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-11-16 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung

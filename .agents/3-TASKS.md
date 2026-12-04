@@ -2,157 +2,182 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 5 Task (`T-489` s/d `T-493`)
-- **Total Task Selesai:** 488 Task (T-01 s/d T-488)
+- **Task Aktif Terbuka:** 6 Task Open (`T-494` s/d `T-499`)
+- **Total Task Selesai Terarsip:** 493 Task (T-01 s/d T-493)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
-- **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-494**.
+- **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-500**.
 - **Aturan Eksekusi Multi-Sesi:** Kerjakan **hanya 1 `T-xxx`** per sesi baru. Setelah `[DONE]`, **BERHENTI**.
 
 ---
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-> Proposal Acuan: `changes/2026-12-04_css-raw-hex-token-migration.md` (Keputusan Terkunci: **1a, 2a, 3b, 4a**)
+> Proposal Acuan: `changes/2026-12-04_wcu-cta-brands-prose-polish.md` (Keputusan Terkunci: **1a, 2a `--color-primary`, 3a, 4a, 5a, 6a**)
 
-### [DONE] T-489: Migrasi Fallback Hex ke Token Kanonik Publik pada `public/css/base.css` `[Tier: Hydrogen Medium]`
-- **File Terdampak (1 file):** `public/css/base.css`
+### [OPEN] T-494: Perbaikan Kontras, Tipografi Mikro & Penyederhanaan Kicker Why Choose Us (`#why-us`) `[Tier: Argon Medium]`
+- **File Terdampak (2 file):**
+  1. `views/partials/home/why-choose-us.ejs`
+  2. `public/css/components/home-why-choose-us.css`
 - **Langkah Kerja:**
-  1. Baca `public/css/base.css` (L108–L151) dan cocokkan tiap token terhadap `public/css/tokens.css`.
-  2. Hapus fallback hex pada 5 baris target dan standarisasi L149 ke nama kanonik `--color-primary-dark` sesuai Kontrak Data.
-  3. Verifikasi tidak ada perubahan urutan deklarasi, spesifisitas, atau nilai warna terkomputasi.
-  4. Jalankan perintah verifikasi deterministik dan pastikan 0 temuan pada `public/css/base.css`.
-- **Kontrak Data Eksplisit (Target Token `public/css/tokens.css`):**
-  - L115 `a:hover` -> `color: var(--color-primary-dark);`
-  - L133 `.skip-link` -> `background: var(--surface-dark-deep);`
-  - L134 `.skip-link` -> `color: var(--color-on-secondary);`
-  - L148 `::selection` -> `background-color: var(--primary-subtle);`
-  - L149 `::selection` -> `color: var(--color-primary-dark);`
-- **Referensi Pola:** `public/css/components/primitives.css` (zero raw hex & zero fallback hex)
-- **Batasan Negatif:** Dilarang mengubah `public/css/tokens.css`, `views/`, `scripts/lint-views.js`, atau properti selain 5 baris target; dilarang mengubah nilai warna terkomputasi atau kontras `:focus-visible`/`.skip-link`/`::selection`.
-- **Skill Relevan:** `implement-task`, `antislop-code`
+  1. Baca `views/partials/home/why-choose-us.ejs` (L1-52), `public/css/components/home-why-choose-us.css` (L1-430), dan `public/css/tokens.css` (L52-58, L184-185).
+  2. Pada `views/partials/home/why-choose-us.ejs` L15, ubah `<div class="wcu-kicker" tabindex="0" role="status" aria-label="<%= whyChooseUs.chipLabel %>">` menjadi `<div class="wcu-kicker">` non-interaktif sambil mempertahankan kondisional `whyChooseUs.chipLabel`, 3 ikon SVG `whyChooseUs.chipIcon` (`leaf`, `sparkle`, default `tree`), dan seluruh variabel CMS.
+  3. Pada `public/css/components/home-why-choose-us.css`:
+     - Ubah `.sec-why-us .wcu-title .wcu-accent` dari `var(--color-leaf)` ke `var(--color-primary)` (**5.69:1** di atas `--bg-base`).
+     - Sederhanakan `.sec-why-us .wcu-kicker` dan `.sec-why-us .wcu-kicker-icon` menjadi label inline datar non-interaktif (hapus background, border, border-radius, padding, box-shadow, `cursor: pointer`, `user-select: none`, `:hover`, `:active`, `:focus-visible`, dan `@keyframes wcuTreeBreeze`).
+     - Naikkan ukuran font `.sec-why-us .wcu-art-label`, `.sec-why-us .wcu-float-eyebrow`, dan `.sec-why-us .wcu-float-desc` ke `var(--font-size-label-sm)` (`11px`) dengan `line-height: var(--line-height-label-sm)`, serta atur `.wcu-float-card` `max-width: min(220px, calc(100% - 30px))` (mobile `<= 860px` tetap `display: none`).
+     - Bersihkan selektor usang (`.wcu-tree-svg`, `.wcu-kicker-icon`) di `@media (prefers-reduced-motion: reduce)`.
+  4. Jalankan perintah verifikasi deterministik dan pastikan 0 error lint serta uji WCU lulus.
+- **Kontrak Data Eksplisit:**
+  - DOM `.wcu-kicker`: tanpa `tabindex`, tanpa `role="status"`, tanpa `aria-label` duplikat; tetap merender `.wcu-kicker-icon` (`aria-hidden="true"`) dan `.wcu-kicker-text`.
+  - CSS `.sec-why-us .wcu-title .wcu-accent`: `color: var(--color-primary);` (**5.69:1** di atas `--bg-base`).
+  - CSS `.sec-why-us .wcu-kicker`: `display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--color-primary-dark); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-semibold); line-height: 1.4;`.
+  - CSS `.sec-why-us .wcu-kicker-icon`: `display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: var(--color-primary); flex-shrink: 0;`.
+  - CSS Tipografi Mikro: `.wcu-art-label`, `.wcu-float-eyebrow`, `.wcu-float-desc` -> `font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm);`.
+  - CSS `.wcu-float-card`: `max-width: min(220px, calc(100% - 30px));`; `@media (max-width: 860px)` tetap `display: none;`.
+- **Referensi Pola:** `public/css/components/home-why-choose-us.css` L22-43 (`.wcu-eyebrow`) dan `public/css/tokens.css` L52-58, L184-185.
+- **Batasan Negatif:** Dilarang menyentuh section homepage lain (Hero, Intro, Kategori, Sertifikasi, Brands, News); dilarang mengubah kolom DB, `services/homeService.js`, `services/homeContentService.js`, atau `views/admin/home-content/partials/tab-wcu.ejs`; dilarang menulis hex literal atau inline style.
+- **Skill Relevan:** `implement-task`, `antislop-human`
 - **Verifikasi Deterministik:**
-  - `node scripts/lint-views.js public/css/base.css` (wajib 0 error, 0 warning)
+  - `node scripts/lint-views.js views/partials/home/why-choose-us.ejs public/css/components/home-why-choose-us.css`
+  - `node tests/test-wcu-dynamic-media.js`
   - `npm run lint`
   - `npm run lint:views`
   - `npm run lint:i18n`
 
 ---
 
-### [DONE] T-490: Isolasi Token Admin (`--text-inverse`) & Migrasi Raw Hex pada `public/css/admin-tinymce.css` `[Tier: Argon Medium]`
-- **File Terdampak (2 file):** `public/css/admin/tokens.css`, `public/css/admin-tinymce.css`
+### [OPEN] T-495: Kamus i18n & Markup Kontrol Jeda Marquee Merek (`#merek`, WCAG 2.2.2) `[Tier: Hydrogen Medium]`
+- **File Terdampak (3 file):**
+  1. `locales/id.json`
+  2. `locales/en.json`
+  3. `views/partials/home/brands-marquee.ejs`
 - **Langkah Kerja:**
-  1. Baca `public/css/admin/tokens.css` (102 baris) dan `public/css/admin-tinymce.css` (139 baris).
-  2. Tambahkan tepat 1 token semantik `--text-inverse` (putih murni, setara nilai `--bg-surface`) pada kelompok *Typography Colors* di `public/css/admin/tokens.css`.
-  3. Migrasikan seluruh 30 baris bare hex dan fallback hex di `public/css/admin-tinymce.css` memakai token terisolasi dari `public/css/admin/tokens.css` sesuai Kontrak Data (memperbaiki 3 variabel tak terdefinisi `--surface-white`, `--color-primary`, `--navy-deep` serta mempertahankan `!important` override skin TinyMCE Silver).
-  4. Pertahankan nilai computed border tombol sekunder (`.tox-button--secondary`) sebagai `var(--border-main)` agar 0 pergeseran visual, dan perbarui komentar header L3 yang masih merujuk tema lama.
-  5. Jalankan verifikasi deterministik dan pastikan 0 temuan pada `public/css/admin-tinymce.css`.
-- **Kontrak Data Eksplisit (`public/css/admin/tokens.css` & `public/css/admin-tinymce.css`):**
-  - `public/css/admin/tokens.css` (*Typography Colors*): tambah `--text-inverse` bernilai putih murni (setara `--bg-surface`).
-  - `.tox-tinymce` (L7, L9): `border: 1px solid var(--border-main) !important;`, `background-color: var(--bg-surface) !important;`
-  - `.tox-tinymce:focus-within` (L17): `border-color: var(--primary) !important;`
-  - `.tox-toolbar-overlord`, `.tox-toolbar`, `.tox-toolbar__primary` (L24–L25): `background-color: var(--bg-page) !important;`, `border-bottom: 1px solid var(--border-main) !important;`
-  - `.tox-toolbar__group` (L30): `border-color: var(--border-main) !important;`
-  - `.tox-tbtn` (L37): `color: var(--text-main) !important;`
-  - `.tox-tbtn:hover` & `.tox-tbtn--enabled` (L43–L44, L49–L50): `background-color: var(--primary-subtle) !important;`, `color: var(--primary) !important;`
-  - `.tox-statusbar` & `a` (L62–L64, L70): `background-color: var(--bg-page) !important;`, `border-top: 1px solid var(--border-main) !important;`, `color: var(--text-muted) !important;`, link `color: var(--primary) !important;`
-  - `.tox-dialog`, `__header`, `__footer` (L81, L87–L88, L99–L100): `border*: 1px solid var(--border-main) !important;`, `background-color: var(--bg-page) !important;`
-  - `.tox-dialog__title` (L95): `color: var(--adm-btn-primary-text) !important;`
-  - `.tox-button--secondary` & `:hover` (L112–L114, L118): `background-color: var(--bg-surface) !important;`, `border: 1px solid var(--border-main) !important;`, `color: var(--text-main) !important;`, hover `background-color: var(--bg-hover) !important;`
-  - `.tox-button:not(.tox-button--secondary)` & `:hover` (L122–L124, L128–L129): `background-color: var(--primary) !important;`, `border-color: var(--primary) !important;`, `color: var(--text-inverse) !important;`, hover `var(--primary-hover) !important;`
-- **Referensi Pola:** `public/css/admin/forms-inputs.css` (isolasi token admin 0 raw hex)
-- **Batasan Negatif:** Dilarang merujuk token dari `public/css/tokens.css` yang tidak terdefinisi di `public/css/admin/tokens.css`; dilarang mengubah `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `public/css/admin/forms-inputs.css`, atau path `/css/admin-tinymce.css`; dilarang menghapus `!important` pada override TinyMCE.
-- **Skill Relevan:** `implement-task`, `antislop-code`
+  1. Baca blok `home.brands_*` di `locales/id.json` & `locales/en.json`, serta `views/partials/home/brands-marquee.ejs` (L1-18).
+  2. Tambahkan 4 key i18n simetris pada namespace `home` di `locales/id.json` dan `locales/en.json`.
+  3. Perbarui `views/partials/home/brands-marquee.ejs`: render `.brand-strip-header` secara konsisten di atas dan di luar `.brand-strip-wrapper` (dengan `<h2 class="brand-strip-title">` tetap kondisional `brands.sectionTitle`), tambahkan `<button type="button" id="brandMarqueeToggle" class="brand-strip-toggle">` beserta atribut ARIA, `data-*` i18n ter-escape, 2 SVG `aria-hidden="true"` (`.brand-strip-icon-pause`, `.brand-strip-icon-play`), `<span class="brand-strip-toggle-label">`, dan tambahkan `id="brandStripMarquee"` pada `.brand-strip-marquee`.
+  4. Jalankan verifikasi i18n, lint views, dan tes refactor brands.
+- **Kontrak Data Eksplisit:**
+  - `locales/id.json` (`home.*`): `"brands_marquee_pause": "Jeda"`, `"brands_marquee_play": "Putar"`, `"brands_marquee_pause_aria": "Jeda animasi daftar merek"`, `"brands_marquee_play_aria": "Lanjutkan animasi daftar merek"`.
+  - `locales/en.json` (`home.*`): `"brands_marquee_pause": "Pause"`, `"brands_marquee_play": "Play"`, `"brands_marquee_pause_aria": "Pause brand logos marquee"`, `"brands_marquee_play_aria": "Resume brand logos marquee"`.
+  - Tombol `#brandMarqueeToggle`: `type="button"`, `id="brandMarqueeToggle"`, `class="brand-strip-toggle"`, `aria-pressed="false"`, `aria-controls="brandStripMarquee"`, `aria-label="<%= t('home.brands_marquee_pause_aria') %>"`, `data-label-pause="<%= t('home.brands_marquee_pause') %>"`, `data-label-play="<%= t('home.brands_marquee_play') %>"`, `data-aria-pause="<%= t('home.brands_marquee_pause_aria') %>"`, `data-aria-play="<%= t('home.brands_marquee_play_aria') %>"`.
+  - Posisi DOM: di dalam `.brand-strip-header`, di luar `.brand-strip-wrapper`.
+- **Referensi Pola:** `views/public/news-detail.ejs` L112 (tombol aksesibel dengan `data-*` i18n ter-escape + SVG `aria-hidden="true"`).
+- **Batasan Negatif:** Dilarang mengubah `brand-strip-track.ejs`, `brand-strip-item.ejs`, `brand-preview-modal.ejs`, `public/js/home.js`, atau CSS; dilarang menambah komentar HTML, inline style, atau inline handler; dilarang mengubah key i18n eksisting.
+- **Skill Relevan:** `implement-task`, `antislop-human`
 - **Verifikasi Deterministik:**
-  - `node scripts/lint-views.js public/css/admin-tinymce.css` (wajib 0 error, 0 warning)
-  - `node tests/test-admin-css-modular.js`
-  - `npm run lint`
-  - `npm run lint:views`
   - `npm run lint:i18n`
-
----
-
-### [DONE] T-491: Hapus Blok Footer Legacy & Migrasi Token Kanonik pada `public/css/layout.css` `[Tier: Argon Medium]`
-- **File Terdampak (1 file):** `public/css/layout.css`
-- **Langkah Kerja:**
-  1. Gunakan MCP `ctx_execute` untuk memetakan baris target pada `public/css/layout.css` (berkas >400 baris, dilarang dump mentah penuh ke konteks).
-  2. Migrasikan L56 (`.section-bg-workspace`) ke `background-color: var(--bg-subtle);`.
-  3. Hapus seluruh blok footer legacy mati L181–L259 (komentar `Footer Layout`, `.site-footer` duplikat awal, `.footer-top`, `.footer-col`, `.footer-links`, `.footer-bottom`) tanpa menyentuh blok `:root` header di L261+.
-  4. Migrasikan seluruh 14 baris warna header/topbar/brand/mobile-toggle (eks L340–L596) dan 5 baris drawer mobile CTA (eks L1140–L1161) ke token kanonik `public/css/tokens.css` sambil mempertahankan seluruh `!important`, urutan cascade, dan selector `.hdr-wipe-*`.
-  5. Bersihkan literal hex pada komentar blok footer (eks L680) **sambil mempertahankan utuh frasa `PT Euodoo Footer Layout`**, lalu migrasikan seluruh 19 baris warna blok footer aktif (eks L683–L994) ke `--surface-dark-footer`, `--color-text-inverse`, dan `--text-on-dark`.
-  6. Jalankan verifikasi lint khusus `public/css/layout.css` hingga 0 temuan.
-- **Kontrak Data Eksplisit (Target Token Kanonik `public/css/tokens.css`):**
-  - `.section-bg-workspace`: `background-color: var(--bg-subtle);`
-  - Blok L181–L259: **dihapus permanen** (`.site-footer` awal, `.footer-top`, `.footer-col*`, `.footer-links*`, `.footer-bottom`).
-  - Header & Mobile Drawer bare putih (`.top-bar a:hover`, `.lang-sw .active`, `.brand-name`, `.brand-badge`, `.is-scrolled/.--solid .brand-badge`, `.mobile-toggle span`, `.menu-open .brand-badge`, `.btn-nav-mobile`, `.btn-nav-mobile:hover`): `var(--color-text-inverse)` (pertahankan `!important` di `.menu-open .brand-badge`, `.btn-nav-mobile`, `.btn-nav-mobile:hover`).
-  - Header & Mobile Drawer kanonik:
-    - `.is-scrolled/.--solid .brand-name` (`color`), `.is-scrolled/.--solid .brand-badge` (`background`), `.is-scrolled/.--solid .mobile-toggle span` (`background`), `.mobile-toggle.active/.menu-open .mobile-toggle span` (`background`), `.menu-open .brand-name` (`color ... !important`), `.menu-open .brand-badge` (`background ... !important`) -> `var(--surface-dark-deep)` (pertahankan `!important` eksisting).
-    - `.is-scrolled/.--solid .mobile-toggle:hover` (`background`) -> `var(--color-surface-container)`.
-    - `@media (max-width: 1024px) .nav-menu-cta` (`border-top`) -> `1px solid var(--color-border) !important`.
-    - `@media (max-width: 1024px) .btn-nav-mobile` (`background`) -> `var(--color-primary) !important`.
-    - `@media (max-width: 1024px) .btn-nav-mobile:hover` (`background`) -> `var(--color-primary-dark) !important`.
-  - Komentar Header Footer (eks L680): `PT Euodoo Footer Layout (Signature Deep Forest Green)` (0 hex, menjaga substring `PT Euodoo Footer Layout`).
-  - Footer Aktif (eks L683–L994): `.site-footer` `background: var(--surface-dark-footer);`, `.ft-desc` `color: var(--text-on-dark);`, serta seluruh warna putih/SVG/focus-ring (`.site-footer`, `.ft-brand-badge`, `.ft-nav-link:hover`, `.ft-nav-arrow`, `.ft-nav-link:focus-visible`, `.social-btn*`, `.social-btn svg`, `.ft-legal-link:hover`, `.ft-legal-link:focus-visible`) -> `var(--color-text-inverse)` (pertahankan `2px solid var(--color-text-inverse)` pada `:focus-visible` dan `!important` pada `.social-btn*` serta `:hover svg`).
-- **Referensi Pola:** `public/css/layout.css` blok `.ft-office-*` (sudah memakai `var(--color-text-inverse)`) & `public/css/components/primitives.css`
-- **Batasan Negatif:** Dilarang memecah `public/css/layout.css` ke multi-file; dilarang mengubah `views/`, `public/js/main.js`, aturan `.hdr-wipe-*`, struktur grid `.ft-main`/`.ft-offices`, atau menghapus frasa komentar `PT Euodoo Footer Layout` maupun `Responsive Media Queries for Header & Footer`; dilarang menyentuh homepage (`views/public/index.ejs`, `public/css/components/home-*.css`).
-- **Skill Relevan:** `implement-task`, `antislop-code`
-- **Verifikasi Deterministik:**
-  - `node scripts/lint-views.js public/css/layout.css` (wajib 0 error, 0 warning)
-  - `node tests/test-t241-public-ui.js`
-  - `npm run lint`
+  - `node scripts/lint-views.js views/partials/home/brands-marquee.ejs`
+  - `node tests/test-t281-brands-views-refactor-qa.js`
   - `npm run lint:views`
 
 ---
 
-### [DONE] T-492: Sinkronisasi 4 Tes Regresi dari Assertion Hex Literal ke Token CSS `[Tier: Argon Medium]`
-- **File Terdampak (4 file):**
-  1. `tests/test-rebrand-visual-functional.js`
-  2. `tests/test-t140-t141-footer-bugs.js`
-  3. `tests/test-t144-ui-polish.js`
-  4. `tests/test-revisi-admin-v2-kelompok-b.js`
+### [OPEN] T-496: Styling & Logika Jeda Manual Persisten Marquee Merek (`#merek`) `[Tier: Argon Medium]`
+- **File Terdampak (2 file):**
+  1. `public/css/components/home-cert-brands.css`
+  2. `public/js/home.js`
 - **Langkah Kerja:**
-  1. Baca baris assertion terkait pada keempat berkas tes di atas.
-  2. Perbarui `tests/test-rebrand-visual-functional.js` L85 (`layoutCss`) agar memverifikasi `var(--surface-dark-footer)` dan L108 (`componentsCss`) agar memverifikasi `var(--color-primary-dark)`, disertai pemeriksaan definisi kedua token pada `public/css/tokens.css` (via `readPublicTokensCss()`).
-  3. Perbarui `tests/test-t140-t141-footer-bugs.js` L14 agar memverifikasi `color: var(--color-text-inverse) !important` pada `.social-btn`.
-  4. Perbarui `tests/test-t144-ui-polish.js` L33 agar memverifikasi `.ft-nav-arrow` memakai `color: var(--color-text-inverse);` dan `font-weight: 700;` (selaras dengan L28–L32 di berkas yang sama).
-  5. Perbarui `tests/test-revisi-admin-v2-kelompok-b.js` L73 agar memverifikasi `admin-tinymce.css` merujuk token brand admin `var(--primary)` (dan terdefinisi di `public/css/admin/tokens.css`).
-  6. Jalankan seluruh tes terkait termasuk `npm run test:footer`.
-- **Kontrak Data Eksplisit (Pola Assertion Pengganti):**
-  - `tests/test-rebrand-visual-functional.js`: L85 cek `layoutCss.includes('var(--surface-dark-footer)')` + definisi token di `tokens.css`; L108 cek `componentsCss.includes('var(--color-primary-dark)')` + definisi token di `tokens.css`.
-  - `tests/test-t140-t141-footer-bugs.js`: L14 cek `cssContent.includes('color: var(--color-text-inverse) !important')`.
-  - `tests/test-t144-ui-polish.js`: L33 cek `footerCss.includes('.ft-nav-arrow {\n  color: var(--color-text-inverse);\n  font-weight: 700;')`.
-  - `tests/test-revisi-admin-v2-kelompok-b.js`: L73 cek `customCssText.includes('var(--primary)')`.
-- **Referensi Pola:** `tests/test-t144-ui-polish.js` L28–L32 (`var(--color-text-inverse)`) dan `tests/helpers/readPublicCss.js`
-- **Batasan Negatif:** Dilarang melemahkan, menghapus, atau men-skip assertion perilaku/kontras/zero-blue/aksesibilitas yang ada; dilarang menyentuh file CSS produksi atau `views/` pada task ini.
-- **Skill Relevan:** `implement-task`, `antislop-code`
+  1. Baca `public/css/components/home-cert-brands.css` (L111-288) dan `public/js/home.js` (L213-302).
+  2. Pada `public/css/components/home-cert-brands.css`:
+     - Perbarui `.brand-strip-header` agar menata judul dan `.brand-strip-toggle` secara responsif (sejajar kanan di desktop, wrap rapi di mobile `<= 640px` tanpa overflow).
+     - Tambahkan gaya `.brand-strip-toggle` (`min-width: 44px; min-height: 44px;`, kontras teks `>= 4.5:1` & border `>= 3:1`, `:hover` di `@media (hover: hover)`, `[aria-pressed="true"]`, `:focus-visible`, dan toggle ikon `.brand-strip-icon-pause` / `.brand-strip-icon-play` via `[aria-pressed="true"]`).
+     - Tambahkan `.brand-strip-wrapper.is-paused .brand-strip-track { animation-play-state: paused; }` dan sembunyikan `.brand-strip-toggle { display: none; }` di `@media (prefers-reduced-motion: reduce)`.
+  3. Pada `public/js/home.js`:
+     - Tambahkan `setBrandMarqueePaused(toggleBtn, wrapper, isPaused)` dan `initBrandMarqueeControls()` (masing-masing `<= 25` baris, `max-depth <= 2`, `complexity <= 8`; total baris efektif `public/js/home.js <= 300`).
+     - Klik `#brandMarqueeToggle` men-toggle `.is-paused` pada `.brand-strip-wrapper`, memperbarui `aria-pressed`, `aria-label`, dan `textContent` `.brand-strip-toggle-label` dari atribut `data-*`, dengan guard `matchMedia('(prefers-reduced-motion: reduce)').matches`.
+     - Pertahankan `closeBrandPreview(state)` hanya melepas fokus tanpa menghapus `.is-paused` sehingga jeda manual tetap persisten saat modal dibuka/ditutup; panggil `initBrandMarqueeControls()` di `initHomePage()`.
+  4. Jalankan verifikasi lint dan uji regresi marquee.
+- **Kontrak Data Eksplisit:**
+  - `.brand-strip-wrapper.is-paused .brand-strip-track { animation-play-state: paused; }`.
+  - `.brand-strip-toggle`: `min-width: 44px; min-height: 44px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--bg-base); color: var(--color-primary-dark); border: 1px solid var(--color-primary); font-family: var(--font); font-size: var(--font-size-body-sm); font-weight: var(--font-weight-semibold); cursor: pointer;` (teks **8.62:1**, border **5.22:1**).
+  - `.brand-strip-toggle[aria-pressed="true"]`: `background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary);` (**5.69:1**).
+  - `.brand-strip-toggle:focus-visible`: `outline: 2px solid var(--color-primary-dark); outline-offset: 2px; box-shadow: var(--focus-ring);`.
+- **Referensi Pola:** `public/js/home.js` L222-271 (`blurFocusedWithin`, `initBrandPreviewModal`) dan `public/css/components/home-cert-brands.css` L245-287.
+- **Batasan Negatif:** Dilarang mengubah `.sec-evidence`/`.cert-*`, dimensi logo marquee (`clamp(...)` & `--brand-gap`), maupun `initHeroYouTube`/`initHeroSlider`/`initNewsFallbackImages`; dilarang melewati batas ESLint `max-lines: 300` pada `public/js/home.js`.
+- **Skill Relevan:** `implement-task`, `antislop-human`
 - **Verifikasi Deterministik:**
-  - `node tests/test-t140-t141-footer-bugs.js`
-  - `node tests/test-t144-ui-polish.js`
-  - `npm run test:footer` (dengan server lokal aktif untuk bagian HTTP `test-t145`)
-  - `node tests/test-rebrand-visual-functional.js` (dengan server lokal aktif)
-  - `node tests/test-revisi-admin-v2-kelompok-b.js` (dengan server lokal aktif)
+  - `npm run lint`
+  - `node scripts/lint-views.js public/css/components/home-cert-brands.css`
+  - `node tests/test-t188-brand-strip-marquee.js`
+  - `node tests/test-brand-marquee-scaling.js`
+  - `npm run lint:views`
+
+---
+
+### [OPEN] T-497: Perbaikan Kontras & State Fokus Kartu Global CTA (`#global-cta`) `[Tier: Hydrogen Medium]`
+- **File Terdampak (1 file):**
+  1. `public/css/components/cta-reveal.css`
+- **Langkah Kerja:**
+  1. Baca `public/css/components/cta-reveal.css` (L1-186) dan cocokkan token di `public/css/tokens.css`.
+  2. Ganti latar `.cta-card` (L36-50) menjadi scrim gelap berbasis `--surface-dark-deep` 42% (fallback `var(--surface-dark-surface)`) + border terang terkalibrasi tanpa mengubah `--trans-cta-gradient` pada `.sec-cta`.
+  3. Ubah `.cta-card-sub` (L66-71) ke `color: var(--text-on-dark);`.
+  4. Bungkus blok `.cta-card:hover` (L52-57, L81-92) di dalam `@media (hover: hover)` dan tambahkan state `.cta-card:focus-visible` lengkap (permukaan `var(--color-surface-container-lowest)`, judul `var(--surface-dark-deep)`, subjudul `var(--text-variant)`, panah `var(--primary)`, plus `outline: 3px solid var(--color-text-inverse); outline-offset: 3px;`).
+  5. Jalankan verifikasi lint & zero-blue test.
+- **Kontrak Data Eksplisit:**
+  - `.cta-card` default: `background: var(--surface-dark-surface); background: color-mix(in srgb, var(--surface-dark-deep) 42%, transparent); border: 1px solid color-mix(in srgb, var(--color-text-inverse) 32%, transparent);`.
+  - `.cta-card-title` default: `color: var(--color-text-inverse);` (**7.26:1** di stop 100%, **9.35:1** di stop 60%, **11.90:1** di stop 0%).
+  - `.cta-card-sub` default: `color: var(--text-on-dark);` (**5.89:1** di stop 100%, **7.58:1** di stop 60%, **9.65:1** di stop 0%).
+  - `.cta-card:focus-visible` & `@media (hover: hover) { .cta-card:hover }`: latar `var(--color-surface-container-lowest)`, judul `var(--surface-dark-deep)` (**17.25:1**), subjudul `var(--text-variant)` (**9.30:1**), panah `var(--primary)` (**5.69:1**); `:focus-visible` menyertakan `outline: 3px solid var(--color-text-inverse); outline-offset: 3px;`.
+- **Referensi Pola:** `public/css/components/cta-reveal.css` L81-92 dan `public/css/tokens.css` L78-80, L260.
+- **Batasan Negatif:** Dilarang mengubah `--trans-cta-gradient` di `public/css/tokens.css`; dilarang mengubah `views/partials/cta-global.ejs`, `views/partials/footer.ejs`, atau blok `.reveal`; dilarang menulis hex literal.
+- **Skill Relevan:** `implement-task`, `antislop-human`
+- **Verifikasi Deterministik:**
+  - `node scripts/lint-views.js public/css/components/cta-reveal.css`
+  - `node tests/test-rebrand-zero-blue.js`
+  - `npm run lint:views`
   - `npm run lint`
 
 ---
 
-### [DONE] T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport `[Tier: Argon Medium]`
-- **File Terdampak (1 file):** `scripts/lint-views.js`
+### [OPEN] T-498: Pembatasan Lebar Baca Optimal (`~72ch`) pada Detail Berita (`.nwd-prose`) `[Tier: Hydrogen Medium]`
+- **File Terdampak (1 file):**
+  1. `public/css/components/news-detail.css`
 - **Langkah Kerja:**
-  1. Tambahkan tepat 3 path strict baru ke `DEFAULT_STRICT_PATHS` di `scripts/lint-views.js`: `'public/css/base.css'`, `'public/css/admin-tinymce.css'`, `'public/css/layout.css'`.
-  2. Jalankan gerbang kualitas CI (`npm run lint`, `npm run lint:views`, `npm run lint:i18n`, `npm run test:seed`) dan verifikasi 0 error serta 0 warning di seluruh `public/css/`.
-  3. Jalankan verifikasi visual & fungsional multi-viewport (`320px`–`1440px`, ID & EN) memakai suite eksisting (`tests/test-public-css-visual-qa.js`, `tests/test-admin-css-visual-qa.js`, `tests/test-t327-footer-news-alert-regression.js`) + pemeriksaan computed color & kontras WCAG AA pada header (transparan/scrolled/solid), drawer mobile, footer, skip-link, selection, dan TinyMCE (`/admin/posts/create` & `/admin/posts/:id/edit`).
-  4. Konfirmasi 0 console error, 0 404 CSS, 0 horizontal overflow, dan 0 regresi visual.
-- **Kontrak Data Eksplisit (`scripts/lint-views.js` `DEFAULT_STRICT_PATHS`):**
-  - Tambahkan 3 entri: `'public/css/base.css'`, `'public/css/admin-tinymce.css'`, `'public/css/layout.css'`.
-- **Referensi Pola:** `scripts/lint-views.js` L10–L23 (`DEFAULT_STRICT_PATHS`)
-- **Batasan Negatif:** Dilarang menambahkan berkas non-token ke `excludedTokenCss`; dilarang mengubah `public/css/lightbox.css` atau `views/partials/head.ejs`; dilarang mengubah data DB atau kamus i18n.
-- **Skill Relevan:** `implement-task`
+  1. Baca `public/css/components/news-detail.css` (L143-248).
+  2. Tambahkan `max-width: 72ch;` langsung pada `.nwd-prose` (rata kiri selaras `.nwd-article-col`).
+  3. Perkuat responsivitas elemen anak `.nwd-prose` untuk viewport `320px-375px`: `blockquote` `padding: 8px 16px 8px 20px;`, `table` `display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse;`, serta pastikan `img` & `pre` tetap responsif tanpa overflow.
+  4. Jalankan verifikasi lint dan uji regresi detail berita.
+- **Kontrak Data Eksplisit:**
+  - `.nwd-prose`: `max-width: 72ch;` (mempertahankan `font-size: 1.0625rem`, `line-height: 1.8`).
+  - `.nwd-prose blockquote`: `padding: 8px 16px 8px 20px;`.
+  - `.nwd-prose table`: `display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse;`.
+- **Referensi Pola:** `public/css/components/news-detail.css` L174-232 (`.nwd-prose img`, `.nwd-prose pre`).
+- **Batasan Negatif:** Dilarang mengubah `views/public/news-detail.ejs`, `public/js/news-detail.js`, `.nwd-article-col`, `.nwd-hero-media`, `.nwd-share-*`, `.nwd-related-*`, atau `.nwd-swal-*`; dilarang menulis hex literal.
+- **Skill Relevan:** `implement-task`, `antislop-layoutmobile`
 - **Verifikasi Deterministik:**
+  - `node scripts/lint-views.js public/css/components/news-detail.css`
+  - `node tests/test-t320-t321-news-regression.js`
+  - `npm run lint:views`
   - `npm run lint`
-  - `npm run lint:views` (wajib 0 error, 0 warning untuk seluruh `public/css/**`)
-  - `node scripts/lint-views.js public/css/base.css`
-  - `node scripts/lint-views.js public/css/admin-tinymce.css`
-  - `node scripts/lint-views.js public/css/layout.css`
+
+---
+
+### [OPEN] T-499: Uji Regresi End-to-End & Audit Aksesibilitas Multi-Viewport (Playwright + Kontras + Lint) `[Tier: Argon Medium]`
+- **File Terdampak (1 file baru):**
+  1. `tests/test-t494-t499-wcu-cta-brands-prose-qa.js`
+- **Langkah Kerja:**
+  1. Baca pola Playwright & pengukuran computed style pada `tests/test-homepage-hero-cta-merek-qa.js` dan `tests/test-t327-footer-news-alert-regression.js`.
+  2. Tulis skrip uji `tests/test-t494-t499-wcu-cta-brands-prose-qa.js` (lulus ESLint) yang memverifikasi viewport `320px`, `375px`, `768px`, `1440px` pada ID & EN (0 console error, 0 pageerror, 0 horizontal overflow):
+     - Homepage (`/`, `/?lang=en`): kontras `span.wcu-accent >= 4.5:1`, `.wcu-kicker` tanpa `tabindex`/`role="status"`/`cursor: pointer`, `.wcu-art-label` & `.wcu-float-eyebrow >= 11px` di desktop, `.wcu-float-card` bebas luapan/tabrakan di `320px-375px` & `1440px`; tombol `#brandMarqueeToggle` di luar `.brand-strip-wrapper`, tap target `>= 44x44px`, label ID/EN simetris, jeda manual persisten saat `#brandPreviewModal` dibuka/ditutup, `prefers-reduced-motion: reduce`; kontras `#global-cta .cta-card-title` & `.cta-card-sub >= 4.5:1` di default, hover, dan `:focus-visible`.
+     - Detail Berita (`/news/:slug`, ID & EN): lebar `.nwd-prose` pada `1440px` terbatas `~72ch` (`< 840px`), 0 horizontal overflow di `320px-1440px`, media/blockquote/code/table tetap utuh.
+     - Halaman publik lain pemakai `#global-cta` (`/about` atau `/products`, ID & EN): render & kontras `#global-cta >= 4.5:1`, 0 overflow.
+  3. Jalankan skrip QA baru, seluruh uji regresi terkait, serta 3 gerbang lint CI.
+- **Kontrak Data Eksplisit (Ambang Kelulusan):**
+  - Kontras `span.wcu-accent`: `>= 4.5`
+  - Kontras `#global-cta .cta-card-title` & `.cta-card-sub` (default/hover/focus-visible): `>= 4.5`
+  - Tap target `#brandMarqueeToggle`: `width >= 44 && height >= 44`
+  - Font size `.wcu-art-label` & `.wcu-float-eyebrow` (desktop): `>= 11` px
+  - Horizontal overflow (`320`, `375`, `768`, `1440`): `scrollWidth <= innerWidth`
+  - Console errors & pageerrors: `0`
+- **Referensi Pola:** `tests/test-homepage-hero-cta-merek-qa.js` dan `tests/test-t327-footer-news-alert-regression.js`.
+- **Batasan Negatif:** Dilarang memodifikasi berkas kode produksi (`views/`, `public/`, `controllers/`, `services/`, `locales/`) atau data DB; dilarang melemahkan atau men-skip assertion.
+- **Skill Relevan:** `implement-task`, `antislop-human`
+- **Verifikasi Deterministik:**
+  - `node tests/test-t494-t499-wcu-cta-brands-prose-qa.js` (dengan server lokal aktif)
+  - `node tests/test-wcu-dynamic-media.js`
+  - `node tests/test-t188-brand-strip-marquee.js`
+  - `node tests/test-brand-marquee-scaling.js`
+  - `node tests/test-t320-t321-news-regression.js`
+  - `npm run lint`
+  - `npm run lint:views`
   - `npm run lint:i18n`
-  - `npm run test:footer`
-  - `node tests/test-public-css-modular.js`
-  - `node tests/test-admin-css-modular.js`

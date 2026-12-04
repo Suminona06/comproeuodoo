@@ -48,6 +48,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
   - Tombol 1: Jelajahi Katalog Produk (`/products`).
   - Tombol 2: Hubungi Sales via WhatsApp.
 - Dapat diaktifkan/dinonaktifkan per halaman melalui konfigurasi CMS `global_cta_pages_json`.
+- **Kontras & State Fokus WCAG AA `[PENDING T-497]`:** Seluruh teks kartu aksi (`#global-cta .cta-card-title` & `.cta-card-sub`) wajib memenuhi kontras minimal `4.5:1` di seluruh lebar kartu (termasuk area kanan di atas ujung terang `--trans-cta-gradient`) pada state default, `:hover` (hanya `@media (hover: hover)`), dan `:focus-visible` (dengan indikator fokus kontras tinggi `>= 3:1`), konsisten di seluruh halaman publik yang mengaktifkan `#global-cta`.
 
 ### Master Site Footer (`.site-footer`)
 - Spesifikasi fungsional lengkap Footer Global Publik (`.ft-desc` dwibahasa `FR-27`, menu kanan dinamis `0–4` item `FR-28`, visibilitas `.ft-offices` `FR-24`, `.ft-office-card`, dan ikon media sosial) berada pada sub-modul [prd/footer.md](footer.md). Homepage `views/public/index.ejs` dibekukan.

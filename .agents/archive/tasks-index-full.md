@@ -2022,3 +2022,23 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-488: Pengujian Kontrak CSS Modular & QA Playwright Multi-Viewport `/about` [DONE]
 - **File Terdampak:** `tests/test-public-css-modular.js`, `tests/test-about-counter-ticket-qa.js`
 - **Verifikasi:** Regression guard kontrak `about-story.css`, `about-ticket.css`, & token `--tkt-*` pada `test-public-css-modular.js` (7/7 pass) serta QA Playwright `/about` 6 viewport (`320`–`1440`) x 2 bahasa (`ID` & `EN`) untuk simetri Counter 2x2 (`<= 1px` offset, `<= 0.5px` row delta, `0px` hover drift), overlay/interaksi T-I-C-K-E-T + kontras WCAG AA, `prefers-reduced-motion`, dan regresi penuh `/about` lulus 100%. Selesai 2026-11-30.
+
+### T-489: Migrasi Fallback Hex ke Token Kanonik Publik pada `public/css/base.css` [DONE]
+- **File Terdampak:** `public/css/base.css`
+- **Verifikasi:** Penghapusan 5 fallback hex (`a:hover`, `.skip-link`, `::selection`) dan standarisasi `--color-primary-dark`; `lint`, `lint:views`, `lint:i18n` lulus (0 error/warning). Selesai 2026-12-04.
+
+### T-490: Isolasi Token Admin `--text-inverse` & Eliminasi Raw/Fallback Hex pada `public/css/admin-tinymce.css` [DONE]
+- **File Terdampak:** `public/css/admin/tokens.css`, `public/css/admin-tinymce.css`
+- **Verifikasi:** Penambahan `--text-inverse` di `admin/tokens.css` dan migrasi penuh `admin-tinymce.css` ke token admin (0 raw hex); `lint`, `lint:views`, `test-admin-css-modular.js` lulus. Selesai 2026-12-04.
+
+### T-491: Pembersihan Blok Footer Legacy Mati & Migrasi Token Publik pada `public/css/layout.css` [DONE]
+- **File Terdampak:** `public/css/layout.css`
+- **Verifikasi:** Penghapusan blok footer legacy mati dan migrasi 38 raw/fallback hex + 1 hex komentar ke token kanonik `tokens.css` dengan mempertahankan anchor `PT Euodoo Footer Layout`; `lint`, `lint:views`, `test-t140..t144` lulus. Selesai 2026-12-04.
+
+### T-492: Sinkronisasi 4 Tes Regresi dari Assertion Hex Literal ke Token CSS [DONE]
+- **File Terdampak:** `tests/test-rebrand-visual-functional.js`, `tests/test-t140-t141-footer-bugs.js`, `tests/test-t144-ui-polish.js`, `tests/test-revisi-admin-v2-kelompok-b.js`
+- **Verifikasi:** Pembaruan assertion hex literal menjadi verifikasi token CSS kanonik + definisi token di `tokens.css`; seluruh tes terkait dan `lint` lulus. Selesai 2026-12-04.
+
+### T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport [DONE]
+- **File Terdampak:** `scripts/lint-views.js`, `public/css/admin/page-catalog.css`, `tests/test-t145-qa-regression.js`
+- **Verifikasi:** Penambahan `base.css`, `admin-tinymce.css`, dan `layout.css` ke `DEFAULT_STRICT_PATHS` (0 error, 0 warning di seluruh `public/css/**`); perbaikan duplikasi selector `page-catalog.css` dan guard `ft-offices` di `test-t145`; `lint`, `lint:views`, `lint:i18n`, `test:seed`, `test:footer`, `test-public-css-modular.js`, `test-admin-css-modular.js`, dan QA Playwright multi-viewport lulus 100%. Selesai 2026-12-04.
