@@ -86,24 +86,28 @@
   transform: scale(1.03);
 }
 
-.prod-gallery-item.is-drop-before::before,
-.prod-gallery-item.is-drop-after::after {
+.prod-gallery-item.is-drop-before::before {
   content: '';
   position: absolute;
   top: 4px;
   bottom: 4px;
+  left: -8px;
   width: 3px;
   border-radius: var(--r-pill);
   background: var(--primary);
   pointer-events: none;
 }
 
-.prod-gallery-item.is-drop-before::before {
-  left: -8px;
-}
-
 .prod-gallery-item.is-drop-after::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
   right: -8px;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  pointer-events: none;
 }
 
 .prod-gallery-thumb-box {

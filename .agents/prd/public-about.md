@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-16 | Kode: views/public/about.ejs, views/partials/about/vision-mission.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-11-30 | Kode: views/public/about.ejs, views/partials/about/vision-mission.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js
 
 # PRD: Modul Tentang Kami (Public About)
 
@@ -32,7 +32,7 @@ Modul Tentang Kami (`/about`) memuat rekam jejak perusahaan sejak 1990, angka st
 ### FR-32: Interactive Expanding Accordion Budaya Kerja
 - **Desktop (`>= 769px`):** Latar foto (`about_values_bg_image`) dengan scrim terang (fallback `var(--bg-soft-green)`), header pill `Budaya Kerja`, judul akronim otomatis (`T - I - C - K - E - T`), 6 panel vertikal, panel ke-3 aktif default, mengembang hanya saat klik/keyboard (tanpa hover, *calm UI*) ~2.5x-3x dengan glow hijau, tanpa tombol CTA/kicker, disertai 6 indikator dots.
 - **Mobile (`< 768px`):** *Vertical Accordion* bertumpuk (~70-76px per baris, target sentuh `>= 44px`), bebas horizontal overflow pada lebar `320px`.
-- **Overlay Kartu Panel (`.abt-tkt-overlay`) `[PENDING T-487]`:** Kartu panel menampilkan warna dan detail foto asli secara jernih/alami melalui *soft localized scrim* berbasis token hijau gelap netral (zero biru) secara proporsional di desktop, tablet, dan mobile (`320px-1440px`): area subjek utama foto tetap jernih, penggelapan bertahap lembut terkonsentrasi di zona bawah belakang judul & deskripsi plus vignette tipis di tepi atas/kiri untuk ikon, huruf, dan nama pilar, sedangkan panel inaktif memakai tint ringan-sedang. `.abt-tkt-bg-scrim` dan hero halaman tidak diubah.
+- **Overlay Kartu Panel (`.abt-tkt-overlay`):** Kartu panel menampilkan warna dan detail foto asli secara jernih/alami melalui *soft localized scrim* berbasis token hijau gelap netral (zero biru) secara proporsional di desktop, tablet, dan mobile (`320px-1440px`): area subjek utama foto tetap jernih, penggelapan bertahap lembut terkonsentrasi di zona bawah belakang judul & deskripsi plus vignette tipis di tepi atas/kiri untuk ikon, huruf, dan nama pilar, sedangkan panel inaktif memakai tint ringan-sedang. `.abt-tkt-bg-scrim` dan hero halaman tidak diubah.
 - **Aksesibilitas:** Semantik `role="tablist"`/`"tab"`/`"tabpanel"`, `aria-expanded` & `aria-controls`, navigasi panah keyboard; seluruh ikon dan teks putih (`var(--color-text-inverse)`) di atas kartu wajib memenuhi kontras WCAG AA (`>= 4.5:1`) pada foto terang maupun gelap.
 
 ### FR-26: Sistem Latar Selang-Seling & Transisi Tepi Halus

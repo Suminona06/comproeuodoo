@@ -2010,3 +2010,59 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-485: Unit Test, HTTP Security Test & Playwright QA Multi-Viewport [DONE]
 - **File Terdampak:** `tests/test-admin-bulk-delete-3mod-services.js`, `tests/test-admin-bulk-delete-3mod-http.js`, `tests/test-admin-pgn-dd-gallery-dnd-qa.js`
 - **Verifikasi:** 12 unit test service/controller (termasuk 409 banner & 500 DB error masking), 6 HTTP CSRF/RBAC/route-order integration tests, dan Playwright QA multi-viewport (`320px`–`1440px` + zoom `125%`, ID & EN, 0 console/page/CSS error, regresi nol `/news` & `/`) lulus 100%. Selesai 2026-11-30.
+
+### T-486: Perbaikan Kesimetrisan Geometri & Hover Counter 2x2 (`.abt-cnt-*`) [DONE]
+- **File Terdampak:** `public/css/components/about-story.css`
+- **Verifikasi:** Penambahan `grid-auto-rows: 1fr` (dan `grid-template-rows: repeat(2, minmax(0, 1fr))` pada `--quad`), penghapusan `translateY` pada hover kartu (`0px` drift), serta verifikasi notch konsentris `320px-1440px` (`0` raw hex, `<= 620` baris); `lint` & `test-public-css-modular.js` lulus. Selesai 2026-11-30.
+
+### T-487: Tokenisasi & Penghalusan Overlay Kartu T-I-C-K-E-T (`.abt-tkt-overlay`) [DONE]
+- **File Terdampak:** `public/css/tokens.css`, `public/css/components/about-ticket.css`, `views/partials/head.ejs`
+- **Verifikasi:** 6 token hijau gelap zero-blue (`--tkt-overlay-idle`, `--tkt-overlay-active`, `--tkt-overlay-mobile-idle`, `--tkt-overlay-mobile-active`, `--tkt-text-shadow-title`, `--tkt-text-shadow-body`) dengan *soft localized scrim* pada desktop/tablet/mobile (`>= 4.5:1` WCAG AA) dan pembaruan `?v=` di `head.ejs`; `lint`, `lint:views`, & `test-public-css-modular.js` lulus. Selesai 2026-11-30.
+
+### T-488: Pengujian Kontrak CSS Modular & QA Playwright Multi-Viewport `/about` [DONE]
+- **File Terdampak:** `tests/test-public-css-modular.js`, `tests/test-about-counter-ticket-qa.js`
+- **Verifikasi:** Regression guard kontrak `about-story.css`, `about-ticket.css`, & token `--tkt-*` pada `test-public-css-modular.js` (7/7 pass) serta QA Playwright `/about` 6 viewport (`320`–`1440`) x 2 bahasa (`ID` & `EN`) untuk simetri Counter 2x2 (`<= 1px` offset, `<= 0.5px` row delta, `0px` hover drift), overlay/interaksi T-I-C-K-E-T + kontras WCAG AA, `prefers-reduced-motion`, dan regresi penuh `/about` lulus 100%. Selesai 2026-11-30.
+
+### T-489: Migrasi Fallback Hex ke Token Kanonik Publik pada `public/css/base.css` [DONE]
+- **File Terdampak:** `public/css/base.css`
+- **Verifikasi:** Penghapusan 5 fallback hex (`a:hover`, `.skip-link`, `::selection`) dan standarisasi `--color-primary-dark`; `lint`, `lint:views`, `lint:i18n` lulus (0 error/warning). Selesai 2026-12-04.
+
+### T-490: Isolasi Token Admin `--text-inverse` & Eliminasi Raw/Fallback Hex pada `public/css/admin-tinymce.css` [DONE]
+- **File Terdampak:** `public/css/admin/tokens.css`, `public/css/admin-tinymce.css`
+- **Verifikasi:** Penambahan `--text-inverse` di `admin/tokens.css` dan migrasi penuh `admin-tinymce.css` ke token admin (0 raw hex); `lint`, `lint:views`, `test-admin-css-modular.js` lulus. Selesai 2026-12-04.
+
+### T-491: Pembersihan Blok Footer Legacy Mati & Migrasi Token Publik pada `public/css/layout.css` [DONE]
+- **File Terdampak:** `public/css/layout.css`
+- **Verifikasi:** Penghapusan blok footer legacy mati dan migrasi 38 raw/fallback hex + 1 hex komentar ke token kanonik `tokens.css` dengan mempertahankan anchor `PT Euodoo Footer Layout`; `lint`, `lint:views`, `test-t140..t144` lulus. Selesai 2026-12-04.
+
+### T-492: Sinkronisasi 4 Tes Regresi dari Assertion Hex Literal ke Token CSS [DONE]
+- **File Terdampak:** `tests/test-rebrand-visual-functional.js`, `tests/test-t140-t141-footer-bugs.js`, `tests/test-t144-ui-polish.js`, `tests/test-revisi-admin-v2-kelompok-b.js`
+- **Verifikasi:** Pembaruan assertion hex literal menjadi verifikasi token CSS kanonik + definisi token di `tokens.css`; seluruh tes terkait dan `lint` lulus. Selesai 2026-12-04.
+
+### T-493: Penegakan Strict Lint (`DEFAULT_STRICT_PATHS`) & QA Visual/Kontras Multi-Viewport [DONE]
+- **File Terdampak:** `scripts/lint-views.js`, `public/css/admin/page-catalog.css`, `tests/test-t145-qa-regression.js`
+- **Verifikasi:** Penambahan `base.css`, `admin-tinymce.css`, dan `layout.css` ke `DEFAULT_STRICT_PATHS` (0 error, 0 warning di seluruh `public/css/**`); perbaikan duplikasi selector `page-catalog.css` dan guard `ft-offices` di `test-t145`; `lint`, `lint:views`, `lint:i18n`, `test:seed`, `test:footer`, `test-public-css-modular.js`, `test-admin-css-modular.js`, dan QA Playwright multi-viewport lulus 100%. Selesai 2026-12-04.
+
+### T-494: Perbaikan Kontras, Tipografi Mikro & Penyederhanaan Kicker Why Choose Us (`#why-us`) [DONE]
+- **File Terdampak:** `views/partials/home/why-choose-us.ejs`, `public/css/components/home-why-choose-us.css`
+- **Verifikasi:** `.wcu-kicker` disederhanakan menjadi inline datar non-interaktif (tanpa `tabindex`/`role="status"`/`cursor: pointer`), `span.wcu-accent` ke `--color-primary` (5.69:1), `.wcu-art-label`/`.wcu-float-desc` `11px` (`--font-size-label-sm`), `.wcu-float-eyebrow` `9px` agar bebas turun baris, dan `.wcu-float-card` `max-width: min(220px, calc(100% - 30px))`; `lint`, `lint:views`, & `test-wcu-dynamic-media.js` lulus. Selesai 2026-12-04.
+
+### T-495: Kamus i18n & Markup Kontrol Jeda Marquee Merek (`#merek`, WCAG 2.2.2) [DONE]
+- **File Terdampak:** `locales/id.json`, `locales/en.json`, `views/partials/home/brands-marquee.ejs`
+- **Verifikasi:** Penambahan 4 kunci i18n simetris (`brands_marquee_pause`, `brands_marquee_play`, `brands_marquee_pause_aria`, `brands_marquee_play_aria`) serta tombol `<button type="button" id="brandMarqueeToggle">` di dalam `.brand-strip-header` (di luar `.brand-strip-wrapper`) dengan SVG `aria-hidden="true"`; `lint:i18n`, `lint:views`, & `test-t281-brands-views-refactor-qa.js` lulus. Selesai 2026-12-04.
+
+### T-496: Styling & Logika Jeda Manual Persisten Marquee Merek (`#merek`) [DONE]
+- **File Terdampak:** `public/css/components/home-cert-brands.css`, `public/js/home.js`
+- **Verifikasi:** Styling responsif `.brand-strip-header`/`.brand-strip-toggle` (`>= 44x44px`, kontras AA, `:focus-visible`, pemisahan `.brand-strip-icon-pause`/`.brand-strip-icon-play` bebas duplikat CSS), toggle `.is-paused` via `setBrandMarqueePaused` & `initBrandMarqueeControls` persisten saat `#brandPreviewModal` dibuka/tutup, serta fallback `prefers-reduced-motion: reduce`; `lint`, `lint:views`, `test-t188`, `test-brand-marquee-scaling.js`, & `test-public-css-modular.js` lulus. Selesai 2026-12-04.
+
+### T-497: Perbaikan Kontras & State Fokus Kartu Global CTA (`#global-cta`) [DONE]
+- **File Terdampak:** `public/css/components/cta-reveal.css`
+- **Verifikasi:** Latar `.cta-card` memakai custom property lokal berbasis scrim `--surface-dark-deep` 42%, `.cta-card-sub` ke `--text-on-dark`, `:hover` dibungkus `@media (hover: hover)`, dan `:focus-visible` berbagi token warna aktif yang sama + `outline: 3px solid var(--color-text-inverse)` (`>= 4.5:1` di seluruh stop gradien); `lint`, `lint:views`, & `test-rebrand-zero-blue.js` lulus. Selesai 2026-12-04.
+
+### T-498: Pembatasan Lebar Baca Optimal pada Detail Berita (`.nwd-prose`) [DONE]
+- **File Terdampak:** `public/css/components/news-detail.css`
+- **Verifikasi:** Pembatasan `.nwd-prose` ke `max-width: 680px` (~72 karakter baca efektif pada `Plus Jakarta Sans` `17px`, `< 840px`) serta penguatan `blockquote` dan `table` (`display: block; overflow-x: auto;`) bebas overflow di `320px-375px`; `lint`, `lint:views`, & `test-t320-t321-news-regression.js` lulus. Selesai 2026-12-04.
+
+### T-499: Uji Regresi End-to-End, Audit Aksesibilitas Multi-Viewport & Fix Peta `/contact` 0 Kartu [DONE]
+- **File Terdampak:** `tests/test-t494-t499-wcu-cta-brands-prose-qa.js`, `public/css/components/contact-page.css`
+- **Verifikasi:** Suite QA Playwright `320px`, `375px`, `768px`, `1440px` (ID & EN) untuk WCU, jeda marquee merek + modal + `reduced-motion`, kontras `#global-cta` (`/`, `/about`, `/products`), `.nwd-prose` + elemen kaya, serta perbaikan stretch `.cf-maps-wrap:only-child` / `.cf-maps-iframe` pada `/contact` saat 0 kartu alamat aktif (320–1440px); seluruh suite QA, `npm test`, `test-public-css-modular.js`, `test-t241`, `lint`, `lint:views`, & `lint:i18n` lulus 100%. Selesai 2026-12-04.

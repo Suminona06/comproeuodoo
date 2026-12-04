@@ -141,9 +141,11 @@
 }
 
 .nwd-prose {
+  max-width: 680px;
   font-size: 1.0625rem;
   line-height: 1.8;
   color: var(--color-text-variant);
+  overflow-wrap: break-word;
   margin-bottom: 48px;
 }
 
@@ -181,7 +183,10 @@
 }
 
 .nwd-prose table {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   margin: 1.5em 0;
   font-size: 14.5px;
@@ -206,7 +211,7 @@
   border-left: 3px solid var(--color-primary);
   background-color: var(--bg-subtle);
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  padding: 8px 0 8px 20px;
+  padding: 8px 16px 8px 20px;
   margin: 2em 0;
   font-style: italic;
   color: var(--color-text-main);
@@ -226,6 +231,8 @@
   color: var(--color-workspace-bg);
   padding: 14px 18px;
   border-radius: var(--r-md);
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   font-size: 13.5px;
   margin: 1.5em 0;

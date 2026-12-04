@@ -30,7 +30,7 @@ assert(footerCss.includes('.ft-office-dot {\n  width: 6px;\n  height: 6px;\n  ba
 assert(footerCss.includes('.ft-office-addr {\n  font-size: 13px;\n  color: var(--color-text-inverse);\n  font-weight: 700;'), '.ft-office-addr must use inverse token and bold');
 assert(footerCss.includes('.ft-office-card a,\n.ft-phone-val {\n  color: var(--color-text-inverse);\n  font-weight: 700;'), '.ft-phone-val must use inverse token and bold');
 assert(footerCss.includes('.ft-office-card a:hover,\n  .ft-phone-val:hover {\n    color: var(--color-text-inverse);\n    text-decoration: underline;'), '.ft-phone-val:hover must have underline affordance');
-assert(footerCss.includes('.ft-nav-arrow {\n  color: #ffffff;\n  font-weight: 700;'), '.ft-nav-arrow must be #ffffff and bold');
+assert(footerCss.includes('.ft-nav-arrow {\n  color: var(--color-text-inverse);\n  font-weight: 700;'), '.ft-nav-arrow must use inverse token and bold');
 assert(footerCss.includes('.ft-bottom {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding-top: 28px;\n  font-size: 13px;\n  color: rgba(255, 255, 255, 0.65);'), '.ft-bottom text must have high contrast >= 0.65 opacity');
 console.log('  1b. Typography hierarchy, pure white colors, and click affordances: PASSED');
 

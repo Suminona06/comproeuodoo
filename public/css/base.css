@@ -112,7 +112,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-primary-dark, #00573f);
+  color: var(--color-primary-dark);
 }
 
 /* Accessibility & Focus Visible */
@@ -130,8 +130,8 @@ a:hover {
   position: absolute;
   top: -100px;
   left: var(--space-md);
-  background: var(--surface-dark-deep, #071f17);
-  color: var(--color-on-secondary, #ffffff);
+  background: var(--surface-dark-deep);
+  color: var(--color-on-secondary);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   z-index: 9999;
@@ -145,8 +145,8 @@ a:hover {
 
 /* Text Selection */
 ::selection {
-  background-color: var(--primary-subtle, #e6f7f2);
-  color: var(--primary-dark, #00573f);
+  background-color: var(--primary-subtle);
+  color: var(--color-primary-dark);
 }
 
 /* ========================================================

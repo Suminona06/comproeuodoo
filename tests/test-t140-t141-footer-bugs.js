@@ -11,7 +11,7 @@ const cssContent = fs.readFileSync(cssPath, 'utf8');
 
 console.log('\n[TEST 1] Verifying CSS in layout.css for Bug A.2 (T-141)...');
 assert(cssContent.includes('.social-btn'), 'CSS must define .social-btn');
-assert(cssContent.includes('color: #ffffff !important'), '.social-btn must enforce color: #ffffff !important to beat a:hover cascade');
+assert(cssContent.includes('color: var(--color-text-inverse) !important'), '.social-btn must enforce color: var(--color-text-inverse) !important to beat a:hover cascade');
 assert(cssContent.includes('@media (hover: hover)'), '.social-btn:hover must be isolated inside @media (hover: hover)');
 assert(cssContent.includes('.social-btn:focus-visible'), '.social-btn must have :focus-visible rule');
 assert(cssContent.includes('@media (prefers-reduced-motion: reduce)'), '.social-btn must honor prefers-reduced-motion');
@@ -35,6 +35,8 @@ const mockFooterTemplate = footerContent
   .replace(/<%- include\(['"]whatsapp-btn['"]\)(?:;)? %>/g, '<!-- mock wa -->')
   .replace(/<%- include\(['"].\/(?:whatsapp-btn)['"]\)(?:;)? %>/g, '<!-- mock wa -->');
 
+const mockT = (key) => key;
+
 // Case A: All socials populated including YouTube
 const mockSettingsAll = {
   social_linkedin_url: 'https://linkedin.com/company/pteuodoo-test',
@@ -48,7 +50,8 @@ const mockSettingsAll = {
 const renderedAll = ejs.render(mockFooterTemplate, {
   settings: mockSettingsAll,
   currentLang: 'id',
-  currentYear: 2026
+  currentYear: 2026,
+  t: mockT
 });
 
 assert(renderedAll.includes('https://youtube.com/@pteuodoo-test'), 'Footer must render custom YouTube URL');
@@ -71,7 +74,8 @@ const mockSettingsYtOnly = {
 const renderedYtOnly = ejs.render(mockFooterTemplate, {
   settings: mockSettingsYtOnly,
   currentLang: 'id',
-  currentYear: 2026
+  currentYear: 2026,
+  t: mockT
 });
 
 assert(renderedYtOnly.includes('https://youtube.com/@pteuodoo_only'), 'YouTube must be rendered');
@@ -91,7 +95,8 @@ const mockSettingsEmpty = {
 const renderedEmpty = ejs.render(mockFooterTemplate, {
   settings: mockSettingsEmpty,
   currentLang: 'id',
-  currentYear: 2026
+  currentYear: 2026,
+  t: mockT
 });
 
 assert(!renderedEmpty.includes('class="social-row"'), 'Empty socials must not render social-row container');

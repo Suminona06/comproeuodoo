@@ -19,7 +19,10 @@ const DEFAULT_STRICT_PATHS = [
   'views/public/contact.ejs',
   'views/partials/contact/',
   'public/css/admin/',
-  'public/css/components/'
+  'public/css/components/',
+  'public/css/base.css',
+  'public/css/admin-tinymce.css',
+  'public/css/layout.css'
 ];
 
 function getFiles(dir, ext) {
