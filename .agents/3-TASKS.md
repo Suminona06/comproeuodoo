@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 1 Task Open (`T-499`) | 5 Task Done (`T-494` s/d `T-498`, menunggu Close)
+- **Task Aktif Terbuka:** 0 Task Open | 6 Task Done (`T-494` s/d `T-499`, menunggu Close)
 - **Total Task Selesai Terarsip:** 493 Task (T-01 s/d T-493)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-500**.
@@ -134,11 +134,11 @@
   1. `public/css/components/news-detail.css`
 - **Langkah Kerja:**
   1. Baca `public/css/components/news-detail.css` (L143-248).
-  2. Tambahkan `max-width: 72ch;` langsung pada `.nwd-prose` (rata kiri selaras `.nwd-article-col`).
+  2. Tambahkan `max-width: 680px;` (`~72` karakter baca efektif pada `1.0625rem` `Plus Jakarta Sans`, `< 840px`) langsung pada `.nwd-prose` (rata kiri selaras `.nwd-article-col`).
   3. Perkuat responsivitas elemen anak `.nwd-prose` untuk viewport `320px-375px`: `blockquote` `padding: 8px 16px 8px 20px;`, `table` `display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse;`, serta pastikan `img` & `pre` tetap responsif tanpa overflow.
   4. Jalankan verifikasi lint dan uji regresi detail berita.
 - **Kontrak Data Eksplisit:**
-  - `.nwd-prose`: `max-width: 72ch;` (mempertahankan `font-size: 1.0625rem`, `line-height: 1.8`).
+  - `.nwd-prose`: `max-width: 680px;` (mempertahankan `font-size: 1.0625rem`, `line-height: 1.8`).
   - `.nwd-prose blockquote`: `padding: 8px 16px 8px 20px;`.
   - `.nwd-prose table`: `display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse;`.
 - **Referensi Pola:** `public/css/components/news-detail.css` L174-232 (`.nwd-prose img`, `.nwd-prose pre`).
@@ -152,7 +152,7 @@
 
 ---
 
-### [OPEN] T-499: Uji Regresi End-to-End & Audit Aksesibilitas Multi-Viewport (Playwright + Kontras + Lint) `[Tier: Argon Medium]`
+### [DONE] T-499: Uji Regresi End-to-End & Audit Aksesibilitas Multi-Viewport (Playwright + Kontras + Lint) `[Tier: Argon Medium]`
 - **File Terdampak (1 file baru):**
   1. `tests/test-t494-t499-wcu-cta-brands-prose-qa.js`
 - **Langkah Kerja:**
