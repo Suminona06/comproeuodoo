@@ -270,6 +270,26 @@
     });
   }
 
+  function setBrandMarqueePaused(toggleBtn, wrapper, isPaused) {
+    wrapper.classList.toggle('is-paused', isPaused);
+    toggleBtn.setAttribute('aria-pressed', String(isPaused));
+    const nextAria = toggleBtn.getAttribute(isPaused ? 'data-aria-play' : 'data-aria-pause');
+    const nextLabel = toggleBtn.getAttribute(isPaused ? 'data-label-play' : 'data-label-pause');
+    if (nextAria) toggleBtn.setAttribute('aria-label', nextAria);
+    const labelEl = toggleBtn.querySelector('.brand-strip-toggle-label');
+    if (labelEl && nextLabel) labelEl.textContent = nextLabel;
+  }
+
+  function initBrandMarqueeControls() {
+    const toggleBtn = document.getElementById('brandMarqueeToggle');
+    const wrapper = document.querySelector('.brand-strip-wrapper');
+    if (!toggleBtn || !wrapper) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    toggleBtn.addEventListener('click', () => {
+      setBrandMarqueePaused(toggleBtn, wrapper, !wrapper.classList.contains('is-paused'));
+    });
+  }
+
   function applyFallbackImage(img) {
     const fallbackSrc = img.getAttribute('data-fallback-src');
     if (!fallbackSrc || img.dataset.fallbackApplied === 'true') return;
@@ -291,6 +311,7 @@
     initHeroYouTube();
     initHeroSlider();
     initBrandPreviewModal();
+    initBrandMarqueeControls();
     initNewsFallbackImages();
   }
 

@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 4 Task Open (`T-496` s/d `T-499`) | 2 Task Done (`T-494`, `T-495`, menunggu Close)
+- **Task Aktif Terbuka:** 3 Task Open (`T-497` s/d `T-499`) | 3 Task Done (`T-494` s/d `T-496`, menunggu Close)
 - **Total Task Selesai Terarsip:** 493 Task (T-01 s/d T-493)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-500**.
@@ -46,7 +46,7 @@
 
 ---
 
-### [OPEN] T-495: Kamus i18n & Markup Kontrol Jeda Marquee Merek (`#merek`, WCAG 2.2.2) `[Tier: Hydrogen Medium]`
+### [DONE] T-495: Kamus i18n & Markup Kontrol Jeda Marquee Merek (`#merek`, WCAG 2.2.2) `[Tier: Hydrogen Medium]`
 - **File Terdampak (3 file):**
   1. `locales/id.json`
   2. `locales/en.json`
@@ -72,7 +72,7 @@
 
 ---
 
-### [OPEN] T-496: Styling & Logika Jeda Manual Persisten Marquee Merek (`#merek`) `[Tier: Argon Medium]`
+### [DONE] T-496: Styling & Logika Jeda Manual Persisten Marquee Merek (`#merek`) `[Tier: Argon Medium]`
 - **File Terdampak (2 file):**
   1. `public/css/components/home-cert-brands.css`
   2. `public/js/home.js`
