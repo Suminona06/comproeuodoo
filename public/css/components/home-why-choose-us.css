@@ -132,7 +132,7 @@
   box-shadow: 0 16px 36px rgba(23, 75, 52, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.65);
   transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 350ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 350ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sec-why-us .wcu-artbox--custom {
@@ -243,7 +243,7 @@
   align-items: center;
   gap: 6px;
   color: var(--color-primary);
-  font-size: var(--font-size-label-sm);
+  font-size: 9px;
   line-height: var(--line-height-label-sm);
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -278,9 +278,12 @@
 }
 
 @keyframes wcuFloat {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-7px);
   }
@@ -354,6 +357,7 @@
 
 /* Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
+
   .sec-why-us .wcu-float-card,
   .sec-why-us .wcu-art,
   .sec-why-us .wcu-artbox {
