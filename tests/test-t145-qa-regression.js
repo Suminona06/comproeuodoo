@@ -67,15 +67,21 @@ async function runTest() {
   console.log('\n[TEST 2] Auditing Homepage Freezing Policy & CSS Isolation...');
   const indexEjsPath = path.resolve('views/public/index.ejs');
   const indexEjs = fs.readFileSync(indexEjsPath, 'utf8');
+  const homePartialsDir = path.resolve('views/partials/home');
+  const homePartials = fs.readdirSync(homePartialsDir)
+    .filter((file) => file.endsWith('.ejs'))
+    .map((file) => fs.readFileSync(path.join(homePartialsDir, file), 'utf8'))
+    .join('\n');
+  const homepageTemplates = `${indexEjs}\n${homePartials}`;
 
   // Check all core homepage sections exist intact
-  assert(indexEjs.includes('class="hero hero-slider"'), 'Homepage must contain .hero-slider');
-  assert(indexEjs.includes('class="sec-intro"'), 'Homepage must contain .sec-intro');
-  assert(indexEjs.includes('class="sec-products"'), 'Homepage must contain .sec-products');
-  assert(indexEjs.includes('class="sec-pillars"'), 'Homepage must contain .sec-pillars');
-  assert(indexEjs.includes('class="sec-evidence"'), 'Homepage must contain .sec-evidence');
-  assert(/class="[^"]*\bsec-brands\b[^"]*"/.test(indexEjs), 'Homepage must contain .sec-brands');
-  assert(indexEjs.includes('class="sec-news"'), 'Homepage must contain .sec-news');
+  assert(homepageTemplates.includes('class="hero hero-slider"'), 'Homepage must contain .hero-slider');
+  assert(homepageTemplates.includes('class="sec-intro"'), 'Homepage must contain .sec-intro');
+  assert(homepageTemplates.includes('class="sec-products"'), 'Homepage must contain .sec-products');
+  assert(homepageTemplates.includes('class="sec-pillars"'), 'Homepage must contain .sec-pillars');
+  assert(homepageTemplates.includes('class="sec-evidence"'), 'Homepage must contain .sec-evidence');
+  assert(/class="[^"]*\bsec-brands\b[^"]*"/.test(homepageTemplates), 'Homepage must contain .sec-brands');
+  assert(homepageTemplates.includes('class="sec-news"'), 'Homepage must contain .sec-news');
 
   const footerEjsPath = path.resolve('views/partials/footer.ejs');
   const footerEjs = fs.readFileSync(footerEjsPath, 'utf8');

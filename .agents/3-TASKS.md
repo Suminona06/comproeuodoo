@@ -71,7 +71,7 @@
 
 ---
 
-### [ ] T-491: Hapus Blok Footer Legacy & Migrasi Token Kanonik pada `public/css/layout.css` `[Tier: Argon Medium]`
+### [DONE] T-491: Hapus Blok Footer Legacy & Migrasi Token Kanonik pada `public/css/layout.css` `[Tier: Argon Medium]`
 - **File Terdampak (1 file):** `public/css/layout.css`
 - **Langkah Kerja:**
   1. Gunakan MCP `ctx_execute` untuk memetakan baris target pada `public/css/layout.css` (berkas >400 baris, dilarang dump mentah penuh ke konteks).
@@ -103,7 +103,7 @@
 
 ---
 
-### [ ] T-492: Sinkronisasi 4 Tes Regresi dari Assertion Hex Literal ke Token CSS `[Tier: Argon Medium]`
+### [DONE] T-492: Sinkronisasi 4 Tes Regresi dari Assertion Hex Literal ke Token CSS `[Tier: Argon Medium]`
 - **File Terdampak (4 file):**
   1. `tests/test-rebrand-visual-functional.js`
   2. `tests/test-t140-t141-footer-bugs.js`

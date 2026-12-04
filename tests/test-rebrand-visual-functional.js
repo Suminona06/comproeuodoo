@@ -3,7 +3,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { readAllPublicComponentsCss } from './helpers/readPublicCss.js';
+import { readAllPublicComponentsCss, readPublicTokensCss } from './helpers/readPublicCss.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,34 +79,35 @@ async function runTestSuite() {
 
   const layoutCssPath = path.join(ROOT_DIR, 'public', 'css', 'layout.css');
   const layoutCss = fs.readFileSync(layoutCssPath, 'utf8');
+  const tokensCss = readPublicTokensCss();
 
-  // Verify footer background is #00573F / --surface-dark-footer
+  // Verify footer background is --surface-dark-footer (#00573F)
   assert(
-    layoutCss.includes('--surface-dark-footer, #00573f') || layoutCss.includes('#00573F') || layoutCss.includes('#00573f'),
-    'layout.css must style .site-footer with #00573f'
+    layoutCss.includes('var(--surface-dark-footer)') && tokensCss.includes('--surface-dark-footer:'),
+    'layout.css must style .site-footer with var(--surface-dark-footer) defined in tokens.css'
   );
-  console.log('  ✓ .site-footer background correctly bound to #00573F (Deep Forest Green)');
+  console.log('  ✓ .site-footer background correctly bound to var(--surface-dark-footer) (Deep Forest Green)');
 
-  // Verify top-bar is compact with padding and light blur
+  // Verify top-bar is compact with --topbar-h and rgba(0, 87, 63, 0.35)
   assert(layoutCss.includes('rgba(0, 87, 63, 0.35)'), 'layout.css must use rgba(0, 87, 63, 0.35) for top-bar');
-  assert(layoutCss.includes('blur(4px)'), 'layout.css top-bar must have light blur(4px)');
-  console.log('  ✓ .top-bar compact padding and light backdrop blur(4px) verified');
+  assert(layoutCss.includes('height: var(--topbar-h, 32px)'), 'layout.css .top-bar must use compact height var(--topbar-h, 32px)');
+  console.log('  ✓ .top-bar compact height and background verified');
 
   // 3. HERO OVERLAY GRADIENT CHECK
   console.log('\n[STEP 3] Verifying Hero Overlay Gradient in public component CSS...');
   const componentsCss = readAllPublicComponentsCss();
 
   assert(
-    componentsCss.includes('rgba(0, 87, 63, .45)') || componentsCss.includes('rgba(0, 87, 63, 0.45)'),
-    'public component CSS .hero-grad must use ultra-thin green overlay rgba(0, 87, 63, 0.45)'
+    componentsCss.includes('var(--hero-overlay-top-scrim)') && tokensCss.includes('--hero-overlay-top-scrim:'),
+    'public component CSS .hero-grad must use var(--hero-overlay-top-scrim) defined in tokens.css'
   );
-  console.log('  ✓ .hero-grad ultra-thin #00573F gradient overlay verified');
+  console.log('  ✓ .hero-grad overlay token var(--hero-overlay-top-scrim) verified');
 
   // 4. BUTTON PRIMARY HOVER STATE (WCAG AAA)
   console.log('\n[STEP 4] Verifying .btn-primary:hover Dark Transition...');
   assert(
-    componentsCss.includes('--color-primary-dark, #00573f') || componentsCss.includes('#00573f'),
-    'public component CSS .btn-primary:hover must transition to #00573f'
+    componentsCss.includes('var(--color-primary-dark)') && tokensCss.includes('--color-primary-dark:'),
+    'public component CSS .btn-primary:hover must transition to var(--color-primary-dark) defined in tokens.css'
   );
   console.log('  ✓ .btn-primary:hover transitions to #00573F (WCAG AAA 8.62:1 contrast)');
 

@@ -53,7 +53,7 @@
 }
 
 .section-bg-workspace {
-  background-color: var(--bg-subtle, var(--color-workspace-bg, #f8fafc));
+  background-color: var(--bg-subtle);
 }
 
 .section-bg-white {
@@ -179,86 +179,6 @@
 .gap-xl { gap: var(--space-xl); }
 
 /* ========================================================
-   Footer Layout
-   ======================================================== */
-.site-footer {
-  background-color: var(--surface-dark-footer, #00573f);
-  color: var(--color-on-secondary);
-  padding-top: var(--space-3xl);
-  padding-bottom: var(--space-xl);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.footer-top {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-xl);
-  padding-bottom: var(--space-2xl);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-@media (min-width: 768px) {
-  .footer-top {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .footer-top {
-    grid-template-columns: 2fr 1fr 1fr 1.5fr;
-  }
-}
-
-.footer-col h4 {
-  color: #ffffff;
-  font-size: var(--font-size-label-lg);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--letter-spacing-wide);
-  text-transform: uppercase;
-  margin-bottom: var(--space-md);
-}
-
-.footer-col p {
-  color: #94a3b8;
-  font-size: var(--font-size-body-sm);
-  line-height: 1.6;
-}
-
-.footer-links {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.footer-links a {
-  color: #94a3b8;
-  font-size: var(--font-size-body-sm);
-  transition: color var(--transition-fast);
-}
-
-.footer-links a:hover {
-  color: #ffffff;
-}
-
-.footer-bottom {
-  padding-top: var(--space-xl);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  font-size: var(--font-size-body-sm);
-  color: #64748b;
-}
-
-@media (min-width: 768px) {
-  .footer-bottom {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
-}
-
-/* ========================================================
    PT Euodoo Prototype v2 Header & Navigation Layout
    ======================================================== */
 :root {
@@ -337,7 +257,7 @@
 }
 
 .top-bar a:hover {
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .lang-sw {
@@ -352,7 +272,7 @@
 }
 
 .lang-sw .active {
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-weight: 700;
 }
 
@@ -421,14 +341,14 @@
 .brand-name {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-inverse);
   letter-spacing: -0.02em;
   transition: color var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
 }
 
 .header-wrap.is-scrolled .brand-name,
 .header-wrap--solid .brand-name {
-  color: var(--navy, #071f17);
+  color: var(--surface-dark-deep);
 }
 
 .brand-badge {
@@ -436,7 +356,7 @@
   font-weight: 700;
   letter-spacing: .05em;
   background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   padding: 2px 7px;
   border-radius: var(--r-sm, 4px);
   transition: all var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
@@ -444,8 +364,8 @@
 
 .header-wrap.is-scrolled .brand-badge,
 .header-wrap--solid .brand-badge {
-  background: var(--navy, #071f17);
-  color: #ffffff;
+  background: var(--surface-dark-deep);
+  color: var(--color-text-inverse);
 }
 
 .nav-menu {
@@ -537,7 +457,7 @@
 
   .header-wrap.is-scrolled .mobile-toggle:hover,
   .header-wrap--solid .mobile-toggle:hover {
-    background: var(--surface-container, #f1f5f9);
+    background: var(--color-surface-container);
   }
 }
 
@@ -545,7 +465,7 @@
   display: block;
   width: 22px;
   height: 2px;
-  background: #ffffff;
+  background: var(--color-text-inverse);
   border-radius: 2px;
   transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
               opacity 200ms ease;
@@ -554,7 +474,7 @@
 
 .header-wrap.is-scrolled .mobile-toggle span,
 .header-wrap--solid .mobile-toggle span {
-  background: var(--navy, #071f17);
+  background: var(--surface-dark-deep);
 }
 
 /* Active close state */
@@ -571,7 +491,7 @@
 
 .mobile-toggle.active span,
 .header-wrap.menu-open .mobile-toggle span {
-  background: var(--navy, #071f17);
+  background: var(--surface-dark-deep);
 }
 
 .mobile-toggle.active span:nth-child(1) {
@@ -588,12 +508,12 @@
 }
 
 .header-wrap.menu-open .brand-name {
-  color: var(--navy, #071f17) !important;
+  color: var(--surface-dark-deep) !important;
 }
 
 .header-wrap.menu-open .brand-badge {
-  background: var(--navy, #071f17) !important;
-  color: #ffffff !important;
+  background: var(--surface-dark-deep) !important;
+  color: var(--color-text-inverse) !important;
 }
 
 .header-wrap.hdr-wipe-opening .mobile-toggle span {
@@ -677,11 +597,11 @@ body.menu-scroll-locked {
 }
 
 /* ========================================================
-   PT Euodoo Footer Layout (#00573F Signature Deep Forest Green)
+   PT Euodoo Footer Layout (Signature Deep Forest Green)
    ======================================================== */
 .site-footer {
-  background: var(--surface-dark-footer, #00573f);
-  color: #ffffff;
+  background: var(--surface-dark-footer);
+  color: var(--color-text-inverse);
   padding: 64px 0 32px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -699,7 +619,7 @@ body.menu-scroll-locked {
   font-weight: 700;
   letter-spacing: .05em;
   background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   padding: 2px 7px;
   border-radius: var(--r-sm, 4px);
   margin-left: 8px;
@@ -722,7 +642,7 @@ body.menu-scroll-locked {
 }
 
 .ft-desc {
-  color: var(--text-on-dark, #cbd5e1);
+  color: var(--text-on-dark);
   font-size: 14px;
   line-height: 1.6;
   margin-bottom: 24px;
@@ -858,30 +778,30 @@ body.menu-scroll-locked {
 .ft-nav-link:hover {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 @media (hover: hover) {
   .ft-nav-link:hover {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
+    color: var(--color-text-inverse);
     transform: translateX(4px);
   }
 
   .ft-nav-link:hover .ft-nav-arrow {
     transform: translateX(4px);
-    color: #ffffff;
+    color: var(--color-text-inverse);
   }
 }
 
 .ft-nav-link:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--color-text-inverse);
   outline-offset: 2px;
 }
 
 .ft-nav-arrow {
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-weight: 700;
   font-size: 1rem;
   flex-shrink: 0;
@@ -923,7 +843,7 @@ body.menu-scroll-locked {
   border-radius: var(--r-md, 6px);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ffffff !important;
+  color: var(--color-text-inverse) !important;
   text-decoration: none;
   transition: background var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1)),
               border-color var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1)),
@@ -934,8 +854,8 @@ body.menu-scroll-locked {
 .social-btn svg {
   width: 18px;
   height: 18px;
-  fill: #ffffff;
-  color: #ffffff;
+  fill: var(--color-text-inverse);
+  color: var(--color-text-inverse);
   display: block;
   transition: transform var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
 }
@@ -944,22 +864,22 @@ body.menu-scroll-locked {
   .social-btn:hover {
     background: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff !important;
+    color: var(--color-text-inverse) !important;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   }
 
   .social-btn:hover svg {
-    fill: #ffffff !important;
-    color: #ffffff !important;
+    fill: var(--color-text-inverse) !important;
+    color: var(--color-text-inverse) !important;
     transform: scale(1.05);
   }
 }
 
 .social-btn:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--color-text-inverse);
   outline-offset: 2px;
-  color: #ffffff !important;
+  color: var(--color-text-inverse) !important;
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -986,12 +906,12 @@ body.menu-scroll-locked {
 }
 
 .ft-legal-link:hover {
-  color: #ffffff;
+  color: var(--color-text-inverse);
   text-decoration: underline;
 }
 
 .ft-legal-link:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--color-text-inverse);
   outline-offset: 2px;
   border-radius: var(--r-sm, 4px);
 }
@@ -1137,7 +1057,7 @@ body.menu-scroll-locked {
     width: 100% !important;
     margin-top: 10px !important;
     padding-top: 14px !important;
-    border-top: 1px solid var(--border, #e2e8f0) !important;
+    border-top: 1px solid var(--color-border) !important;
     box-sizing: border-box;
   }
   .btn-nav-mobile {
@@ -1150,15 +1070,15 @@ body.menu-scroll-locked {
     font-size: 15px !important;
     font-weight: 600;
     border-radius: 8px !important;
-    background: var(--primary, #00755a) !important;
-    color: #ffffff !important;
+    background: var(--color-primary) !important;
+    color: var(--color-text-inverse) !important;
     box-shadow: 0 4px 14px rgba(0, 117, 90, 0.22) !important;
     text-decoration: none !important;
     box-sizing: border-box;
   }
   .btn-nav-mobile:hover {
-    background: var(--primary-dark, #00573f) !important;
-    color: #ffffff !important;
+    background: var(--color-primary-dark) !important;
+    color: var(--color-text-inverse) !important;
   }
   .ft-main {
     grid-template-columns: 1fr;

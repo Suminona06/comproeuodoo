@@ -70,7 +70,11 @@ async function runKelompokBTests() {
   assert.strictEqual(customCssRes.status, 200, 'Custom admin-tinymce.css must be accessible');
   const customCssText = await customCssRes.text();
   assert(customCssText.includes('.tox-tinymce'), 'admin-tinymce.css must style .tox-tinymce container');
-  assert(customCssText.includes('#00755A') || customCssText.includes('#0055B8'), 'admin-tinymce.css must reference brand color');
+  assert(customCssText.includes('var(--primary)'), 'admin-tinymce.css must reference brand token var(--primary)');
+  const adminTokensRes = await fetch(`${BASE_URL}/css/admin/tokens.css`);
+  assert.strictEqual(adminTokensRes.status, 200, 'admin/tokens.css must be accessible');
+  const adminTokensText = await adminTokensRes.text();
+  assert(adminTokensText.includes('--primary:'), 'admin/tokens.css must define --primary token');
   console.log('  ✓ /css/admin-tinymce.css verified with design token styling');
 
   // Test client initializer script
