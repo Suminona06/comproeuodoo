@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 3 Task Open (`T-497` s/d `T-499`) | 3 Task Done (`T-494` s/d `T-496`, menunggu Close)
+- **Task Aktif Terbuka:** 1 Task Open (`T-499`) | 5 Task Done (`T-494` s/d `T-498`, menunggu Close)
 - **Total Task Selesai Terarsip:** 493 Task (T-01 s/d T-493)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-500**.
@@ -104,7 +104,7 @@
 
 ---
 
-### [OPEN] T-497: Perbaikan Kontras & State Fokus Kartu Global CTA (`#global-cta`) `[Tier: Hydrogen Medium]`
+### [DONE] T-497: Perbaikan Kontras & State Fokus Kartu Global CTA (`#global-cta`) `[Tier: Hydrogen Medium]`
 - **File Terdampak (1 file):**
   1. `public/css/components/cta-reveal.css`
 - **Langkah Kerja:**
@@ -129,7 +129,7 @@
 
 ---
 
-### [OPEN] T-498: Pembatasan Lebar Baca Optimal (`~72ch`) pada Detail Berita (`.nwd-prose`) `[Tier: Hydrogen Medium]`
+### [DONE] T-498: Pembatasan Lebar Baca Optimal (`~72ch`) pada Detail Berita (`.nwd-prose`) `[Tier: Hydrogen Medium]`
 - **File Terdampak (1 file):**
   1. `public/css/components/news-detail.css`
 - **Langkah Kerja:**

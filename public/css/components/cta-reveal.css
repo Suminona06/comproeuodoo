@@ -34,26 +34,22 @@
 }
 
 .cta-card {
+  min-height: 44px;
   padding: 20px 24px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: var(--surface-dark-surface);
+  background: color-mix(in srgb, var(--surface-dark-deep) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-inverse) 32%, transparent);
   border-radius: var(--r-lg);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   text-decoration: none;
+  cursor: pointer;
   transition: background var(--ease),
               border-color var(--ease),
               transform var(--ease),
               box-shadow var(--ease);
-}
-
-.cta-card:hover {
-  background: var(--color-surface-container-lowest);
-  border-color: var(--color-surface-container-lowest);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-2);
 }
 
 .cta-card-title {
@@ -65,7 +61,7 @@
 
 .cta-card-sub {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--text-on-dark);
   margin-top: 2px;
   transition: color var(--ease);
 }
@@ -78,17 +74,70 @@
               color var(--ease);
 }
 
-.cta-card:hover .cta-card-title {
+.cta-card:focus-visible {
+  background: var(--color-surface-container-lowest);
+  border-color: var(--color-surface-container-lowest);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  outline: 3px solid var(--color-text-inverse);
+  outline-offset: 3px;
+}
+
+.cta-card:focus-visible .cta-card-title {
   color: var(--surface-dark-deep);
 }
 
-.cta-card:hover .cta-card-sub {
+.cta-card:focus-visible .cta-card-sub {
   color: var(--text-variant);
 }
 
-.cta-card:hover .cta-card-arrow {
+.cta-card:focus-visible .cta-card-arrow {
   color: var(--primary);
   transform: translateX(4px);
+}
+
+@media (hover: hover) {
+  .cta-card:hover {
+    background: var(--color-surface-container-lowest);
+    border-color: var(--color-surface-container-lowest);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+  }
+
+  .cta-card:hover .cta-card-title {
+    color: var(--surface-dark-deep);
+  }
+
+  .cta-card:hover .cta-card-sub {
+    color: var(--text-variant);
+  }
+
+  .cta-card:hover .cta-card-arrow {
+    color: var(--primary);
+    transform: translateX(4px);
+  }
+}
+
+.cta-card:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-card,
+  .cta-card-title,
+  .cta-card-sub,
+  .cta-card-arrow {
+    transition: none;
+  }
+
+  .cta-card:hover,
+  .cta-card:focus-visible,
+  .cta-card:active,
+  .cta-card:hover .cta-card-arrow,
+  .cta-card:focus-visible .cta-card-arrow {
+    transform: none;
+  }
 }
 
 .reveal {
