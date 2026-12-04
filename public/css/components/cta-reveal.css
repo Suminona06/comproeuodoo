@@ -21,7 +21,7 @@
   color: var(--color-text-inverse);
 }
 
-.cta-layout > div:first-child p {
+.cta-layout>div:first-child p {
   font-size: 16px;
   color: rgba(255, 255, 255, 0.92);
   line-height: 1.7;
@@ -34,7 +34,6 @@
 }
 
 .cta-card {
-  --cta-card-bg: color-mix(in srgb, var(--surface-dark-deep) 42%, transparent);
   --cta-card-border: color-mix(in srgb, var(--color-text-inverse) 32%, transparent);
   --cta-card-title: var(--color-text-inverse);
   --cta-card-sub: var(--text-on-dark);
@@ -53,9 +52,9 @@
   text-decoration: none;
   cursor: pointer;
   transition: background var(--ease),
-              border-color var(--ease),
-              transform var(--ease),
-              box-shadow var(--ease);
+    border-color var(--ease),
+    transform var(--ease),
+    box-shadow var(--ease);
 }
 
 .cta-card-title {
@@ -78,7 +77,7 @@
   flex-shrink: 0;
   transform: translateX(var(--cta-card-arrow-x));
   transition: transform var(--ease),
-              color var(--ease);
+    color var(--ease);
 }
 
 .cta-card:focus-visible {
@@ -113,6 +112,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .cta-card,
   .cta-card-title,
   .cta-card-sub,
@@ -175,7 +175,7 @@
     margin-bottom: 8px;
   }
 
-  .cta-layout > div:first-child p {
+  .cta-layout>div:first-child p {
     font-size: 13.5px;
     line-height: 1.55;
   }
