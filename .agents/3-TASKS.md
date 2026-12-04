@@ -14,7 +14,7 @@
 
 > Proposal Acuan: `changes/2026-12-04_css-raw-hex-token-migration.md` (Keputusan Terkunci: **1a, 2a, 3b, 4a**)
 
-### [ ] T-489: Migrasi Fallback Hex ke Token Kanonik Publik pada `public/css/base.css` `[Tier: Hydrogen Medium]`
+### [DONE] T-489: Migrasi Fallback Hex ke Token Kanonik Publik pada `public/css/base.css` `[Tier: Hydrogen Medium]`
 - **File Terdampak (1 file):** `public/css/base.css`
 - **Langkah Kerja:**
   1. Baca `public/css/base.css` (L108–L151) dan cocokkan tiap token terhadap `public/css/tokens.css`.
@@ -38,7 +38,7 @@
 
 ---
 
-### [ ] T-490: Isolasi Token Admin (`--text-inverse`) & Migrasi Raw Hex pada `public/css/admin-tinymce.css` `[Tier: Argon Medium]`
+### [DONE] T-490: Isolasi Token Admin (`--text-inverse`) & Migrasi Raw Hex pada `public/css/admin-tinymce.css` `[Tier: Argon Medium]`
 - **File Terdampak (2 file):** `public/css/admin/tokens.css`, `public/css/admin-tinymce.css`
 - **Langkah Kerja:**
   1. Baca `public/css/admin/tokens.css` (102 baris) dan `public/css/admin-tinymce.css` (139 baris).
