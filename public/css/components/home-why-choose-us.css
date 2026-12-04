@@ -52,7 +52,7 @@
 }
 
 .sec-why-us .wcu-title .wcu-accent {
-  color: var(--color-leaf);
+  color: var(--color-primary);
 }
 
 .sec-why-us .wcu-layout {
@@ -70,92 +70,26 @@
 .sec-why-us .wcu-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-  color: var(--color-primary);
-  font-weight: 750;
-  font-size: 13.5px;
-  line-height: 1;
-  padding: 3px 14px 3px 3px;
-  border-radius: 12px;
-  background: rgba(229, 244, 233, 0.55);
-  border: 1px solid rgba(124, 190, 56, 0.22);
-  cursor: pointer;
-  user-select: none;
-  transition: all 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) {
-  .sec-why-us .wcu-kicker:hover {
-    background: rgba(229, 244, 233, 0.95);
-    border-color: rgba(0, 117, 90, 0.38);
-    box-shadow: 0 4px 14px rgba(0, 117, 90, 0.10);
-    transform: translateY(-1px);
-  }
-}
-
-.sec-why-us .wcu-kicker:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.sec-why-us .wcu-kicker:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
 }
 
 .sec-why-us .wcu-kicker-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--bg-base);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   color: var(--color-primary);
-  box-shadow: 0 2px 6px rgba(0, 117, 90, 0.12);
   flex-shrink: 0;
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
-              background-color 220ms ease,
-              color 220ms ease,
-              box-shadow 260ms ease;
-}
-
-@media (hover: hover) {
-  .sec-why-us .wcu-kicker:hover .wcu-kicker-icon {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    transform: scale(1.06);
-    box-shadow: 0 4px 10px rgba(0, 117, 90, 0.24);
-  }
 }
 
 .sec-why-us .wcu-kicker-svg {
   display: block;
-  transform-origin: 50% 90%;
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@media (hover: hover) {
-  .sec-why-us .wcu-kicker:hover .wcu-tree-svg {
-    animation: wcuTreeBreeze 0.75s cubic-bezier(0.25, 1, 0.5, 1);
-  }
-}
-
-@keyframes wcuTreeBreeze {
-  0% { transform: rotate(0deg); }
-  25% { transform: rotate(-7deg) scale(1.06); }
-  50% { transform: rotate(5deg) scale(1.06); }
-  75% { transform: rotate(-2deg) scale(1.02); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-.sec-why-us .wcu-kicker-text {
-  transition: color 220ms ease;
-}
-
-@media (hover: hover) {
-  .sec-why-us .wcu-kicker:hover .wcu-kicker-text {
-    color: var(--color-primary-dark);
-  }
 }
 
 .sec-why-us .wcu-headline {
@@ -253,7 +187,8 @@
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 8px;
   color: var(--color-primary-dark);
-  font-size: 9.5px;
+  font-size: var(--font-size-label-sm);
+  line-height: var(--line-height-label-sm);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -297,7 +232,7 @@
   border: 1px solid var(--bg-base);
   border-radius: 14px;
   padding: 13px 16px;
-  max-width: 195px;
+  max-width: min(220px, calc(100% - 30px));
   box-shadow: 0 12px 32px rgba(23, 75, 52, 0.18);
   animation: wcuFloat 4s ease-in-out infinite;
   will-change: transform;
@@ -308,7 +243,8 @@
   align-items: center;
   gap: 6px;
   color: var(--color-primary);
-  font-size: 9px;
+  font-size: var(--font-size-label-sm);
+  line-height: var(--line-height-label-sm);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -335,9 +271,9 @@
 
 .sec-why-us .wcu-float-desc {
   display: block;
-  font-size: 10px;
-  color: var(--color-text-muted);
-  line-height: 1.5;
+  font-size: var(--font-size-label-sm);
+  color: var(--color-text-muted-on-soft);
+  line-height: var(--line-height-label-sm);
   margin-top: 4px;
 }
 
@@ -420,9 +356,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sec-why-us .wcu-float-card,
   .sec-why-us .wcu-art,
-  .sec-why-us .wcu-artbox,
-  .sec-why-us .wcu-tree-svg,
-  .sec-why-us .wcu-kicker-icon {
+  .sec-why-us .wcu-artbox {
     animation: none !important;
     transition: none !important;
     transform: none !important;

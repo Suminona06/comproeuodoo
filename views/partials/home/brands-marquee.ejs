@@ -1,13 +1,33 @@
 <section class="sec-brands brand-strip-sec" id="merek" aria-label="<%= brands.sectionTitle || t('home.brands_default_aria') %>">
   <div class="brand-strip-container">
-    <% if (brands.sectionTitle) { %>
-      <div class="brand-strip-header">
+    <div class="brand-strip-header">
+      <% if (brands.sectionTitle) { %>
         <h2 class="brand-strip-title"><%= brands.sectionTitle %></h2>
-      </div>
-    <% } %>
+      <% } %>
+      <button
+        type="button"
+        id="brandMarqueeToggle"
+        class="brand-strip-toggle"
+        aria-pressed="false"
+        aria-controls="brandStripMarquee"
+        aria-label="<%= t('home.brands_marquee_pause_aria') %>"
+        data-label-pause="<%= t('home.brands_marquee_pause') %>"
+        data-label-play="<%= t('home.brands_marquee_play') %>"
+        data-aria-pause="<%= t('home.brands_marquee_pause_aria') %>"
+        data-aria-play="<%= t('home.brands_marquee_play_aria') %>">
+        <svg class="brand-strip-icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg class="brand-strip-icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+        <span class="brand-strip-toggle-label"><%= t('home.brands_marquee_pause') %></span>
+      </button>
+    </div>
 
     <div class="brand-strip-wrapper" tabindex="0" role="region" aria-label="<%= t('home.brands_marquee_aria') %>">
-      <div class="brand-strip-marquee">
+      <div class="brand-strip-marquee" id="brandStripMarquee">
         <%- include('./brand-strip-track', { marqueeBrands: brands.marqueeBrands, isDuplicate: false }) %>
         <%- include('./brand-strip-track', { marqueeBrands: brands.marqueeBrands, isDuplicate: true }) %>
       </div>

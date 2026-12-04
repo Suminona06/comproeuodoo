@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 6 Task Open (`T-494` s/d `T-499`)
+- **Task Aktif Terbuka:** 4 Task Open (`T-496` s/d `T-499`) | 2 Task Done (`T-494`, `T-495`, menunggu Close)
 - **Total Task Selesai Terarsip:** 493 Task (T-01 s/d T-493)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-500**.
@@ -14,7 +14,7 @@
 
 > Proposal Acuan: `changes/2026-12-04_wcu-cta-brands-prose-polish.md` (Keputusan Terkunci: **1a, 2a `--color-primary`, 3a, 4a, 5a, 6a**)
 
-### [OPEN] T-494: Perbaikan Kontras, Tipografi Mikro & Penyederhanaan Kicker Why Choose Us (`#why-us`) `[Tier: Argon Medium]`
+### [DONE] T-494: Perbaikan Kontras, Tipografi Mikro & Penyederhanaan Kicker Why Choose Us (`#why-us`) `[Tier: Argon Medium]`
 - **File Terdampak (2 file):**
   1. `views/partials/home/why-choose-us.ejs`
   2. `public/css/components/home-why-choose-us.css`
