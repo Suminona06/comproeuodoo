@@ -5,6 +5,14 @@ import {
   parseAndValidateGoogleMapsUrl,
   parseAndValidateWhatsAppNumbers
 } from '../../services/settingService.js';
+import {
+  CONTACT_ICONS,
+  CONTACT_ICON_KEYS,
+  DEFAULT_OFFICE_ICON,
+  DEFAULT_FACTORY_ICON,
+  CONTACT_BADGE_MAX_LEN,
+  getContactIconSvg
+} from '../../utils/contactIcons.js';
 import logger from '../../utils/logger.js';
 
 export { parseAndValidateGoogleMapsUrl, parseAndValidateWhatsAppNumbers };
@@ -34,6 +42,12 @@ export const settingController = {
         pageTitle: 'Pengaturan Situs & Kontak',
         activeNav: 'settings',
         settings,
+        contactIcons: CONTACT_ICONS,
+        contactIconKeys: CONTACT_ICON_KEYS,
+        DEFAULT_OFFICE_ICON,
+        DEFAULT_FACTORY_ICON,
+        CONTACT_BADGE_MAX_LEN,
+        getContactIconSvg,
         error: req.query.error || null,
         success: req.query.success || null,
         csrfToken: res.locals.csrfToken || ''

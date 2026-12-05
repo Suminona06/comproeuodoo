@@ -14,7 +14,7 @@
 
 *Sumber Proposal:* [changes/2026-12-05_about-timeline-mobile-and-contact-card-cms.md](../changes/2026-12-05_about-timeline-mobile-and-contact-card-cms.md) (Keputusan terkunci: `1a, 2a, 3a, 4a, 5a`, tanpa pecah sub-modul).
 
-- [ ] **T-500** `[Tier: Hydrogen Medium]` — **Perbaikan Bug Scroll Vertikal `.abt-htl-year-nav` Mobile pada Timeline About (Tanpa Ubah Spek)**
+- [x] **T-500** [DONE] `[Tier: Hydrogen Medium]` — **Perbaikan Bug Scroll Vertikal `.abt-htl-year-nav` Mobile pada Timeline About (Tanpa Ubah Spek)**
   - **File Terdampak (1 file):** `public/css/components/about-timeline.css`
   - **Akar Masalah Terverifikasi:** Di `@media (max-width: 1023px)` (baris 391–428), `.abt-htl-year-nav` hanya menyetel `overflow-x: auto; padding-bottom: 2px;` (mengomputasi `overflow-y: auto`), sedangkan `.abt-htl-year-pill::after { inset: -5px 0; }` meluas `5px` ke atas/bawah tombol `34px`, memicu overflow vertikal ~`8px` (`scrollHeight > clientHeight`). `public/js/about-story.js` tidak mengubah `scrollTop`.
   - **Langkah Kerja:**
@@ -29,7 +29,7 @@
   - **Skill (maks 2):** `antislop-layoutmobile`, `modern-web-guidance`.
   - **Verifikasi:** `npm run lint && npm run lint:views` + verifikasi `/about` viewport `320px/375px/390px/768px` (`scrollHeight <= clientHeight`, scroll horizontal & auto-center berjalan, `documentElement.scrollWidth <= innerWidth`).
 
-- [ ] **T-501** `[Tier: Argon Medium]` — **Registry Ikon Kontak SVG Whitelist & Validasi Backend Settings**
+- [x] **T-501** [DONE] `[Tier: Argon Medium]` — **Registry Ikon Kontak SVG Whitelist & Validasi Backend Settings**
   - **File Terdampak (3 file):** `utils/contactIcons.js` *(baru)*, `services/settingService.js`, `controllers/admin/settingController.js`
   - **Langkah Kerja:**
     1. Buat `utils/contactIcons.js` (meniru `utils/ticketIcons.js`) berisi 8 ikon SVG terkurasi (`viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`): `factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`, masing-masing memiliki `{ key, label_id, label_en, svg }`.
