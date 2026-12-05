@@ -59,7 +59,7 @@
   - **Skill (maks 2):** `antislop-ui`, `antislop-human`.
   - **Verifikasi:** `npm run lint && npm run lint:views`.
 
-- [ ] **T-503** `[Tier: Hydrogen Medium]` — **Render Ikon & Label Badge Dinamis pada Halaman `/contact` Publik**
+- [x] **T-503** [DONE] `[Tier: Hydrogen Medium]` — **Render Ikon & Label Badge Dinamis pada Halaman `/contact` Publik**
   - **File Terdampak (3 file):** `services/publicContactService.js`, `views/partials/contact/locations-map.ejs`, `public/css/components/contact-page.css`
   - **Langkah Kerja:**
     1. Di `services/publicContactService.js`, impor `DEFAULT_OFFICE_ICON`, `DEFAULT_FACTORY_ICON`, `getContactIconSvg` dari `../utils/contactIcons.js` dan tambah `buildLocationCardAppearance(settings = {}, currentLang = 'id', t)` (`<= 30` baris): resolusi `officeIconSvg` (default `building`), `factoryIconSvg` (default `factory`), `officeBadge` (`isEn ? settings.office_badge_en : settings.office_badge_id` trim -> fallback `t('contact.badge_head_office')`), dan `factoryBadge` (`isEn ? settings.factory_badge_en : settings.factory_badge_id` trim -> fallback `t('contact.badge_factory')`).
