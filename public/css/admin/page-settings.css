@@ -119,6 +119,56 @@
   height: 180px;
 }
 
+.stg-loc-appearance {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-main);
+}
+
+.stg-loc-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stg-loc-icon-row .eu-dd,
+.stg-loc-icon-row .form-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.stg-loc-icon-preview {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  color: var(--primary);
+}
+
+.stg-loc-icon-preview--primary {
+  background: var(--primary-subtle);
+  border-color: var(--primary-border);
+  color: var(--primary-hover);
+}
+
+.stg-loc-icon-preview--accent {
+  background: var(--color-leaf-soft);
+  border-color: var(--adm-btn-primary-border);
+  color: var(--adm-btn-primary-text);
+}
+
+.stg-loc-icon-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
 .stg-col-wa-num,
 .stg-col-wa-label {
   min-width: 180px;

@@ -1,0 +1,35 @@
+<%
+  const iconList = (typeof contactIconKeys !== 'undefined' && Array.isArray(contactIconKeys)) ? contactIconKeys : ['factory', 'building', 'warehouse', 'briefcase', 'map-pin', 'home', 'truck', 'store'];
+  const iconRegistry = (typeof contactIcons !== 'undefined' && contactIcons) ? contactIcons : {};
+  const badgeMaxLen = typeof CONTACT_BADGE_MAX_LEN !== 'undefined' ? CONTACT_BADGE_MAX_LEN : 60;
+  const resolvedActiveIcon = iconList.includes(activeIcon) ? activeIcon : defaultIcon;
+  const renderIconSvg = typeof getContactIconSvg === 'function' ? getContactIconSvg : null;
+%>
+<div class="stg-loc-appearance">
+  <div class="form-group">
+    <label class="form-label" for="<%= prefix %>_card_icon">Ikon Kartu Lokasi</label>
+    <div class="stg-loc-icon-row">
+      <div class="stg-loc-icon-preview stg-loc-icon-preview--<%= tone %>" id="<%= prefix %>_icon_preview" aria-hidden="true">
+        <% if (renderIconSvg) { %><%- renderIconSvg(resolvedActiveIcon, 'stg-loc-icon-svg', defaultIcon) %><% } %>
+      </div>
+      <select id="<%= prefix %>_card_icon" name="<%= prefix %>_card_icon" class="form-select eu-dd-native" data-eu-dropdown="outlined" data-stg-icon-preview="<%= prefix %>_icon_preview">
+        <% iconList.forEach(function(k) {
+          const optLabel = (iconRegistry[k] && iconRegistry[k].label_id) ? iconRegistry[k].label_id : k;
+        %>
+          <option value="<%= k %>" <%= resolvedActiveIcon === k ? 'selected' : '' %>><%= optLabel %></option>
+        <% }); %>
+      </select>
+    </div>
+  </div>
+  <div class="form-row-2">
+    <div class="form-group">
+      <label class="form-label" for="<%= prefix %>_badge_id">Label Badge Kartu (Bahasa Indonesia)</label>
+      <input type="text" id="<%= prefix %>_badge_id" name="<%= prefix %>_badge_id" class="form-input" maxlength="<%= badgeMaxLen %>" value="<%= badgeId %>" placeholder="Default: <%= placeholderId %>">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="<%= prefix %>_badge_en">Label Badge Kartu (English)</label>
+      <input type="text" id="<%= prefix %>_badge_en" name="<%= prefix %>_badge_en" class="form-input" maxlength="<%= badgeMaxLen %>" value="<%= badgeEn %>" placeholder="Default: <%= placeholderEn %>">
+    </div>
+  </div>
+  <div class="form-hint">Opsional (maks. <%= badgeMaxLen %> karakter). Kosongkan untuk memakai label default (<%= placeholderId %> / <%= placeholderEn %>).</div>
+</div>

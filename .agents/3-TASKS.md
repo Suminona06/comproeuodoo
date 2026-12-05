@@ -44,7 +44,7 @@
   - **Skill (maks 2):** `security-and-hardening`, `api-and-interface-design`.
   - **Verifikasi:** `npm run lint && npm run lint:i18n && node --test tests/test-admin-batch2-services.js`.
 
-- [ ] **T-502** `[Tier: Argon Medium]` — **Form Pemilih Ikon, Pratinjau SVG Langsung & Input Badge di Admin Settings**
+- [x] **T-502** [DONE] `[Tier: Argon Medium]` — **Form Pemilih Ikon, Pratinjau SVG Langsung & Input Badge di Admin Settings**
   - **File Terdampak (4 file):** `views/admin/settings/partials/location-appearance-fields.ejs` *(baru, `<= 100` baris)*, `views/admin/settings/partials/dual-location-card.ejs` *(jaga `<= 100` baris)*, `public/js/admin-settings.js`, `public/css/admin/page-settings.css`
   - **Langkah Kerja:**
     1. Buat `views/admin/settings/partials/location-appearance-fields.ejs` (`<= 100` baris, nesting `<= 2`, 0 komentar HTML/inline):
