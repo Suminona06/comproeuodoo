@@ -165,7 +165,22 @@ function initWhatsAppRepeater() {
   return ctx;
 }
 
+function initLocationIconPreviews() {
+  const selects = document.querySelectorAll('select[data-stg-icon-preview]');
+  selects.forEach((select) => {
+    select.addEventListener('change', () => {
+      const previewId = select.getAttribute('data-stg-icon-preview');
+      const previewBox = previewId ? document.getElementById(previewId) : null;
+      const template = document.getElementById(`stg-contact-icon-${select.value}`);
+      if (previewBox && template) {
+        previewBox.replaceChildren(template.content.cloneNode(true));
+      }
+    });
+  });
+}
+
 function bootAdminSettings() {
+  initLocationIconPreviews();
   const waCtx = initWhatsAppRepeater();
   const descInputs = initFooterDescCounters();
   const footerCtx = initFooterNavRepeater();

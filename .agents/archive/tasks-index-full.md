@@ -2066,3 +2066,23 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-499: Uji Regresi End-to-End, Audit Aksesibilitas Multi-Viewport & Fix Peta `/contact` 0 Kartu [DONE]
 - **File Terdampak:** `tests/test-t494-t499-wcu-cta-brands-prose-qa.js`, `public/css/components/contact-page.css`
 - **Verifikasi:** Suite QA Playwright `320px`, `375px`, `768px`, `1440px` (ID & EN) untuk WCU, jeda marquee merek + modal + `reduced-motion`, kontras `#global-cta` (`/`, `/about`, `/products`), `.nwd-prose` + elemen kaya, serta perbaikan stretch `.cf-maps-wrap:only-child` / `.cf-maps-iframe` pada `/contact` saat 0 kartu alamat aktif (320–1440px); seluruh suite QA, `npm test`, `test-public-css-modular.js`, `test-t241`, `lint`, `lint:views`, & `lint:i18n` lulus 100%. Selesai 2026-12-04.
+
+### T-500: Perbaikan Bug Scroll Vertikal `.abt-htl-year-nav` Mobile pada Timeline About (Tanpa Ubah Spek) [DONE]
+- **File Terdampak:** `public/css/components/about-timeline.css`
+- **Verifikasi:** Menambahkan `overflow-y: hidden`, `overscroll-behavior-x: contain`, `touch-action: pan-x pan-y`, serta `padding-block: 6px; padding-inline: 2px; margin-block: -6px;` pada `@media (max-width: 1023px) .abt-htl-year-nav` sambil mempertahankan `::after { inset: -5px 0; }` (`>= 44px` hit target); `lint:views` dan QA Playwright mobile lulus. Selesai 2026-12-05.
+
+### T-501: Registry Ikon Kontak SVG Whitelist & Validasi Backend Settings [DONE]
+- **File Terdampak:** `utils/contactIcons.js`, `services/settingService.js`, `controllers/admin/settingController.js`
+- **Verifikasi:** Registry 8 ikon SVG terkurasi (`factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`), `applyContactCardAppearanceUpdates` (whitelist ikon, `stripHtmlTags`, maks 60 char badge, lempar `SettingValidationError`), serta injeksi data ke view `/admin/settings`; `lint`, `lint:i18n`, dan `test-contact-card-cms.js` lulus. Selesai 2026-12-05.
+
+### T-502: Form Pemilih Ikon, Pratinjau SVG Langsung & Input Badge di Admin Settings [DONE]
+- **File Terdampak:** `views/admin/settings/partials/location-appearance-fields.ejs`, `views/admin/settings/partials/dual-location-card.ejs`, `public/js/admin-settings.js`, `public/css/admin/page-settings.css`
+- **Verifikasi:** Partial pemilih ikon `.eu-dd-native`, kotak pratinjau `.stg-loc-icon-preview`, input badge ID/EN (`maxlength="60"`), `<template id="stg-contact-icon-<key>">` dengan `replaceChildren(template.content.cloneNode(true))` (0 `innerHTML`), dan styling 100% token `.stg-loc-*`; `lint` dan `lint:views` lulus. Selesai 2026-12-05.
+
+### T-503: Render Ikon & Label Badge Dinamis pada Halaman `/contact` Publik [DONE]
+- **File Terdampak:** `services/publicContactService.js`, `views/partials/contact/locations-map.ejs`, `public/css/components/contact-page.css`
+- **Verifikasi:** Penambahan `buildLocationCardAppearance` pada `getContactPageData` & `buildContactFallbackPayload`, render SVG ikon (`<%-`) & badge terlokalisasi (`<%=` escaped + fallback aman) di `locations-map.ejs`, serta `.cf-office-icon-svg` (`20x20px`) & pengaman wrap badge mobile; `lint`, `lint:views`, `lint:i18n`, dan verifikasi visual Playwright lulus. Selesai 2026-12-05.
+
+### T-504: Unit Test & E2E Playwright Regresi Timeline Mobile + Contact Card CMS [DONE]
+- **File Terdampak:** `tests/test-contact-card-cms.js`, `tests/test-about-timeline-and-contact-qa.js`
+- **Verifikasi:** 8/8 unit test `node:test` (`utils/contactIcons.js`, `settingService.js`, `publicContactService.js`) dan E2E Playwright lintas 6 viewport (`320px–1440px`) x 2 bahasa (`/about`, `/admin/settings` dengan pemulihan DB di `finally`, & `/contact`) lulus 100% tanpa error konsol/overflow. Selesai 2026-12-05.

@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 499 task terarsip T-01..T-499).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 504 task terarsip T-01..T-504).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -19,7 +19,7 @@
 | **Public Home News Carousel** | ACTIVE | 2026-11-24 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-news-carousel.md](tech/public-home-news-carousel.md) | `views/partials/home/news.ejs`, `services/homeService.js`, `public/js/home-news-carousel.js` |
 | **Public Header & Motion** | ACTIVE | 2026-12-04 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
 | **Public About** | ACTIVE | 2026-11-30 | [prd/public-about.md](prd/public-about.md) | [tech/public-about.md](tech/public-about.md) | `views/public/about.ejs`, `views/partials/about/vision-mission.ejs`, `views/partials/about/gallery-bento.ejs`, `controllers/public/pageController.js`, `services/publicPageService.js`, `controllers/admin/aboutController.js`, `services/aboutService.js`, `services/aboutCrudService.js` |
-| **Public About Story & Timeline** | ACTIVE | 2026-11-30 | [prd/public-about-timeline.md](prd/public-about-timeline.md) | [tech/public-about-timeline.md](tech/public-about-timeline.md) | `views/partials/about/story-counter.ejs`, `views/partials/about/history-timeline.ejs`, `public/js/about-story.js` |
+| **Public About Story & Timeline** | ACTIVE | 2026-12-05 | [prd/public-about-timeline.md](prd/public-about-timeline.md) | [tech/public-about-timeline.md](tech/public-about-timeline.md) | `views/partials/about/story-counter.ejs`, `views/partials/about/history-timeline.ejs`, `public/js/about-story.js` |
 | **Public About Ticket Accordion** | ACTIVE | 2026-11-30 | [prd/public-about.md](prd/public-about.md) | [tech/public-about-ticket.md](tech/public-about-ticket.md) | `views/partials/about/ticket-accordion.ejs`, `public/js/ticket-accordion.js` |
 | **Products Catalog** | ACTIVE | 2026-11-21 | [prd/products.md](prd/products.md) | [tech/products.md](tech/products.md) | `views/public/products.ejs`, `controllers/public/productController.js`, `services/publicProductService.js` |
 | **Products Detail** | ACTIVE | 2026-11-21 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-detail.md](tech/products-detail.md) | `views/public/product-detail.ejs`, `views/partials/products/spec-tabs.ejs`, `views/partials/products/size-table.ejs`, `controllers/public/productController.js`, `services/publicProductService.js` |
@@ -29,7 +29,7 @@
 | **News & Articles** | ACTIVE | 2026-11-24 | [prd/news.md](prd/news.md) | [tech/news.md](tech/news.md) | `views/public/news.ejs`, `controllers/public/postController.js`, `services/publicPostService.js` |
 | **News Card & Arrows** | ACTIVE | 2026-11-27 | [prd/news.md](prd/news.md) | [tech/news-card.md](tech/news-card.md) | `views/partials/news-card.ejs`, `views/partials/news/headline-section.ejs`, `public/js/news-filter.js` |
 | **News Detail** | ACTIVE | 2026-12-04 | [prd/news-detail.md](prd/news-detail.md) | [tech/news-detail.md](tech/news-detail.md) | `views/public/news-detail.ejs`, `public/js/news-detail.js`, `controllers/public/postController.js`, `services/publicPostService.js` |
-| **Contact, Footer & WA** | ACTIVE | 2026-12-04 | [prd/contact-footer.md](prd/contact-footer.md) | [tech/contact-footer.md](tech/contact-footer.md) | `views/public/contact.ejs`, `views/partials/contact/*.ejs`, `public/js/contact.js`, `controllers/public/contactController.js`, `services/publicContactService.js` |
+| **Contact, Footer & WA** | ACTIVE | 2026-12-05 | [prd/contact-footer.md](prd/contact-footer.md) | [tech/contact-footer.md](tech/contact-footer.md) | `views/public/contact.ejs`, `views/partials/contact/*.ejs`, `public/js/contact.js`, `controllers/public/contactController.js`, `services/publicContactService.js`, `utils/contactIcons.js` |
 | **Public Footer** | ACTIVE | 2026-12-04 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
 | **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-04 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-11-19 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
@@ -42,7 +42,7 @@
 | **Media Library** | ACTIVE | 2026-11-21 | [prd/media-library.md](prd/media-library.md) | [tech/media-library.md](tech/media-library.md) | `views/admin/media/`, `controllers/admin/mediaController.js`, `services/mediaService.js` |
 | **Media Library — Universal Picker** | ACTIVE | 2026-11-21 | [prd/media-library.md](prd/media-library.md) | [tech/media-picker.md](tech/media-picker.md) | `views/partials/media-picker-modal.ejs`, `public/js/media-picker.js`, `public/js/admin-media.js` |
 | **SEO & Security** | ACTIVE | 2026-11-17 | [prd/seo-security.md](prd/seo-security.md) | [tech/seo-security.md](tech/seo-security.md) | `middleware/seoMiddleware.js` |
-| **Site Settings** | ACTIVE | 2026-11-19 | [prd/settings.md](prd/settings.md) | [tech/settings.md](tech/settings.md) | `controllers/admin/settingController.js`, `controllers/admin/contactCmsController.js`, `services/settingService.js` |
+| **Site Settings** | ACTIVE | 2026-12-05 | [prd/settings.md](prd/settings.md) | [tech/settings.md](tech/settings.md) | `controllers/admin/settingController.js`, `controllers/admin/contactCmsController.js`, `services/settingService.js`, `utils/contactIcons.js` |
 | **Site Settings Footer** | ACTIVE | 2026-11-16 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
 | **Site Settings Branding Assets** | ACTIVE | 2026-11-03 | [prd/settings.md](prd/settings.md) | [tech/settings-assets.md](tech/settings-assets.md) | `middleware/uploadMiddleware.js`, `views/admin/settings/partials/visual-identity-card.ejs` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |

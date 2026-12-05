@@ -2,11 +2,18 @@ import settingModel from '../models/settingModel.js';
 import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
 import { applyLogoUpdates, applyFaviconUpdates } from './settingMediaService.js';
 import {
+  CONTACT_BADGE_MAX_LEN,
+  DEFAULT_FACTORY_ICON,
+  DEFAULT_OFFICE_ICON,
+  isValidContactIconKey
+} from '../utils/contactIcons.js';
+import {
   FOOTER_DESC_MAX_LEN,
   FOOTER_NAV_MAX_ITEMS,
   FOOTER_LABEL_MAX_LEN,
   FOOTER_URL_MAX_LEN,
   SettingValidationError,
+  stripHtmlTags,
   stripHtmlMax,
   parseJsonArrayInput,
   isExternalFooterUrl,
@@ -175,11 +182,59 @@ function applySocialUpdates(updates, body) {
   }
 }
 
+const CONTACT_ICON_FIELDS = [
+  ['office_card_icon', DEFAULT_OFFICE_ICON, 'kantor'],
+  ['factory_card_icon', DEFAULT_FACTORY_ICON, 'pabrik']
+];
+
+const CONTACT_BADGE_FIELDS = [
+  ['office_badge_id', 'Badge kantor (ID)'],
+  ['office_badge_en', 'Badge kantor (EN)'],
+  ['factory_badge_id', 'Badge pabrik (ID)'],
+  ['factory_badge_en', 'Badge pabrik (EN)']
+];
+
+function validateContactIconField(rawValue, defaultKey, label) {
+  if (rawValue === undefined || rawValue === null) return defaultKey;
+  if (typeof rawValue !== 'string') {
+    throw new SettingValidationError(`Pilihan ikon kartu ${label} tidak valid.`);
+  }
+  const trimmed = rawValue.trim();
+  if (!trimmed) return defaultKey;
+  if (!isValidContactIconKey(trimmed)) {
+    throw new SettingValidationError(`Ikon kartu ${label} tidak diizinkan.`);
+  }
+  return trimmed;
+}
+
+function validateContactBadgeField(rawValue, label) {
+  if (typeof rawValue !== 'string' && typeof rawValue !== 'number') {
+    throw new SettingValidationError(`${label} harus berupa teks yang valid.`);
+  }
+  const clean = stripHtmlTags(rawValue);
+  if (clean.length > CONTACT_BADGE_MAX_LEN) {
+    throw new SettingValidationError(`${label} maksimal ${CONTACT_BADGE_MAX_LEN} karakter.`);
+  }
+  return clean;
+}
+
+export function applyContactCardAppearanceUpdates(updates, body) {
+  const safeBody = body || {};
+  for (const [key, defaultKey, label] of CONTACT_ICON_FIELDS) {
+    updates[key] = validateContactIconField(safeBody[key], defaultKey, label);
+  }
+  for (const [key, label] of CONTACT_BADGE_FIELDS) {
+    if (safeBody[key] === undefined || safeBody[key] === null) continue;
+    updates[key] = validateContactBadgeField(safeBody[key], label);
+  }
+}
+
 export async function buildSettingUpdates(req, textKeys, deps = {}) {
   const updates = {};
   const { body, files } = req;
   applyTextAndContactUpdates(updates, body, textKeys);
   applyWhatsAppAndToggleUpdates(updates, body);
+  applyContactCardAppearanceUpdates(updates, body);
   applyFooterUpdates(updates, body);
   applySocialUpdates(updates, body);
   await applyLogoUpdates(updates, body, files, deps);

@@ -421,9 +421,14 @@
     grid-row: 2;
     flex-direction: row;
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    padding-bottom: 2px;
+    padding-block: 6px;
+    padding-inline: 2px;
+    margin-block: -6px;
     min-width: 0;
   }
   .abt-htl-year-nav::-webkit-scrollbar {

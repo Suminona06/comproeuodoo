@@ -8,6 +8,11 @@ import {
   matchSelectedVariantsWhitelist,
   formatSelectedVariantsText
 } from './productVariantService.js';
+import {
+  DEFAULT_OFFICE_ICON,
+  DEFAULT_FACTORY_ICON,
+  getContactIconSvg
+} from '../utils/contactIcons.js';
 
 export const MAX_TEXT_LENGTH = 100;
 export const MIN_MESSAGE_LENGTH = 10;
@@ -63,6 +68,32 @@ function resolveInitialSelectedVariants(selectedProduct, rawVariants) {
   return matchSelectedVariantsWhitelist(rawVariants, selectedProduct.variant_groups);
 }
 
+function resolveBadgeLabel(settings, key, fallbackKey, t) {
+  const custom = settings && typeof settings[key] === 'string' ? settings[key].trim() : '';
+  return custom || translate(t, fallbackKey);
+}
+
+export function buildLocationCardAppearance(settings = {}, currentLang = 'id', t) {
+  const safeSettings = settings || {};
+  const isEn = currentLang === 'en';
+  return {
+    officeIconSvg: getContactIconSvg(safeSettings.office_card_icon, 'cf-office-icon-svg', DEFAULT_OFFICE_ICON),
+    factoryIconSvg: getContactIconSvg(safeSettings.factory_card_icon, 'cf-office-icon-svg', DEFAULT_FACTORY_ICON),
+    officeBadge: resolveBadgeLabel(
+      safeSettings,
+      isEn ? 'office_badge_en' : 'office_badge_id',
+      'contact.badge_head_office',
+      t
+    ),
+    factoryBadge: resolveBadgeLabel(
+      safeSettings,
+      isEn ? 'factory_badge_en' : 'factory_badge_id',
+      'contact.badge_factory',
+      t
+    )
+  };
+}
+
 export async function getContactPageData(rawQuery = {}, context = {}, deps = {}) {
   const pModel = deps.productModel || productModel;
   const heroModel = deps.pageHeroBannerModel || pageHeroBannerModel;
@@ -91,6 +122,7 @@ export async function getContactPageData(rawQuery = {}, context = {}, deps = {})
     error: Boolean(errorMsg),
     errorMsg,
     heroBanner,
+    locationAppearance: buildLocationCardAppearance(context.settings, context.currentLang, context.t),
     turnstileSiteKey: resolveTurnstileSiteKey(context.turnstileSiteKey)
   };
 }
@@ -107,6 +139,7 @@ export function buildContactFallbackPayload(context = {}) {
     error: true,
     errorMsg: translate(context.t, 'contact.err_system_load'),
     heroBanner: null,
+    locationAppearance: buildLocationCardAppearance(context.settings, context.currentLang, context.t),
     turnstileSiteKey: resolveTurnstileSiteKey(context.turnstileSiteKey)
   };
 }
@@ -232,6 +265,7 @@ export default {
   EMAIL_REGEX,
   PHONE_REGEX,
   findSelectedProduct,
+  buildLocationCardAppearance,
   getContactPageData,
   buildContactFallbackPayload,
   normalizeRfqPayload,
