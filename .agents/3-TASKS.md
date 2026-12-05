@@ -72,7 +72,7 @@
   - **Skill (maks 2):** `antislop-ui`, `antislop-human`.
   - **Verifikasi:** `npm run lint && npm run lint:views && npm run lint:i18n`.
 
-- [ ] **T-504** `[Tier: Argon Medium]` — **Unit Test & E2E Playwright Regresi Timeline Mobile + Contact Card CMS**
+- [x] **T-504** [DONE] `[Tier: Argon Medium]` — **Unit Test & E2E Playwright Regresi Timeline Mobile + Contact Card CMS**
   - **File Terdampak (2 file):** `tests/test-contact-card-cms.js` *(baru — `node:test`)*, `tests/test-about-timeline-and-contact-qa.js` *(baru — Playwright E2E)*
   - **Langkah Kerja:**
     1. Buat `tests/test-contact-card-cms.js` (`node:test` + `node:assert/strict`) menguji: (a) `utils/contactIcons.js` (8 key valid, tolak key asing/SVG mentah, default `building`/`factory`); (b) `services/settingService.js` (`buildSettingUpdates` simpan key valid + badge `<= 60` strip HTML, lempar `SettingValidationError` untuk key asing/SVG mentah/badge `> 60`); (c) `services/publicContactService.js` (default ikon `factory`/`building`, badge kustom ID/EN, fallback `t('contact.badge_*')`).
