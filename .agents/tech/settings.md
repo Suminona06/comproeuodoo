@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-19 | Kode: controllers/admin/settingController.js, controllers/admin/contactCmsController.js, services/settingService.js, services/settingMediaService.js, services/settingFooterService.js, models/settingModel.js, views/admin/settings/
+Status: ACTIVE | Terakhir diverifikasi: 2026-11-19 | Kode: controllers/admin/settingController.js, controllers/admin/contactCmsController.js, services/settingService.js, services/settingMediaService.js, services/settingFooterService.js, utils/contactIcons.js, models/settingModel.js, views/admin/settings/
 
 # Tech Spec: Modul Pengaturan Situs (Site Settings)
 
@@ -38,8 +38,8 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 - `site_logo_footer`: Path berkas logo footer berkontras tinggi.
 
 ### B. Alamat & Kontak Dual Lokasi Resmi
-- **Head Office Jakarta:** `office_name_id`, `office_name_en`, `office_address`, `office_phone`, `office_fax`, `office_email`, `office_card_visible` (`'1'` atau `'0'`).
-- **Factory Bandung:** `factory_name_id`, `factory_name_en`, `factory_address`, `factory_phone`, `factory_fax`, `factory_email`, `factory_working_hours_id`, `factory_working_hours_en`, `factory_card_visible` (`'1'` atau `'0'`).
+- **Head Office Jakarta:** `office_name_id`, `office_name_en`, `office_address`, `office_phone`, `office_fax`, `office_email`, `office_card_visible` (`'1'`/`'0'`), plus `[PENDING T-501, T-502]` `office_card_icon` (whitelist default `'building'`), `office_badge_id`, `office_badge_en` (opsional maks `60` char).
+- **Factory Bandung:** `factory_name_id`, `factory_name_en`, `factory_address`, `factory_phone`, `factory_fax`, `factory_email`, `factory_working_hours_id`, `factory_working_hours_en`, `factory_card_visible` (`'1'`/`'0'`), plus `[PENDING T-501, T-502]` `factory_card_icon` (whitelist default `'factory'`), `factory_badge_id`, `factory_badge_en` (opsional maks `60` char).
 - **Peta Google Maps:** `google_maps_embed`, `contact_maps_embed_url`.
 
 ### C. Media Sosial & Visibilitas
@@ -65,34 +65,26 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 ---
 
 ## 5. Middleware Pemuat Pengaturan (`settingsMiddleware.js`)
-- Middleware mengeksekusi `settingModel.getAllAsMap()` saat permintaan masuk dan menginjeksinya ke `res.locals.settings` (fallback default `company_name` adalah `'PT Euodoo Plastic'`).
-- Menggunakan mekanisme caching internal sederhana (atau query cepat terindeks PK) sehingga seluruh template EJS dapat mengakses nilai pengaturan secara langsung tanpa query berulang di controller masing-masing halaman.
+- Mengeksekusi `settingModel.getAllAsMap()` dengan cache in-memory dan menginjeksinya ke `res.locals.settings` (fallback `company_name`: `'PT Euodoo Plastic'`).
 
 ---
 
 ## 6. Penanganan Controller & Service (`settingController` & `setting*Service.js`)
-- **Modularisasi 3 Service:** `settingController.js` hanya memanggil `services/settingService.js` (`getSettingsMap`, `updateSettings`) tanpa akses langsung ke `settingModel` / `clearSettingsCache()`. Domain dipecah ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed + re-export penuh kompatibel `settingsMiddleware.js` & test), `settingMediaService.js` (logo & favicon), dan `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)), masing-masing `<= 300` baris dan fungsi `<= 40` baris.
-- **Error Redirect Aman:** Error validasi/domain (`ValidationError`) menampilkan pesan spesifik di `?error=...`; error sistem/DB memakai pesan generik aman (detail dicatat via `logger.error`).
-- **Toggle Visibilitas:** `office_card_visible` dan `factory_card_visible` dipaksa ke `'1'` atau `'0'`.
-- **Validasi JSON Multi-Nomor WhatsApp:**
-  1. Parsing aman `whatsapp_numbers_json`; tiap baris wajib berisi `number` (9–16 digit), `label` (trim & strip HTML, maks 50 char), dan `percentage` (integer 1–100).
-  2. Akumulasi $\sum \text{percentage} === 100$; jika tidak, tolak penyimpanan. Bila kosong, nilai legacy `whatsapp_number` dipertahankan.
-- **Generator Favicon (`generateFaviconSet`):** Dikelola `settingMediaService.js` ([tech/settings-assets.md](settings-assets.md): PNG 16/32/180/192/512 & `/favicon.ico`).
-- **Cache Invalidation:** `settingService.js` memanggil `clearSettingsCache()` tepat setelah `settingModel.updateMany()` sukses.
+- **Modularisasi 3 Service (`<= 300` baris, fungsi `<= 40` baris):** `settingController.js` hanya memanggil `settingService.js` (`getSettingsMap`, `updateSettings`) dan menyuplai `contactIcons`, `contactIconKeys`, `getContactIconSvg` dari `utils/contactIcons.js` pada `index` `[PENDING T-501]`. Domain terbagi ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed), `settingMediaService.js` (logo & favicon), dan `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)).
+- **Error Redirect Aman:** `SettingValidationError` -> `?error=<pesan>`; error DB/sistem -> pesan generik + `logger.error`.
+- **Toggle Visibilitas:** `office_card_visible` & `factory_card_visible` dipaksa ke `'1'`/`'0'`.
+- **Ikon Whitelist & Badge Kartu Kontak (`applyContactCardAppearanceUpdates`) `[PENDING T-501]`:** `office_card_icon` & `factory_card_icon` wajib lolos `isValidContactIconKey()` dari `utils/contactIcons.js` (`factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`; kosong -> default `'building'`/`'factory'`; key asing/SVG mentah -> lempar `SettingValidationError`). `office_badge_{id,en}` & `factory_badge_{id,en}` disanitasi `stripHtmlTags()`, tolak jika `> 60` char (tanpa migrasi DDL; fallback kode aman).
+- **Validasi Multi-Nomor WA:** Parsing JSON `whatsapp_numbers_json` (`number` 9–16 digit, `label` strip HTML maks 50 char, `percentage` 1–100, $\sum \text{percentage} === 100$); kosong -> pertahankan `whatsapp_number` legacy.
+- **Generator Favicon & Cache:** `generateFaviconSet` di `settingMediaService.js` ([tech/settings-assets.md](settings-assets.md)); `clearSettingsCache()` dipanggil setelah `settingModel.updateMany()` sukses.
 
 ---
 
-## 7. Arsitektur View Admin Settings Modular & Token (.stg-*)
-- **Orkestrator Halaman Ramping:** `views/admin/settings/index.ejs` bertindak sebagai template ramping (<50 baris) yang mengorkestrasikan partial per kartu section.
-- **Daftar Partial Modular (`views/admin/settings/partials/`):**
-  1. `visual-identity-card.ejs`: Favicon, logo header navbar, dan logo footer berkontras tinggi (panjang <= 100 baris).
-  2. `corporate-identity-card.ejs`: Nama perusahaan (fallback default `PT Euodoo Plastic`), tagline, email, dan telepon (panjang <= 100 baris).
-  3. `dual-location-card.ejs`: Alamat dual lokasi (Kantor Jakarta & Pabrik Bandung) serta embed Google Maps dengan placeholder aman (panjang <= 100 baris).
-  4. `whatsapp-service-card.ejs`: Nomor resmi, tema tombol floating, salam pembuka, dan repeater rotasi multi-nomor (panjang <= 100 baris).
-  5. `social-media-card.ejs`: Akun LinkedIn, Instagram, Facebook, dan YouTube serta toggle visibilitas (panjang <= 100 baris).
-  6. `footer-content-card.ejs`: Deskripsi footer dwibahasa (`<= 350` char) dan repeater 0–4 menu kanan footer (spesifikasi detail pada [tech/settings-footer.md](settings-footer.md)).
-- **Isolasi Class & Token:**
-  - Seluruh penataan tata letak khusus settings menggunakan class berprefix unik `.stg-*` yang diisolasi pada `public/css/admin.css` (tanpa mengubah class bersama `.form-card`, `.form-group`, `.form-row-2`).
-  - Dilarang keras menggunakan style inline dan warna hex mentah; seluruh styling merujuk ke token desain CSS resmi (`var(--bg-subtle)`, `var(--color-border)`, `var(--color-primary-dark)`, `var(--surface-dark-deep)`, `var(--color-leaf)`).
-  - State preview media picker dikendalikan melalui class status semantik (`.is-empty`, `.has-preview`) tanpa inline style.
-- **Kebersihan Markup:** Zero komentar HTML frontend; seluruh placeholder input di-escape secara aman.
+## 7. Arsitektur View Admin Settings Modular & Token (`.stg-*`)
+- **Orkestrator Ramping:** `views/admin/settings/index.ejs` (`< 50` baris) mengorkestrasikan partial `views/admin/settings/partials/` (`<= 100` baris/partial):
+  1. `visual-identity-card.ejs`: Favicon, logo header, & logo footer.
+  2. `corporate-identity-card.ejs`: Nama perusahaan (`PT Euodoo Plastic`), tagline, email, & telepon.
+  3. `dual-location-card.ejs` + sub-partial `location-appearance-fields.ejs` `[PENDING T-502]`: Alamat dual lokasi, Google Maps, dropdown ikon `eu-dd-native` (`data-eu-dropdown="outlined"`), kotak pratinjau `.stg-loc-icon-preview`, input badge ID/EN (`maxlength="60"`), dan `<template id="stg-contact-icon-<key>">` untuk swap SVG via `cloneNode(true)` di `public/js/admin-settings.js` (0 `innerHTML`, CSP-safe).
+  4. `whatsapp-service-card.ejs`: Nomor WA, tema tombol, salam, & repeater rotasi multi-nomor.
+  5. `social-media-card.ejs`: 4 akun medsos + toggle visibilitas.
+  6. `footer-content-card.ejs`: Deskripsi footer (`<= 350` char) & repeater 0–4 menu ([tech/settings-footer.md](settings-footer.md)).
+- **Isolasi Class, Token & Markup:** Prefix unik `.stg-*` & `.stg-loc-*` di `public/css/admin/page-settings.css` (tanpa mengubah `.form-card`, `.form-group`, `.form-row-2`), 100% token `tokens.css` (0 hex, 0 inline style/handler, 0 komentar HTML), state media via `.is-empty`/`.has-preview`.

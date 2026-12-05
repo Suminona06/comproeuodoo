@@ -18,8 +18,8 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
      - Unggah Logo Header (`site_logo_header`): logo berlatar transparan untuk bilah navigasi atas.
      - Unggah Logo Footer (`site_logo_footer`): logo dengan kontras tinggi untuk latar belakang hijau gelap footer.
   2. **Kontak & Alamat Dual Lokasi Resmi:**
-     - **Head Office Jakarta:** Nama kantor (`office_name_*`), alamat lengkap (`office_address`), telepon (`office_phone`), fax (`office_fax`), email (`office_email`). Toggle switch visibilitas kartu alamat di footer & kontak publik (`office_card_visible`, default: aktif `'1'`).
-     - **Factory Bandung:** Nama pabrik (`factory_name_*`), alamat pabrik (`factory_address`), telepon hotline (`factory_phone`), fax (`factory_fax`), email pabrik (`factory_email`), jam operasional kerja (`factory_working_hours_*`). Toggle switch visibilitas kartu alamat di footer & kontak publik (`factory_card_visible`, default: aktif `'1'`).
+     - **Head Office Jakarta:** Nama kantor (`office_name_*`), alamat (`office_address`), telepon (`office_phone`), fax (`office_fax`), email (`office_email`), ikon & badge kartu kontak (`office_card_icon`, `office_badge_*` `FR-30` `[PENDING T-501..T-502]`), serta toggle visibilitas (`office_card_visible`, default `'1'`).
+     - **Factory Bandung:** Nama pabrik (`factory_name_*`), alamat (`factory_address`), hotline (`factory_phone`), fax (`factory_fax`), email (`factory_email`), jam operasional (`factory_working_hours_*`), ikon & badge kartu kontak (`factory_card_icon`, `factory_badge_*` `FR-30` `[PENDING T-501..T-502]`), serta toggle visibilitas (`factory_card_visible`, default `'1'`).
      - URL Embed Google Maps resmi (`google_maps_embed` / `contact_maps_embed_url`).
   3. **Visibilitas Media Sosial Dinamis:**
      - Konfigurasi URL dan toggle aktif/nonaktif independen untuk 4 platform: Facebook (`social_facebook_url`, `social_facebook_visible`), Instagram (`social_instagram_url`, `social_instagram_visible`), LinkedIn (`social_linkedin_url`, `social_linkedin_visible`), dan YouTube (`social_youtube_url`, `social_youtube_visible`).
@@ -35,6 +35,12 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
   1. **Deskripsi Footer Dwibahasa:** Input teks deskripsi Bahasa Indonesia (`footer_desc_id`) dan Bahasa Inggris (`footer_desc_en`) dengan batas maksimal `350` karakter per bahasa dan penghitung karakter langsung, terpisah sepenuhnya dari `meta_description_*` SEO global.
   2. **Repeater Menu Footer Kanan (`0–4` Item):** Pengelola daftar tautan dinamis (`footer_nav_links_json`) sebanyak `0` hingga maksimal `4` item dengan field **Label (ID)** (`<= 80` char), **Label (EN)** (`<= 80` char), **URL Tujuan** (`<= 255` char; mendukung path internal `/...` / `#...` maupun URL eksternal `https://...` / `http://...`), kontrol **Naik/Turun** urutan, tombol **Hapus**, state kosong informatif saat `0` item, serta penonaktifan tombol **Tambah Menu** saat sudah mencapai `4` item.
 
+### FR-30: Kustomisasi Ikon & Label Badge Kartu Kontak pada Dual Lokasi (`/admin/settings`) `[PENDING T-501..T-502]`
+- Di dalam kartu *"3. Alamat Kantor & Pabrik"* (`/admin/settings`, khusus Superadmin), baik **Lokasi 1: Kantor Pusat** maupun **Lokasi 2: Pabrik Manufaktur** menyediakan:
+  1. **Pemilih Ikon Kartu Kontak:** Dropdown standar admin (`eu-dd-native`) dari 8 ikon bisnis/industri terkurasi (`factory` [default Pabrik], `building` [default Kantor], `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`) dilengkapi kotak **pratinjau SVG langsung** yang berubah seketika saat opsi diganti.
+  2. **Label Badge Kartu Dwibahasa (Opsional):** Input Bahasa Indonesia (`office_badge_id`, `factory_badge_id`) dan Bahasa Inggris (`office_badge_en`, `factory_badge_en`) maks `60` karakter per bahasa dengan petunjuk fallback otomatis ke kamus sistem bila dikosongkan.
+- Validasi server menolak key ikon di luar *whitelist* (termasuk SVG mentah), menghapus tag HTML dari teks badge, serta menolak badge `> 60` karakter. Pengaturan ini khusus memengaruhi halaman `/contact` (tidak mengubah Footer global).
+
 ---
 
 ## 3. Keputusan Desain & Fungsional Terkunci
@@ -48,3 +54,4 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 | **Toggle Switch Kustom Alamat Dual Lokasi** | Mempertahankan konsistensi UX admin yang seirama dengan toggle switch media sosial yang sudah ada. | 2026-10-30 |
 | **Repeater WhatsApp Dinamis & Validasi Total 100%** | Memastikan pembagian beban rotasi kontak terdistribusi secara presisi tanpa risiko persentase parsial atau berlebih. | 2026-10-30 |
 | **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Menjaga pengaturan footer terpusat di `/admin/settings` tanpa mengubah metadata SEO `meta_description_*` dan aman lewat whitelist URL ketat. | 2026-11-13 |
+| **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** `[PENDING T-501..T-502]` | Menjaga *Single Source of Truth* seluruh properti kartu lokasi dalam satu kartu CMS Superadmin dengan validasi whitelist SVG ketat. | 2026-12-05 |
