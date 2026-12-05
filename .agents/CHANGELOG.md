@@ -82,3 +82,5 @@
 - 2026-12-04 | Eliminasi menyeluruh raw/fallback hex pada CSS global (`base.css`, `admin-tinymce.css`, `layout.css`), penghapusan blok footer legacy mati, isolasi `--text-inverse` admin, sinkronisasi 4 tes regresi ke token CSS, penegakan strict lint `DEFAULT_STRICT_PATHS`, dan QA visual/kontras multi-viewport | T-489..T-493
 
 - 2026-12-04 | Polish aksesibilitas & keterbacaan: non-interaktivitas & kontras AA Why Choose Us, tombol jeda persisten marquee merek WCAG 2.2.2, scrim & state fokus AA Global CTA, batas lebar baca 680px detail berita (.nwd-prose), perbaikan tinggi peta /contact saat 0 kartu alamat aktif, serta QA Playwright multi-viewport ID/EN | T-494..T-499
+
+- 2026-12-05 | Perbaikan scroll vertikal .abt-htl-year-nav mobile pada Timeline About (/about), kustomisasi 8 ikon SVG whitelist & label badge kartu lokasi dwibahasa pada /admin/settings + /contact, serta unit test & QA Playwright multi-viewport ID/EN | T-500..T-504

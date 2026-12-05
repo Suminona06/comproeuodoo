@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-04 | Kode: views/public/contact.ejs, views/partials/contact/*.ejs, views/partials/footer.ejs, views/partials/cta-global.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-05 | Kode: views/public/contact.ejs, views/partials/contact/*.ejs, views/partials/footer.ejs, views/partials/cta-global.ejs
 
 # PRD: Modul Kontak, Footer & WhatsApp (Contact, Footer & WhatsApp)
 
@@ -32,7 +32,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 ### FR-26: Standardisasi Filter/Overlay Hero Banner Sub-Page
 - Filter overlay hero sub-page (Products, News, Contact, About) selaras dengan slide ke-2 beranda: latar pabrik tampil jernih dengan aksen hijau lembut (`var(--color-primary-dark)` / `var(--color-primary)`) dan teks/breadcrumb memenuhi WCAG AA (`>= 4.5:1` teks normal, `>= 3.0:1` teks besar).
 
-### FR-29: Kustomisasi Ikon & Label Badge Kartu Lokasi Kontak (`/contact`) `[PENDING T-501..T-503]`
+### FR-29: Kustomisasi Ikon & Label Badge Kartu Lokasi Kontak (`/contact`)
 - Kedua kartu lokasi di `/contact` (Head Office & Factory) merender ikon SVG terkurasi berbasis *whitelist* server dari CMS dengan bawaan **`building`** (Head Office) dan **`factory`** (Factory, menggantikan ikon *briefcase*).
 - Teks badge kartu (Head Office: `badge-primary`, Factory: `badge-success`) dapat dikustomisasi dwibahasa (ID & EN, maks `60` karakter) melalui `/admin/settings`. Bila kosong pada bahasa aktif, sistem fallback ke `t('contact.badge_head_office')` / `t('contact.badge_factory')`.
 - Pengaturan ikon & badge ini **hanya berlaku di halaman `/contact`**; Footer Global (`views/partials/footer.ejs`) dan Homepage (`views/public/index.ejs`) tetap dibekukan.
@@ -57,4 +57,4 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 | **Visibilitas Kartu Alamat Terpisah** | Memungkinkan penyembunyian tiap kartu tanpa celah kosong atau *layout shift*. | 2026-10-30 |
 | **Rotasi Rolling WA SSR Berbobot** | Membagi beban sales proporsional tanpa membocorkan daftar nomor ke DOM. | 2026-10-30 |
 | **Standardisasi Filter Hero Sub-Page Jernih** | Menyeragamkan estetika hero sub-page dengan slide pabrik beranda dan kontras WCAG AA. | 2026-10-30 |
-| **Ikon Whitelist & Badge Kartu Kontak Khusus `/contact`** `[PENDING T-501..T-503]` | Memberi fleksibilitas branding kartu lokasi dwibahasa secara aman tanpa mengubah tata letak Footer global. | 2026-12-05 |
+| **Ikon Whitelist & Badge Kartu Kontak Khusus `/contact`** | Memberi fleksibilitas branding kartu lokasi dwibahasa secara aman tanpa mengubah tata letak Footer global. | 2026-12-05 |

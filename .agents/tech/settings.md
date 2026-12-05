@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-19 | Kode: controllers/admin/settingController.js, controllers/admin/contactCmsController.js, services/settingService.js, services/settingMediaService.js, services/settingFooterService.js, utils/contactIcons.js, models/settingModel.js, views/admin/settings/
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-05 | Kode: controllers/admin/settingController.js, controllers/admin/contactCmsController.js, services/settingService.js, services/settingMediaService.js, services/settingFooterService.js, utils/contactIcons.js, models/settingModel.js, views/admin/settings/
 
 # Tech Spec: Modul Pengaturan Situs (Site Settings)
 
@@ -38,8 +38,8 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 - `site_logo_footer`: Path berkas logo footer berkontras tinggi.
 
 ### B. Alamat & Kontak Dual Lokasi Resmi
-- **Head Office Jakarta:** `office_name_id`, `office_name_en`, `office_address`, `office_phone`, `office_fax`, `office_email`, `office_card_visible` (`'1'`/`'0'`), plus `[PENDING T-501, T-502]` `office_card_icon` (whitelist default `'building'`), `office_badge_id`, `office_badge_en` (opsional maks `60` char).
-- **Factory Bandung:** `factory_name_id`, `factory_name_en`, `factory_address`, `factory_phone`, `factory_fax`, `factory_email`, `factory_working_hours_id`, `factory_working_hours_en`, `factory_card_visible` (`'1'`/`'0'`), plus `[PENDING T-501, T-502]` `factory_card_icon` (whitelist default `'factory'`), `factory_badge_id`, `factory_badge_en` (opsional maks `60` char).
+- **Head Office Jakarta:** `office_name_id`, `office_name_en`, `office_address`, `office_phone`, `office_fax`, `office_email`, `office_card_visible` (`'1'`/`'0'`), plus `office_card_icon` (whitelist default `'building'`), `office_badge_id`, `office_badge_en` (opsional maks `60` char).
+- **Factory Bandung:** `factory_name_id`, `factory_name_en`, `factory_address`, `factory_phone`, `factory_fax`, `factory_email`, `factory_working_hours_id`, `factory_working_hours_en`, `factory_card_visible` (`'1'`/`'0'`), plus `factory_card_icon` (whitelist default `'factory'`), `factory_badge_id`, `factory_badge_en` (opsional maks `60` char).
 - **Peta Google Maps:** `google_maps_embed`, `contact_maps_embed_url`.
 
 ### C. Media Sosial & Visibilitas
@@ -70,10 +70,10 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 ---
 
 ## 6. Penanganan Controller & Service (`settingController` & `setting*Service.js`)
-- **Modularisasi 3 Service (`<= 300` baris, fungsi `<= 40` baris):** `settingController.js` hanya memanggil `settingService.js` (`getSettingsMap`, `updateSettings`) dan menyuplai `contactIcons`, `contactIconKeys`, `getContactIconSvg` dari `utils/contactIcons.js` pada `index` `[PENDING T-501]`. Domain terbagi ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed), `settingMediaService.js` (logo & favicon), dan `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)).
+- **Modularisasi 3 Service (`<= 300` baris, fungsi `<= 40` baris):** `settingController.js` hanya memanggil `settingService.js` (`getSettingsMap`, `updateSettings`) dan menyuplai `contactIcons`, `contactIconKeys`, `getContactIconSvg` dari `utils/contactIcons.js` pada `index`. Domain terbagi ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed), `settingMediaService.js` (logo & favicon), dan `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)).
 - **Error Redirect Aman:** `SettingValidationError` -> `?error=<pesan>`; error DB/sistem -> pesan generik + `logger.error`.
 - **Toggle Visibilitas:** `office_card_visible` & `factory_card_visible` dipaksa ke `'1'`/`'0'`.
-- **Ikon Whitelist & Badge Kartu Kontak (`applyContactCardAppearanceUpdates`) `[PENDING T-501]`:** `office_card_icon` & `factory_card_icon` wajib lolos `isValidContactIconKey()` dari `utils/contactIcons.js` (`factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`; kosong -> default `'building'`/`'factory'`; key asing/SVG mentah -> lempar `SettingValidationError`). `office_badge_{id,en}` & `factory_badge_{id,en}` disanitasi `stripHtmlTags()`, tolak jika `> 60` char (tanpa migrasi DDL; fallback kode aman).
+- **Ikon Whitelist & Badge Kartu Kontak (`applyContactCardAppearanceUpdates`):** `office_card_icon` & `factory_card_icon` wajib lolos `isValidContactIconKey()` dari `utils/contactIcons.js` (`factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`; kosong -> default `'building'`/`'factory'`; key asing/SVG mentah -> lempar `SettingValidationError`). `office_badge_{id,en}` & `factory_badge_{id,en}` disanitasi `stripHtmlTags()`, tolak jika `> 60` char (tanpa migrasi DDL; fallback kode aman).
 - **Validasi Multi-Nomor WA:** Parsing JSON `whatsapp_numbers_json` (`number` 9–16 digit, `label` strip HTML maks 50 char, `percentage` 1–100, $\sum \text{percentage} === 100$); kosong -> pertahankan `whatsapp_number` legacy.
 - **Generator Favicon & Cache:** `generateFaviconSet` di `settingMediaService.js` ([tech/settings-assets.md](settings-assets.md)); `clearSettingsCache()` dipanggil setelah `settingModel.updateMany()` sukses.
 
@@ -83,7 +83,7 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 - **Orkestrator Ramping:** `views/admin/settings/index.ejs` (`< 50` baris) mengorkestrasikan partial `views/admin/settings/partials/` (`<= 100` baris/partial):
   1. `visual-identity-card.ejs`: Favicon, logo header, & logo footer.
   2. `corporate-identity-card.ejs`: Nama perusahaan (`PT Euodoo Plastic`), tagline, email, & telepon.
-  3. `dual-location-card.ejs` + sub-partial `location-appearance-fields.ejs` `[PENDING T-502]`: Alamat dual lokasi, Google Maps, dropdown ikon `eu-dd-native` (`data-eu-dropdown="outlined"`), kotak pratinjau `.stg-loc-icon-preview`, input badge ID/EN (`maxlength="60"`), dan `<template id="stg-contact-icon-<key>">` untuk swap SVG via `cloneNode(true)` di `public/js/admin-settings.js` (0 `innerHTML`, CSP-safe).
+  3. `dual-location-card.ejs` + sub-partial `location-appearance-fields.ejs`: Alamat dual lokasi, Google Maps, dropdown ikon `eu-dd-native` (`data-eu-dropdown="outlined"`), kotak pratinjau `.stg-loc-icon-preview`, input badge ID/EN (`maxlength="60"`), dan `<template id="stg-contact-icon-<key>">` untuk swap SVG via `cloneNode(true)` di `public/js/admin-settings.js` (0 `innerHTML`, CSP-safe).
   4. `whatsapp-service-card.ejs`: Nomor WA, tema tombol, salam, & repeater rotasi multi-nomor.
   5. `social-media-card.ejs`: 4 akun medsos + toggle visibilitas.
   6. `footer-content-card.ejs`: Deskripsi footer (`<= 350` char) & repeater 0–4 menu ([tech/settings-footer.md](settings-footer.md)).
