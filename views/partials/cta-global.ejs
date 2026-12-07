@@ -1,26 +1,30 @@
 <% 
-  const currentPath = typeof path !== 'undefined' ? path : '';
+  const ALLOWED_PAGE_KEYS = ['home', 'about', 'products', 'product_detail', 'capabilities', 'news', 'news_detail', 'contact', '404'];
+  const rawPath = typeof path === 'string' ? path : '';
+  const currentPath = rawPath.split('?')[0].replace(/\/+$/, '') || '/';
   const lang = typeof currentLang !== 'undefined' ? currentLang : 'id';
   const ctaData = (typeof globalCta !== 'undefined' && globalCta)
     ? globalCta
     : ((typeof settings !== 'undefined' && settings?.globalCta) ? settings.globalCta : null);
 
-  let pageKey = 'home';
-  if (currentPath === '/' || currentPath === '') {
+  let pageKey = '404';
+  if (typeof ctaPageKey === 'string' && ALLOWED_PAGE_KEYS.includes(ctaPageKey)) {
+    pageKey = ctaPageKey;
+  } else if (currentPath === '/') {
     pageKey = 'home';
-  } else if (currentPath.startsWith('/about')) {
+  } else if (currentPath === '/about' || currentPath.startsWith('/about/')) {
     pageKey = 'about';
   } else if (currentPath === '/products') {
     pageKey = 'products';
   } else if (currentPath.startsWith('/products/')) {
     pageKey = 'product_detail';
-  } else if (currentPath.startsWith('/capabilities')) {
+  } else if (currentPath === '/capabilities' || currentPath.startsWith('/capabilities/')) {
     pageKey = 'capabilities';
   } else if (currentPath === '/news') {
     pageKey = 'news';
   } else if (currentPath.startsWith('/news/')) {
     pageKey = 'news_detail';
-  } else if (currentPath.startsWith('/contact')) {
+  } else if (currentPath === '/contact' || currentPath.startsWith('/contact/')) {
     pageKey = 'contact';
   } else if (currentPath === '/404') {
     pageKey = '404';
