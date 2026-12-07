@@ -56,7 +56,7 @@
 
 ---
 
-### [OPEN] `T-512` `[Tier: Argon Medium]` — Resolver Meta SEO 6 Halaman (`utils/pageSeoMeta.js`) & Fix A.1 `seoMiddleware.js`
+### [DONE] `T-512` `[Tier: Argon Medium]` — Resolver Meta SEO 6 Halaman (`utils/pageSeoMeta.js`) & Fix A.1 `seoMiddleware.js`
 - **File Terdampak (3 file):** `utils/pageSeoMeta.js` *(baru)*, `middleware/seoMiddleware.js`, `tests/test-t512-seo-middleware.js` *(baru)*
 - **Dugaan Akar Masalah (A.1):** `middleware/seoMiddleware.js` baris 143 membaca `req.cookies` langsung (bukan `req.lang`), baris 149 memeriksa `currentPath === '/'` sehingga `/en` kehilangan JSON-LD `Organization`, dan baris 115–119 meng-hardcode `?lang=id|en`.
 - **Langkah Kerja:**
@@ -80,7 +80,7 @@
 
 ---
 
-### [OPEN] `T-513` `[Tier: Hydrogen Medium]` — Sitemap Dwibahasa (`/en`) & `resolveBaseUrl` pada `seoController.js`
+### [DONE] `T-513` `[Tier: Hydrogen Medium]` — Sitemap Dwibahasa (`/en`) & `resolveBaseUrl` pada `seoController.js`
 - **File Terdampak (3 file):** `utils/sitemapGenerator.js`, `controllers/public/seoController.js`, `tests/test-t513-sitemap-bilingual.js` *(baru)*
 - **Langkah Kerja:**
   1. Perbarui `utils/sitemapGenerator.js` memakai `buildAlternateUrls(cleanBaseUrl, routePath)` dan helper `renderBilingualUrlPair()` (`<= 40` baris) untuk menerbitkan **2 blok `<url>`** (versi ID & EN `/en/...`) bagi 6 rute statis, produk published non-noindex, dan post published non-noindex — masing-masing dengan 3 `xhtml:link` timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`, 0 `?lang=`, 0 `/admin`).

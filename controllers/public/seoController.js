@@ -1,11 +1,10 @@
 import { generateSitemap } from '../../utils/sitemapGenerator.js';
+import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
 import logger from '../../utils/logger.js';
 
 export const seoController = {
   robots(req, res) {
-    const protocol = req.protocol || 'http';
-    const host = req.get('host') || 'localhost:3000';
-    const baseUrl = `${protocol}://${host}`;
+    const baseUrl = resolveBaseUrl(req);
 
     const content = [
       'User-agent: *',
@@ -24,10 +23,7 @@ export const seoController = {
 
   async sitemap(req, res) {
     try {
-      const protocol = req.protocol || 'http';
-      const host = req.get('host') || 'localhost:3000';
-      const baseUrl = `${protocol}://${host}`;
-
+      const baseUrl = resolveBaseUrl(req);
       const xml = await generateSitemap(baseUrl);
 
       res.header('Content-Type', 'application/xml; charset=utf-8');
