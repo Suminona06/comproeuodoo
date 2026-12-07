@@ -37,7 +37,7 @@
 
 ---
 
-### [OPEN] `T-511` `[Tier: Argon Medium]` — Mounting Rute `/en`, Pembaruan `/lang/:code`, & Guard `app.js`
+### [DONE] `T-511` `[Tier: Argon Medium]` — Mounting Rute `/en`, Pembaruan `/lang/:code`, & Guard `app.js`
 - **File Terdampak (3 file):** `app.js`, `routes/publicRoutes.js`, `tests/test-t511-en-routing.js` *(baru)*
 - **Langkah Kerja:**
   1. Di `app.js`:

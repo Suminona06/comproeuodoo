@@ -6,6 +6,7 @@ import postController from '../controllers/public/postController.js';
 import contactController from '../controllers/public/contactController.js';
 import seoController from '../controllers/public/seoController.js';
 import { leadLimiter } from '../middleware/rateLimiter.js';
+import { localizePath } from '../utils/localeUrl.js';
 
 const router = Router();
 
@@ -43,11 +44,15 @@ function resolveSafeReturnPath(referrer, reqHost) {
   return `${info.url.pathname}${info.url.search}${info.url.hash}`;
 }
 
+function ensureRootOnly(req, res, next) {
+  if (req.baseUrl !== '') return next('route');
+  return next();
+}
+
 // Language switcher route
 router.get('/lang/:code', (req, res) => {
-  const { code } = req.params;
-  const validLangs = ['id', 'en'];
-  const targetLang = validLangs.includes(code) ? code : 'id';
+  const code = String(req.params.code || '').toLowerCase();
+  const targetLang = code === 'en' ? 'en' : 'id';
 
   res.cookie('euodoo_lang', targetLang, {
     maxAge: 365 * 24 * 60 * 60 * 1000,
@@ -58,12 +63,12 @@ router.get('/lang/:code', (req, res) => {
 
   res.setHeader('Cache-Control', 'no-store');
   const returnTo = resolveSafeReturnPath(req.get('Referrer'), req.get('host'));
-  res.redirect(returnTo);
+  res.redirect(302, localizePath(returnTo, targetLang));
 });
 
-// SEO & Search Engine Discovery
-router.get('/robots.txt', seoController.robots);
-router.get('/sitemap.xml', seoController.sitemap);
+// SEO & Search Engine Discovery (root only)
+router.get('/robots.txt', ensureRootOnly, seoController.robots);
+router.get('/sitemap.xml', ensureRootOnly, seoController.sitemap);
 
 // Home Page
 router.get('/', homeController.index);

@@ -17,7 +17,7 @@ import { settingsMiddleware } from './middleware/settingsMiddleware.js';
 import { seoMiddleware } from './middleware/seoMiddleware.js';
 import { getCookieSecret, validateProductionSecrets } from './config/secrets.js';
 import { safeJsonForHtml } from './utils/sanitizer.js';
-import logger from './utils/logger.js';
+import { stripLocalePrefix } from './utils/localeUrl.js';
 
 validateProductionSecrets();
 
@@ -131,13 +131,26 @@ app.use(settingsMiddleware);
 // Dynamic SEO Engine & Structured Data (JSON-LD) Injector
 app.use(seoMiddleware);
 
+function publicCacheMiddleware(req, res, next) {
+  res.setHeader('Cache-Control', 'private, no-cache, must-revalidate');
+  res.vary('Cookie');
+  next();
+}
+
+function normalizeEnRootSlash(req, res, next) {
+  if (req.path !== '/en/') return next();
+  const qIdx = req.originalUrl.indexOf('?');
+  const search = qIdx === -1 ? '' : req.originalUrl.slice(qIdx);
+  return res.redirect(301, `/en${search}`);
+}
+
 // Global Template Locals
 app.use((req, res, next) => {
   const currentLang = req.lang || res.locals.currentLang || req.cookies?.[APP_CONFIG.LANG_COOKIE_NAME] || APP_CONFIG.DEFAULT_LANG;
   res.locals.appName = APP_CONFIG.NAME;
   res.locals.currentYear = new Date().getFullYear();
   res.locals.currentLang = currentLang;
-  res.locals.path = req.path;
+  res.locals.path = req.canonicalPath || stripLocalePrefix(req.path);
   res.locals.user = req.user || null;
   res.locals.csrfToken = res.locals.csrfToken || '';
   res.locals.safeJson = safeJsonForHtml;
@@ -146,11 +159,8 @@ app.use((req, res, next) => {
 
 // Mount Routes (prevent proxy/CDN caching of bilingual HTML while keeping ETag validation & long-lived static assets)
 app.use('/admin', adminRoutes);
-app.use('/', (req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-cache, must-revalidate');
-  res.vary('Cookie');
-  next();
-}, publicRoutes);
+app.get('/en/', normalizeEnRootSlash);
+app.use(['/en', '/'], publicCacheMiddleware, publicRoutes);
 
 // Error Handlers
 app.use(notFoundHandler);
