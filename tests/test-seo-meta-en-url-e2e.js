@@ -336,10 +336,10 @@ async function verifyAdminSeoLiveCounterAndValidation(page, baseUrl, superTokenC
   assert.strictEqual(await titleCount.textContent(), '75 / 70');
   assert.ok(await titleCount.evaluate((el) => el.classList.contains('stg-seo-count--over')));
 
-  const submitBtn = page.locator('button[aria-label="Simpan seluruh pengaturan situs"]');
+  const submitBtn = page.locator('button[aria-label="Simpan seluruh pengaturan SEO halaman"]');
   await submitBtn.click();
   await page.waitForTimeout(120);
-  assert.ok(page.url().includes('/admin/settings') && !page.url().includes('success='), 'Submit >70 char title must be blocked client-side');
+  assert.ok(page.url().includes('/admin/seo-settings') && !page.url().includes('success='), 'Submit >70 char title must be blocked client-side');
   await dismissSwalIfVisible(page);
 
   const descEnInput = page.locator('#seo_meta_home_desc_en');
@@ -354,7 +354,7 @@ async function verifyAdminSeoLiveCounterAndValidation(page, baseUrl, superTokenC
   assert.ok(await descEnCount.evaluate((el) => el.classList.contains('stg-seo-count--over')));
   await submitBtn.click();
   await page.waitForTimeout(120);
-  assert.ok(page.url().includes('/admin/settings') && !page.url().includes('success='), 'Submit >160 char desc must be blocked client-side');
+  assert.ok(page.url().includes('/admin/seo-settings') && !page.url().includes('success='), 'Submit >160 char desc must be blocked client-side');
   await dismissSwalIfVisible(page);
 
   await verifyServerSideSeoLengthRejection(baseUrl, superTokenCookie);
@@ -369,7 +369,7 @@ async function dismissSwalIfVisible(page) {
 }
 
 async function verifyServerSideSeoLengthRejection(baseUrl, cookieHeader) {
-  const getRes = await fetch(`${baseUrl}/admin/settings`, { headers: { Cookie: cookieHeader } });
+  const getRes = await fetch(`${baseUrl}/admin/seo-settings`, { headers: { Cookie: cookieHeader } });
   const html = await getRes.text();
   const csrfMatch = html.match(/name="_csrf" value="([^"]+)"/);
   const csrf = csrfMatch ? csrfMatch[1] : '';
@@ -377,23 +377,23 @@ async function verifyServerSideSeoLengthRejection(baseUrl, cookieHeader) {
   const csrfCookie = setCookies.find((c) => c.startsWith('_csrf_token='))?.split(';')[0] || '';
   const fullCookie = csrfCookie ? `${cookieHeader}; ${csrfCookie}` : cookieHeader;
 
-  const badTitleRes = await fetch(`${baseUrl}/admin/settings`, {
+  const badTitleRes = await fetch(`${baseUrl}/admin/seo-settings`, {
     method: 'POST',
     redirect: 'manual',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: fullCookie },
     body: new URLSearchParams({ _csrf: csrf, seo_meta_home_title_id: 'X'.repeat(71) }).toString()
   });
   assert.strictEqual(badTitleRes.status, 302);
-  assert.ok((badTitleRes.headers.get('location') || '').includes('error='), 'Server must reject >70 char title');
+  assert.ok((badTitleRes.headers.get('location') || '').includes('/admin/seo-settings?error='), 'Server must reject >70 char title');
 
-  const badDescRes = await fetch(`${baseUrl}/admin/settings`, {
+  const badDescRes = await fetch(`${baseUrl}/admin/seo-settings`, {
     method: 'POST',
     redirect: 'manual',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: fullCookie },
     body: new URLSearchParams({ _csrf: csrf, seo_meta_home_desc_en: 'Y'.repeat(161) }).toString()
   });
   assert.strictEqual(badDescRes.status, 302);
-  assert.ok((badDescRes.headers.get('location') || '').includes('error='), 'Server must reject >160 char description');
+  assert.ok((badDescRes.headers.get('location') || '').includes('/admin/seo-settings?error='), 'Server must reject >160 char description');
 }
 
 function buildCustomSeoFixtures(pickedOgPath) {
@@ -433,15 +433,28 @@ async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superus
   attachPageMonitors(page, state);
 
   try {
-    const res = await page.goto(`${baseUrl}/admin/settings`, { waitUntil: 'load' });
+    await page.goto(`${baseUrl}/admin/settings`, { waitUntil: 'load' });
+    assert.strictEqual(await page.locator('#seo_meta_home_title_id').count(), 0, '/admin/settings must not contain SEO fields');
+
+    const seoMenuLink = page.locator('.app-sidebar a.nav-item[href="/admin/seo-settings"]');
+    assert.strictEqual(await seoMenuLink.count(), 1, 'Sidebar must contain SEO Settings menu link');
+    await Promise.all([
+      page.waitForURL(`${baseUrl}/admin/seo-settings`),
+      seoMenuLink.click()
+    ]);
+
+    const res = await page.goto(`${baseUrl}/admin/seo-settings`, { waitUntil: 'load' });
     assert.strictEqual(res.status(), 200);
     assert.strictEqual(res.headers()['x-robots-tag'], EXPECTED_X_ROBOTS);
     assert.strictEqual(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+    assert.ok(await seoMenuLink.evaluate((el) => el.classList.contains('active')), 'SEO Settings menu must be active');
+    await assertViewportsNoOverflow(page, '/admin/seo-settings');
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     const superToken = jwt.sign(superuser, getJwtSecret(), { expiresIn: '1h' });
     await verifyAdminSeoLiveCounterAndValidation(page, baseUrl, `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}`);
 
-    await page.goto(`${baseUrl}/admin/settings`, { waitUntil: 'load' });
+    await page.goto(`${baseUrl}/admin/seo-settings`, { waitUntil: 'load' });
     const pickedOgPath = await pickOgImageViaMediaPicker(page, 'seo_meta_home_og_image');
     const fixtures = buildCustomSeoFixtures(pickedOgPath);
 
@@ -454,8 +467,8 @@ async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superus
     }
 
     await Promise.all([
-      page.waitForURL(/\/admin\/settings\?success=/),
-      page.locator('button[aria-label="Simpan seluruh pengaturan situs"]').click()
+      page.waitForURL(/\/admin\/seo-settings\?success=/),
+      page.locator('button[aria-label="Simpan seluruh pengaturan SEO halaman"]').click()
     ]);
     assert.strictEqual(await page.locator('.alert-success').count(), 1, 'Success alert must be rendered after saving SEO settings');
     assert.strictEqual(await page.locator('#seo_meta_home_title_id').inputValue(), fixtures.home.titleId, 'Saved home title_id must persist on reload');
@@ -655,7 +668,7 @@ async function verifyAdminNoindexInBrowser(browser, baseUrl, superuser, state) {
     assert.strictEqual(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
 
     await addAuthCookie(context, baseUrl, superuser);
-    for (const adminPath of ['/admin/dashboard', '/admin/settings']) {
+    for (const adminPath of ['/admin/dashboard', '/admin/settings', '/admin/seo-settings']) {
       const res = await page.goto(`${baseUrl}${adminPath}`, { waitUntil: 'load' });
       assert.strictEqual(res.status(), 200);
       assert.strictEqual(res.headers()['x-robots-tag'], EXPECTED_X_ROBOTS);
@@ -712,7 +725,7 @@ async function runE2eSuite() {
     console.log('  [PASS] 8 public routes x [320, 768, 1024, 1440] x [id, en] SEO, JSON-LD, switcher & 0 overflow');
 
     await verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superuser, productSlug, postSlug, state);
-    console.log('  [PASS] /admin/settings Card #7 (live counter, >70/>160 rejection, Media Picker OG, 6-page reflection)');
+    console.log('  [PASS] /admin/seo-settings (sidebar nav, live counter, >70/>160 rejection, Media Picker OG, 6-page reflection)');
 
     await verifyEnAjaxFilters(browser, baseUrl, state);
     console.log('  [PASS] AJAX filters on /en/products & /en/news preserve /en prefix');

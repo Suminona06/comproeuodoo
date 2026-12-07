@@ -127,9 +127,32 @@ async function verifyAdminNoindexAndIsolation(baseUrl) {
   assert.strictEqual(adminSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
   const settingsHtml = await adminSettings.text();
   assert.ok(settingsHtml.includes('<meta name="robots" content="noindex, nofollow">'));
+  assert.ok(!settingsHtml.includes('seo_meta_home_title_id'), '/admin/settings must no longer render SEO page meta fields');
+
+  const seoSettings = await fetchManual(`${baseUrl}/admin/seo-settings`, {
+    headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}` }
+  });
+  assert.strictEqual(seoSettings.status, 200);
+  assert.strictEqual(seoSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+  const seoHtml = await seoSettings.text();
+  assert.ok(seoHtml.includes('<meta name="robots" content="noindex, nofollow">'));
+  assert.ok(seoHtml.includes('seo_meta_home_title_id'), '/admin/seo-settings must render SEO page meta fields');
+
+  const adminRoleToken = jwt.sign(
+    { id: 2, email: 'admin-role@euodoo.com', name: 'Admin', role: 'admin' },
+    getJwtSecret(),
+    { expiresIn: '15m' }
+  );
+  const seoForbidden = await fetchManual(`${baseUrl}/admin/seo-settings`, {
+    headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${adminRoleToken}` }
+  });
+  assert.strictEqual(seoForbidden.status, 403, '/admin/seo-settings must reject non-superadmin with 403');
+  assert.strictEqual(seoForbidden.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
 
   const enAdmin = await fetchManual(`${baseUrl}/en/admin`);
   assert.strictEqual(enAdmin.status, 404, '/en/admin must not mount admin routes (must return 404)');
+  const enSeoAdmin = await fetchManual(`${baseUrl}/en/admin/seo-settings`);
+  assert.strictEqual(enSeoAdmin.status, 404, '/en/admin/seo-settings must return 404');
 }
 
 async function verifyRobotsAndSitemap(baseUrl, productSlug, postSlug) {

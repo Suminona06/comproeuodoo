@@ -8,14 +8,14 @@ import {
 } from '../utils/pageSeoMeta.js';
 import {
   validatePageSeoSettings,
-  applyPageSeoUpdates
+  updatePageSeoSettings
 } from '../services/settingSeoService.js';
 import {
   SettingValidationError,
-  buildSettingUpdates,
-  updateSettings
+  buildSettingUpdates
 } from '../services/settingService.js';
 import settingController from '../controllers/admin/settingController.js';
+import seoSettingsController from '../controllers/admin/seoSettingsController.js';
 import settingModel from '../models/settingModel.js';
 
 function hasAnyControlChar(value) {
@@ -133,45 +133,40 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
     }
   });
 
-  it('ignores foreign keys outside the 30-key whitelist', () => {
-    const updates = {};
-    applyPageSeoUpdates(updates, {
+  it('ignores foreign keys outside the 30-key whitelist in validatePageSeoSettings', () => {
+    const validated = validatePageSeoSettings({
       seo_meta_home_title_id: 'Euodoo Plastic',
       seo_meta_unknown_title_id: 'Should be ignored',
       seo_meta_home_extra: 'Should be ignored',
       admin_password_hash: 'ignored'
     });
 
-    assert.deepEqual(updates, {
+    assert.deepEqual(validated, {
       seo_meta_home_title_id: 'Euodoo Plastic'
     });
   });
 
-  it('integrates with settingService.buildSettingUpdates & updateSettings (cache invalidation)', async () => {
-    const updates = await buildSettingUpdates(
+  it('persists validated SEO keys via updatePageSeoSettings with cache invalidation and isolates settingService', async () => {
+    const siteUpdates = await buildSettingUpdates(
       {
         body: {
-          seo_meta_products_title_id: 'Produk Kemasan Ramah Lingkungan',
-          seo_meta_products_og_image: '/uploads/og-products.webp',
-          unknown_seo_key: 'ignored'
+          company_name: 'PT Euodoo Plastic',
+          seo_meta_products_title_id: 'Ignored from /admin/settings'
         }
       },
       ['company_name']
     );
-    assert.equal(updates.seo_meta_products_title_id, 'Produk Kemasan Ramah Lingkungan');
-    assert.equal(updates.seo_meta_products_og_image, '/uploads/og-products.webp');
-    assert.equal(updates.unknown_seo_key, undefined);
+    assert.equal(siteUpdates.company_name, 'PT Euodoo Plastic');
+    assert.equal(siteUpdates.seo_meta_products_title_id, undefined);
 
     let persisted = null;
     let cacheCleared = false;
-    await updateSettings(
+    await updatePageSeoSettings(
       {
-        body: {
-          seo_meta_about_title_en: 'About PT Euodoo Plastic',
-          seo_meta_about_desc_en: 'Indonesian biodegradable packaging manufacturer.'
-        }
+        seo_meta_about_title_en: 'About PT Euodoo Plastic',
+        seo_meta_about_desc_en: 'Indonesian biodegradable packaging manufacturer.',
+        unknown_seo_key: 'ignored'
       },
-      ['company_name'],
       {
         settingModel: {
           updateMany: async (data) => {
@@ -186,23 +181,37 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
 
     assert.equal(persisted.seo_meta_about_title_en, 'About PT Euodoo Plastic');
     assert.equal(persisted.seo_meta_about_desc_en, 'Indonesian biodegradable packaging manufacturer.');
+    assert.equal(persisted.unknown_seo_key, undefined);
     assert.equal(cacheCleared, true);
   });
 
-  it('supplies seoPageSlots and max-len constants in settingController.index and redirects on validation error', async () => {
+  it('renders /admin/seo-settings in seoSettingsController, excludes seoPageSlots from settingController, and redirects validation error', async () => {
     const origGetAllAsMap = settingModel.getAllAsMap;
     settingModel.getAllAsMap = async () => ({ company_name: 'PT Euodoo Plastic' });
 
-    let renderedView = '';
-    let renderedLocals = null;
+    let seoView = '';
+    let seoLocals = null;
+    let settingsLocals = null;
     try {
-      await settingController.index(
+      await seoSettingsController.index(
         { query: {} },
         {
           locals: { csrfToken: 'test-csrf' },
           render: (view, locals) => {
-            renderedView = view;
-            renderedLocals = locals;
+            seoView = view;
+            seoLocals = locals;
+          },
+          redirect: () => {
+            throw new Error('Unexpected redirect in seoSettingsController.index');
+          }
+        }
+      );
+      await settingController.index(
+        { query: {} },
+        {
+          locals: { csrfToken: 'test-csrf' },
+          render: (_view, locals) => {
+            settingsLocals = locals;
           },
           redirect: () => {
             throw new Error('Unexpected redirect in settingController.index');
@@ -213,13 +222,15 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
       settingModel.getAllAsMap = origGetAllAsMap;
     }
 
-    assert.equal(renderedView, 'admin/settings/index');
-    assert.equal(renderedLocals.seoPageSlots, SEO_PAGE_SLOTS);
-    assert.equal(renderedLocals.SEO_META_TITLE_MAX_LEN, SEO_META_TITLE_MAX_LEN);
-    assert.equal(renderedLocals.SEO_META_DESC_MAX_LEN, SEO_META_DESC_MAX_LEN);
+    assert.equal(seoView, 'admin/seo-settings/index');
+    assert.equal(seoLocals.activeNav, 'seo-settings');
+    assert.equal(seoLocals.seoPageSlots, SEO_PAGE_SLOTS);
+    assert.equal(seoLocals.SEO_META_TITLE_MAX_LEN, SEO_META_TITLE_MAX_LEN);
+    assert.equal(seoLocals.SEO_META_DESC_MAX_LEN, SEO_META_DESC_MAX_LEN);
+    assert.equal(settingsLocals.seoPageSlots, undefined);
 
     let redirectUrl = '';
-    await settingController.update(
+    await seoSettingsController.update(
       {
         body: { seo_meta_home_title_id: 'Z'.repeat(SEO_META_TITLE_MAX_LEN + 1) },
         user: { email: 'superadmin@euodoo.com' }
@@ -230,6 +241,6 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
         }
       }
     );
-    assert.ok(redirectUrl.startsWith('/admin/settings?error='), `Expected /admin/settings?error= redirect, got: ${redirectUrl}`);
+    assert.ok(redirectUrl.startsWith('/admin/seo-settings?error='), `Expected /admin/seo-settings?error= redirect, got: ${redirectUrl}`);
   });
 });
