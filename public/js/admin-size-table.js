@@ -89,6 +89,69 @@
     hiddenInput.value = JSON.stringify(payload);
   }
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ROW_ICON_SPECS = {
+    up: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '18 15 12 9 6 15' }]] },
+    down: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '6 9 12 15 18 9' }]] },
+    trash: {
+      cls: 'adm-order-icon-trash',
+      sw: '2',
+      shapes: [
+        ['polyline', { points: '3 6 5 6 21 6' }],
+        ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+        ['line', { x1: '10', y1: '11', x2: '10', y2: '17' }],
+        ['line', { x1: '14', y1: '11', x2: '14', y2: '17' }]
+      ]
+    }
+  };
+
+  function createSizeSvgIcon(name) {
+    const spec = ROW_ICON_SPECS[name];
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    Object.entries({ class: spec.cls, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': spec.sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })
+      .forEach(([k, v]) => svg.setAttribute(k, v));
+    spec.shapes.forEach(([tag, attrs]) => {
+      const node = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  function createRowActionBtn({ className, action, label, ariaLabel, icon, disabled, onClick }) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.dataset.action = action;
+    btn.title = label;
+    btn.setAttribute('aria-label', ariaLabel || label);
+    btn.disabled = Boolean(disabled);
+    btn.appendChild(createSizeSvgIcon(icon));
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function createRowActionCell(rowIdx) {
+    const tdAction = document.createElement('td');
+    tdAction.className = 'table-col-action prod-size-col-action';
+    const rowActions = document.createElement('div');
+    rowActions.className = 'prod-size-row-actions adm-order-actions';
+    rowActions.appendChild(createRowActionBtn({ className: 'adm-order-btn adm-order-btn--move', action: 'up', label: 'Geser baris ke atas', icon: 'up', disabled: rowIdx === 0, onClick: () => moveRow(rowIdx, -1) }));
+    rowActions.appendChild(createRowActionBtn({ className: 'adm-order-btn adm-order-btn--move', action: 'down', label: 'Geser baris ke bawah', icon: 'down', disabled: rowIdx === rows.length - 1, onClick: () => moveRow(rowIdx, 1) }));
+    rowActions.appendChild(createRowActionBtn({ className: 'adm-order-btn adm-order-btn--delete', action: 'delete', label: 'Hapus baris', ariaLabel: `Hapus baris ${rowIdx + 1}`, icon: 'trash', disabled: false, onClick: () => confirmDeleteRow(rowIdx) }));
+    tdAction.appendChild(rowActions);
+    return tdAction;
+  }
+
+  function focusMovedRowControl(targetIdx, action) {
+    const scope = container.querySelectorAll('.prod-size-row-actions')[targetIdx];
+    if (!scope) return;
+    const alt = action === 'up' ? 'down' : 'up';
+    const target = scope.querySelector(`[data-action="${action}"]:not(:disabled)`)
+      || scope.querySelector(`[data-action="${alt}"]:not(:disabled)`);
+    target?.focus();
+  }
+
   function render() {
     container.innerHTML = '';
     const table = document.createElement('table');
@@ -187,43 +250,7 @@
         tr.appendChild(td);
       });
 
-      const tdAction = document.createElement('td');
-      tdAction.className = 'table-col-action prod-size-col-action';
-
-      const rowActions = document.createElement('div');
-      rowActions.className = 'prod-size-row-actions';
-
-      const btnUp = document.createElement('button');
-      btnUp.type = 'button';
-      btnUp.className = 'btn-row-action btn-row-move';
-      btnUp.title = 'Geser baris ke atas';
-      btnUp.setAttribute('aria-label', 'Geser baris ke atas');
-      btnUp.disabled = rowIdx === 0;
-      btnUp.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>';
-      btnUp.addEventListener('click', () => moveRow(rowIdx, -1));
-
-      const btnDown = document.createElement('button');
-      btnDown.type = 'button';
-      btnDown.className = 'btn-row-action btn-row-move';
-      btnDown.title = 'Geser baris ke bawah';
-      btnDown.setAttribute('aria-label', 'Geser baris ke bawah');
-      btnDown.disabled = rowIdx === rows.length - 1;
-      btnDown.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-      btnDown.addEventListener('click', () => moveRow(rowIdx, 1));
-
-      const btnDeleteRow = document.createElement('button');
-      btnDeleteRow.type = 'button';
-      btnDeleteRow.className = 'btn-row-action btn-row-delete';
-      btnDeleteRow.title = 'Hapus baris';
-      btnDeleteRow.setAttribute('aria-label', `Hapus baris ${rowIdx + 1}`);
-      btnDeleteRow.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>';
-      btnDeleteRow.addEventListener('click', () => confirmDeleteRow(rowIdx));
-
-      rowActions.appendChild(btnUp);
-      rowActions.appendChild(btnDown);
-      rowActions.appendChild(btnDeleteRow);
-      tdAction.appendChild(rowActions);
-      tr.appendChild(tdAction);
+      tr.appendChild(createRowActionCell(rowIdx));
 
       tbody.appendChild(tr);
     });
@@ -253,6 +280,7 @@
     rows[index] = rows[target];
     rows[target] = temp;
     render();
+    focusMovedRowControl(target, direction < 0 ? 'up' : 'down');
   }
 
   function confirmDeleteColumn(index) {

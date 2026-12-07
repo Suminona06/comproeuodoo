@@ -147,9 +147,7 @@
     if (ICON_SPECS[content]) {
       btn.dataset.orderAction = content;
       btn.appendChild(createSvgIcon(content));
-    } else {
-      btn.textContent = content;
-    }
+    } else btn.textContent = content;
     btn.disabled = Boolean(disabled);
     btn.addEventListener('click', onClick);
     return btn;
@@ -169,42 +167,29 @@
   }
 
   function focusMovedControl(gIdx, oIdx, dir) {
-    const groupEl = container.querySelectorAll('.adm-var-group')[gIdx];
-    if (!groupEl) return;
-    const scope = oIdx === null
-      ? groupEl.querySelector('.adm-var-group-actions')
-      : groupEl.querySelectorAll('.adm-var-opt-actions')[oIdx];
+    const grp = container.querySelectorAll('.adm-var-group')[gIdx];
+    const scope = grp && (oIdx === null ? grp.querySelector('.adm-var-group-actions') : grp.querySelectorAll('.adm-var-opt-actions')[oIdx]);
     if (!scope) return;
-    const preferred = scope.querySelector(`[data-order-action="${dir}"]`);
-    const fallback = scope.querySelector(`[data-order-action="${dir === 'up' ? 'down' : 'up'}"]`);
-    const target = (preferred && !preferred.disabled) ? preferred : fallback;
-    if (target && !target.disabled) target.focus();
+    const alt = dir === 'up' ? 'down' : 'up';
+    const target = scope.querySelector(`[data-order-action="${dir}"]:not(:disabled)`)
+      || scope.querySelector(`[data-order-action="${alt}"]:not(:disabled)`);
+    target?.focus();
   }
 
   function moveArrayItem(arr, fromIdx, delta, gIdx, oIdx) {
     const toIdx = fromIdx + delta;
     if (toIdx < 0 || toIdx >= arr.length) return;
-    const temp = arr[fromIdx];
-    arr[fromIdx] = arr[toIdx];
-    arr[toIdx] = temp;
+    [arr[fromIdx], arr[toIdx]] = [arr[toIdx], arr[fromIdx]];
     render();
-    const nextGroupIdx = oIdx === null ? toIdx : gIdx;
-    const nextOptIdx = oIdx === null ? null : toIdx;
-    focusMovedControl(nextGroupIdx, nextOptIdx, delta < 0 ? 'up' : 'down');
+    focusMovedControl(oIdx === null ? toIdx : gIdx, oIdx === null ? null : toIdx, delta < 0 ? 'up' : 'down');
   }
 
   function buildOptionRow(grp, opt, gIdx, oIdx) {
     const row = document.createElement('div');
     row.className = 'adm-var-opt-row';
 
-    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_id, MAX_OPT_LEN, 'Label Opsi (ID) - mis: Merah / Custom', 'Label Opsi Bahasa Indonesia', false, (val) => {
-      opt.label_id = val;
-      syncJsonInput();
-    }));
-    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_en, MAX_OPT_LEN, 'Option Label (EN) - e.g. Red / Custom', 'Option Label English', false, (val) => {
-      opt.label_en = val;
-      syncJsonInput();
-    }));
+    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_id, MAX_OPT_LEN, 'Label Opsi (ID) - mis: Merah / Custom', 'Label Opsi Bahasa Indonesia', false, (val) => { opt.label_id = val; syncJsonInput(); }));
+    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_en, MAX_OPT_LEN, 'Option Label (EN) - e.g. Red / Custom', 'Option Label English', false, (val) => { opt.label_en = val; syncJsonInput(); }));
 
     const actions = document.createElement('div');
     actions.className = 'adm-var-opt-actions adm-order-actions';
@@ -260,14 +245,8 @@
     header.appendChild(buildPresetSelect(grp));
 
     const isPreset = grp.preset !== 'custom';
-    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_id, MAX_GROUP_LEN, 'Nama Grup (ID)', 'Nama Grup Bahasa Indonesia', isPreset, (val) => {
-      grp.name_id = val;
-      syncJsonInput();
-    }));
-    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_en, MAX_GROUP_LEN, 'Group Name (EN)', 'Group Name English', isPreset, (val) => {
-      grp.name_en = val;
-      syncJsonInput();
-    }));
+    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_id, MAX_GROUP_LEN, 'Nama Grup (ID)', 'Nama Grup Bahasa Indonesia', isPreset, (val) => { grp.name_id = val; syncJsonInput(); }));
+    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_en, MAX_GROUP_LEN, 'Group Name (EN)', 'Group Name English', isPreset, (val) => { grp.name_en = val; syncJsonInput(); }));
 
     const actions = document.createElement('div');
     actions.className = 'adm-var-group-actions adm-order-actions';

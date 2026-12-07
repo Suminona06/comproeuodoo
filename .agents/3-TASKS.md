@@ -60,7 +60,7 @@
 
 ---
 
-### `[OPEN]` T-507 `[Tier: Argon Medium]` — Penyeragaman Tombol Baris Up/Down/Trash pada Tabel Ukuran Produk (`admin-size-table.js`)
+### `[DONE]` T-507 `[Tier: Argon Medium]` — Penyeragaman Tombol Baris Up/Down/Trash pada Tabel Ukuran Produk (`admin-size-table.js`)
 - **Konteks:** Menyamakan tombol aksi baris (Up, Down, Trash) di `#dynamicSizeEditor` dengan `.adm-order-btn-*` menggunakan DOM API SVG aman tanpa `innerHTML`, sambil menjaga tombol header kolom (`.btn-col-action`) tetap ringkas.
 - **File Terdampak (2 file):** `public/js/admin-size-table.js`, `public/css/admin/page-product-editors.css`
 - **Langkah Kerja:**
