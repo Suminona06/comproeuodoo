@@ -174,7 +174,7 @@
 
 ---
 
-### [OPEN] `T-519` `[Tier: Hydrogen Medium]` — Link Internal Sadar Bahasa pada Homepage (Layout Dibekukan)
+### [DONE] `T-519` `[Tier: Hydrogen Medium]` — Link Internal Sadar Bahasa pada Homepage (Layout Dibekukan)
 - **File Terdampak (3 file):** `services/homeService.js`, `views/partials/home/categories.ejs`, `views/partials/home/news.ejs`
 - **Langkah Kerja:**
   1. Di `services/homeService.js`, bungkus URL internal hasil `resolveSafeHref()` (`banner.cta_url`, `banner.cta_secondary_url`, `certifications.btnUrl`) dan `href: /news/${slugOrId}` dengan `localizePath(url, lang)`.
