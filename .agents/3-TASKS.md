@@ -141,7 +141,7 @@
 
 ---
 
-### [OPEN] `T-517` `[Tier: Hydrogen Medium]` — View Partial, Media Picker OG Image, CSS `.stg-seo-*` (Token Only), & Live Counter JS CMS
+### [DONE] `T-517` `[Tier: Hydrogen Medium]` — View Partial, Media Picker OG Image, CSS `.stg-seo-*` (Token Only), & Live Counter JS CMS
 - **File Terdampak (4 file):** `views/admin/settings/partials/seo-pages-card.ejs` *(baru, `<= 100` baris)*, `views/admin/settings/index.ejs`, `public/css/admin/page-settings.css`, `public/js/admin-settings.js`
 - **Langkah Kerja:**
   1. Buat `views/admin/settings/partials/seo-pages-card.ejs`: kartu `.form-card` *"7. Pengaturan SEO Halaman (Meta Title, Description & OG Image)"* dengan loop `seoPageSlots` (6 halaman). Tiap blok (`.stg-seo-page-block`) berisi:

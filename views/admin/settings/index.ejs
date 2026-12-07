@@ -16,6 +16,12 @@
   <%- include('./partials/whatsapp-service-card', { settings }) %>
   <%- include('./partials/social-media-card', { settings }) %>
   <%- include('./partials/footer-content-card', { settings }) %>
+  <%- include('./partials/seo-pages-card', {
+    settings,
+    seoPageSlots: typeof seoPageSlots !== 'undefined' ? seoPageSlots : [],
+    SEO_META_TITLE_MAX_LEN: typeof SEO_META_TITLE_MAX_LEN !== 'undefined' ? SEO_META_TITLE_MAX_LEN : 70,
+    SEO_META_DESC_MAX_LEN: typeof SEO_META_DESC_MAX_LEN !== 'undefined' ? SEO_META_DESC_MAX_LEN : 160
+  }) %>
   <%- include('./partials/sticky-actions') %>
 </form>
 
