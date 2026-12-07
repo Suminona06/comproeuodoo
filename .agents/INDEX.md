@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 509 task terarsip T-01..T-509).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (17 Task Open: T-510..T-526; 509 task terarsip T-01..T-509).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -45,6 +45,7 @@
 | **Site Settings** | ACTIVE | 2026-12-07 | [prd/settings.md](prd/settings.md) | [tech/settings.md](tech/settings.md) | `controllers/admin/settingController.js`, `controllers/admin/contactCmsController.js`, `services/settingService.js`, `utils/contactIcons.js` |
 | **Site Settings Footer** | ACTIVE | 2026-12-07 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
 | **Site Settings Branding Assets** | ACTIVE | 2026-11-03 | [prd/settings.md](prd/settings.md) | [tech/settings-assets.md](tech/settings-assets.md) | `middleware/uploadMiddleware.js`, `views/admin/settings/partials/visual-identity-card.ejs` |
+| **Site Settings SEO (6 Halaman)** | ACTIVE | 2026-12-07 | [prd/seo-security.md](prd/seo-security.md) | [tech/settings-seo.md](tech/settings-seo.md) | `utils/pageSeoMeta.js`, `services/settingSeoService.js`, `views/admin/settings/partials/seo-pages-card.ejs`, `public/css/admin/page-settings.css` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |
 | **Code Conventions — Linting & Strict** | ACTIVE | 2026-12-04 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-11-16 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |

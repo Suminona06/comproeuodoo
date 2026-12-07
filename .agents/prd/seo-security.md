@@ -16,11 +16,21 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
   - Open Graph Image (URL gambar pratinjau media sosial 1200x630).
   - Canonical URL untuk mencegah duplikasi konten.
   - Petunjuk Robots (`index, follow` atau `noindex, nofollow`).
-- Middleware SEO menginjeksi tag `<title>`, `<meta name="description">`, Open Graph (`og:title`, `og:image`, `og:url`), Twitter Card, serta tag alternat dwibahasa (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) secara otomatis ke setiap halaman.
+- Middleware SEO menginjeksi `<title>`, `<meta name="description">`, Open Graph (`og:title`, `og:description`, `og:image`, `og:url`), Twitter Card, serta `hreflang` (`id`, `en`, `x-default`) berbasis path bersih (`/en/...`) `[PENDING T-512, T-514]`.
 
 ### FR-21: Generator Otomatis Sitemap.xml & Robots.txt
-- Endpoint `/sitemap.xml`: menghasilkan dokumen XML dinamis yang mengindeks seluruh URL aktif produk, artikel, dan halaman statis lengkap dengan stempel waktu pembaruan terakhir (`lastmod`), tanpa menyertakan URL `/admin`.
-- Endpoint `/robots.txt`: menghasilkan instruksi dinamis bagi web crawler mesin pencari, mengizinkan akses ke rute publik, mempertahankan `Disallow: /admin` dan `Disallow: /admin/*`, serta merujuk lokasi peta situs sitemap.
+- `/sitemap.xml`: XML dinamis seluruh URL aktif statis, produk, dan artikel versi ID & EN (`/en/...`) lengkap dengan `lastmod` dan `xhtml:link` alternate timbal balik (`id`, `en`, `x-default`) tanpa `?lang=` dan tanpa `/admin` `[PENDING T-513]`.
+- `/robots.txt`: mengizinkan rute publik, mempertahankan `Disallow: /admin` & `Disallow: /admin/*`, serta merujuk sitemap berbasis `resolveBaseUrl` `[PENDING T-513]`.
+
+### FR-43: Meta Title, Description (ID/EN), & OG Image 6 Halaman Publik `[PENDING T-512, T-514..T-517]`
+- Kartu *"7. Pengaturan SEO Halaman"* di `/admin/settings` (Superadmin, tabel `settings`, tanpa DDL baru) untuk **6 halaman**: **Homepage**, **Products**, **About Us**, **Capabilities**, **News**, dan **Contact**.
+- Per halaman: **Meta Title (ID/EN)** maks `70` char, **Meta Description (ID/EN)** maks `160` char, dan **OG Image** opsional via Universal Media Picker (`1200x630`), lengkap dengan live counter dan sanitasi HTML.
+- Meta Title kustom dirender **persis apa adanya** (tanpa auto-append `| PT Euodoo Plastic`); field kosong otomatis fallback ke default sistem. Nilai dinamis mengisi `<title>`, `meta[name="description"]`, `og:*` (URL absolut `og:image`), dan `twitter:*` tanpa menimpa detail `/products/:slug` & `/news/:slug`.
+
+### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih `[PENDING T-510..T-526]`
+- ID memakai URL tanpa prefix; EN memakai prefix `/en/...` (`/en`, `/en/products`, `/en/products/:slug`, `/en/about`, `/en/capabilities`, `/en/news`, `/en/news/:slug`, `/en/contact`).
+- URL selalu menang atas cookie (`/` selalu ID, `/en` selalu EN); `GET`/`HEAD` `?lang=en|id` redirect **301** ke path bersih target; `/lang/:code` redirect **302** ke padanan path bahasa target (anti-open-redirect).
+- `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD (`Organization` di `/` & `/en`, `Product`, `Article`), `/sitemap.xml`, switcher ID/EN, seluruh tautan internal publik, filter AJAX produk/berita, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
 
 ### FR-35: Proteksi Noindex Total Area Admin (`/admin`, `/admin/login`, `/admin/*`)
 - Seluruh rute dan respons `/admin`, `/admin/login`, dan `/admin/*` (halaman login, dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF HTML/JSON pada `/admin/*`, JSON API admin, serta ekspor CSV) wajib mengirim HTTP header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` agar tidak diindeks oleh mesin pencari mana pun.
@@ -53,3 +63,5 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 | **Penegakan Tag Hreflang Dwibahasa** | Mencegah penalti mesin pencari atas halaman berstruktur serupa dalam dua bahasa (ID & EN). | 2026-09-29 |
 | **Penyeragaman Identitas Meta Title `PT Euodoo Plastic`** | Menyatukan konsistensi merek pada `<title>`, `og:site_name`, fallback error, dan `settings.company_name` tanpa mengubah perilaku custom `meta_title` produk/berita. | 2026-11-17 |
 | **Proteksi Berlapis `X-Robots-Tag` + `Disallow: /admin` (FR-35)** | Menutup akses crawling (`robots.txt`) sekaligus menjamin seluruh respons `/admin/*` (termasuk error/CSRF/API/CSV) menolak pengindeksan mesin pencari. | 2026-11-17 |
+| **Meta SEO + OG Image 6 Halaman di `/admin/settings` Tanpa Auto-Append (FR-43)** `[PENDING T-512..T-517]` | Memberi tim Superadmin kendali penuh atas panjang judul `<= 70` karakter, deskripsi `<= 160` karakter, dan OG Image per halaman via Media Picker tanpa migrasi DDL baru. | 2026-12-07 |
+| **URL Multi-Bahasa Prefix `/en/...` & URL Menang atas Cookie (FR-44)** `[PENDING T-510..T-526]` | Mengikuti standar Google Search Central, aman dari bentrok `:slug`, dan menjamin URL konsisten bagi crawler, cache, dan share link lewat redirect 301 dari `?lang=`. | 2026-12-07 |

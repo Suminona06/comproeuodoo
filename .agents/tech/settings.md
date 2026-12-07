@@ -55,9 +55,9 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 - `whatsapp_default_message`, `whatsapp_default_message_en`: Teks pembuka chat otomatis.
 - `whatsapp_button_theme`: Variasi styling tema tombol mengambang.
 
-### E. SEO Fallback Global
-- `meta_title_id`, `meta_title_en`: Judul fallback global berawalan `PT Euodoo Plastic`.
-- `meta_description_id`, `meta_description_en`: Deskripsi fallback global (`<head>` saja; terpisah dari `footer_desc_*`).
+### E. SEO Fallback Global & SEO per Halaman
+- `meta_title_id`, `meta_title_en`, `meta_description_id`, `meta_description_en`: Fallback global `<head>` (terpisah dari `footer_desc_*`).
+- `seo_meta_<slot>_{title_id,title_en,desc_id,desc_en,og_image}` (30 key untuk 6 halaman): Dikelola via Kartu #7 pada [tech/settings-seo.md](settings-seo.md) `[PENDING T-516..T-517]`.
 
 ### F. Konten Footer Publik
 - `footer_desc_id`, `footer_desc_en`, `footer_nav_links_json`: Dikelola via kartu CMS footer pada [tech/settings-footer.md](settings-footer.md).
@@ -70,7 +70,7 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
 ---
 
 ## 6. Penanganan Controller & Service (`settingController` & `setting*Service.js`)
-- **Modularisasi 3 Service (`<= 300` baris, fungsi `<= 40` baris):** `settingController.js` hanya memanggil `settingService.js` (`getSettingsMap`, `updateSettings`) dan menyuplai `contactIcons`, `contactIconKeys`, `getContactIconSvg` dari `utils/contactIcons.js` pada `index`. Domain terbagi ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed), `settingMediaService.js` (logo & favicon), dan `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)).
+- **Modularisasi 4 Service (`<= 300` baris, fungsi `<= 40` baris):** `settingController.js` memanggil `settingService.js` dan menyuplai `contactIcons` + `seoPageSlots` pada `index`. Domain terbagi ke `settingService.js` (orkestrator, teks/kontak, WA, sosmed), `settingMediaService.js` (logo & favicon), `settingFooterService.js` (footer; [tech/settings-footer.md](settings-footer.md)), dan `settingSeoService.js` (SEO 6 halaman; [tech/settings-seo.md](settings-seo.md)) `[PENDING T-516]`.
 - **Error Redirect Aman:** `SettingValidationError` -> `?error=<pesan>`; error DB/sistem -> pesan generik + `logger.error`.
 - **Toggle Visibilitas:** `office_card_visible` & `factory_card_visible` dipaksa ke `'1'`/`'0'`.
 - **Ikon Whitelist & Badge Kartu Kontak (`applyContactCardAppearanceUpdates`):** `office_card_icon` & `factory_card_icon` wajib lolos `isValidContactIconKey()` dari `utils/contactIcons.js` (`factory`, `building`, `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`; kosong -> default `'building'`/`'factory'`; key asing/SVG mentah -> lempar `SettingValidationError`). `office_badge_{id,en}` & `factory_badge_{id,en}` disanitasi `stripHtmlTags()`, tolak jika `> 60` char (tanpa migrasi DDL; fallback kode aman).
@@ -87,4 +87,5 @@ Modul Pengaturan Situs bertindak sebagai penyimpan terpusat pasangan kunci-nilai
   4. `whatsapp-service-card.ejs`: Nomor WA, tema tombol, salam, & repeater rotasi multi-nomor.
   5. `social-media-card.ejs`: 4 akun medsos + toggle visibilitas.
   6. `footer-content-card.ejs`: Deskripsi footer (`<= 350` char) & repeater 0–4 menu ([tech/settings-footer.md](settings-footer.md)).
-- **Isolasi Class, Token & Markup:** Prefix unik `.stg-*` & `.stg-loc-*` di `public/css/admin/page-settings.css` (tanpa mengubah `.form-card`, `.form-group`, `.form-row-2`), 100% token `tokens.css` (0 hex, 0 inline style/handler, 0 komentar HTML), state media via `.is-empty`/`.has-preview`.
+  7. `seo-pages-card.ejs`: Meta Title (`<= 70`), Description (`<= 160`), & OG Image 6 halaman publik ([tech/settings-seo.md](settings-seo.md)) `[PENDING T-517]`.
+- **Isolasi Class, Token & Markup:** Prefix unik `.stg-*`, `.stg-loc-*`, & `.stg-seo-*` di `public/css/admin/page-settings.css` (tanpa mengubah `.form-card`, `.form-group`, `.form-row-2`), 100% token `tokens.css` (0 hex, 0 inline style/handler, 0 komentar HTML), state media via `.is-empty`/`.has-preview`.

@@ -41,6 +41,9 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
   2. **Label Badge Kartu Dwibahasa (Opsional):** Input Bahasa Indonesia (`office_badge_id`, `factory_badge_id`) dan Bahasa Inggris (`office_badge_en`, `factory_badge_en`) maks `60` karakter per bahasa dengan petunjuk fallback otomatis ke kamus sistem bila dikosongkan.
 - Validasi server menolak key ikon di luar *whitelist* (termasuk SVG mentah), menghapus tag HTML dari teks badge, serta menolak badge `> 60` karakter. Pengaturan ini khusus memengaruhi halaman `/contact` (tidak mengubah Footer global).
 
+### FR-43: Pengaturan SEO Halaman (Kartu #7 `/admin/settings`) `[PENDING T-516..T-517]`
+- Kartu konfigurasi **7. Pengaturan SEO Halaman** pada `/admin/settings` (khusus Superadmin, tanpa migrasi DDL baru) mengelola Meta Title (ID/EN, `<= 70` char, dirender persis apa adanya), Meta Description (ID/EN, `<= 160` char), dan OG Image via Universal Media Picker untuk 6 halaman publik (`Homepage`, `Products`, `About Us`, `Capabilities`, `News`, `Contact`) dengan penghitung karakter langsung, sanitasi HTML, dan fallback otomatis saat kosong (detail lengkap pada `prd/seo-security.md` & `tech/settings-seo.md`).
+
 ---
 
 ## 3. Keputusan Desain & Fungsional Terkunci
@@ -55,3 +58,4 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 | **Repeater WhatsApp Dinamis & Validasi Total 100%** | Memastikan pembagian beban rotasi kontak terdistribusi secara presisi tanpa risiko persentase parsial atau berlebih. | 2026-10-30 |
 | **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Menjaga pengaturan footer terpusat di `/admin/settings` tanpa mengubah metadata SEO `meta_description_*` dan aman lewat whitelist URL ketat. | 2026-11-13 |
 | **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** | Menjaga *Single Source of Truth* seluruh properti kartu lokasi dalam satu kartu CMS Superadmin dengan validasi whitelist SVG ketat. | 2026-12-05 |
+| **Kartu #7 SEO 6 Halaman & OG Image di `/admin/settings` (FR-43)** `[PENDING T-516..T-517]` | Memusatkan pengelolaan Meta Title, Description (ID/EN), dan OG Image 6 halaman publik pada tabel `settings` tanpa migrasi DDL baru. | 2026-12-07 |
