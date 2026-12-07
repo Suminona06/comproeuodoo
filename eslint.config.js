@@ -103,6 +103,7 @@ export default [
       'controllers/admin/postController.js',
       'controllers/admin/productCategoryController.js',
       'controllers/admin/productController.js',
+      'controllers/admin/seoSettingsController.js',
       'controllers/admin/settingController.js',
       'controllers/admin/userController.js',
       'controllers/public/contactController.js',
@@ -133,6 +134,7 @@ export default [
       'services/publicProductService.js',
       'services/settingFooterService.js',
       'services/settingMediaService.js',
+      'services/settingSeoService.js',
       'services/settingService.js',
       'services/userService.js',
       'utils/slugHelper.js'

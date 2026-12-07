@@ -1,5 +1,5 @@
 <div class="form-card">
-  <div class="form-card-title">7. Pengaturan SEO Halaman (Meta Title, Description &amp; OG Image)</div>
+  <div class="form-card-title">Meta Tag &amp; Open Graph per Halaman</div>
   <p class="stg-sosmed-desc">
     Atur Meta Title (maksimal <%= SEO_META_TITLE_MAX_LEN %> karakter), Meta Description (maksimal <%= SEO_META_DESC_MAX_LEN %> karakter), dan Open Graph Image (disarankan 1200x630 px) untuk 6 halaman utama. Kosongkan field untuk memakai nilai bawaan sistem; Meta Title kustom ditampilkan persis sesuai isian tanpa akhiran merek otomatis.
   </p>
@@ -20,7 +20,7 @@
     %>
       <section class="stg-seo-page-block" aria-labelledby="seo-heading-<%= page.slot %>">
         <div class="stg-seo-page-head">
-          <h3 class="stg-seo-page-title" id="seo-heading-<%= page.slot %>"><%= page.label %></h3>
+          <h2 class="stg-seo-page-title" id="seo-heading-<%= page.slot %>"><%= page.label %></h2>
           <code class="stg-seo-page-path"><%= page.path %></code>
         </div>
 

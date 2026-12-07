@@ -1,3 +1,5 @@
+import settingModel from '../models/settingModel.js';
+import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
 import {
   SEO_PAGE_SLOTS,
   SEO_META_TITLE_MAX_LEN,
@@ -67,6 +69,13 @@ export function validatePageSeoSettings(body) {
   return result;
 }
 
-export function applyPageSeoUpdates(updates, body) {
-  Object.assign(updates, validatePageSeoSettings(body));
+export async function updatePageSeoSettings(rawBody, deps = {}) {
+  const model = deps.settingModel || settingModel;
+  const invalidateCache = deps.clearSettingsCache || clearSettingsCache;
+  const updates = validatePageSeoSettings(rawBody);
+  if (Object.keys(updates).length > 0) {
+    await model.updateMany(updates);
+    invalidateCache();
+  }
+  return updates;
 }

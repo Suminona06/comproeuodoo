@@ -1,0 +1,41 @@
+<%- include('../../partials/admin-header') %>
+
+<div class="content-header">
+  <div class="content-title-text">
+    <h1>SEO Settings</h1>
+    <p>Kelola Meta Title, Meta Description dwibahasa (ID/EN), dan Open Graph Image untuk 6 halaman publik utama.</p>
+  </div>
+</div>
+
+<form action="/admin/seo-settings?_csrf=<%= csrfToken %>" method="POST" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <%- include('./partials/seo-pages-card', {
+    settings,
+    seoPageSlots: typeof seoPageSlots !== 'undefined' ? seoPageSlots : [],
+    SEO_META_TITLE_MAX_LEN: typeof SEO_META_TITLE_MAX_LEN !== 'undefined' ? SEO_META_TITLE_MAX_LEN : 70,
+    SEO_META_DESC_MAX_LEN: typeof SEO_META_DESC_MAX_LEN !== 'undefined' ? SEO_META_DESC_MAX_LEN : 160
+  }) %>
+
+  <div class="settings-sticky-actions">
+    <div class="actions-left stg-actions-left">
+      <span class="stg-status-dot--live"></span>
+      <span class="stg-actions-text">
+        Perubahan metadata SEO langsung diterapkan pada halaman publik ID &amp; EN.
+      </span>
+    </div>
+    <div class="actions-right stg-actions-right">
+      <a href="/admin/dashboard" class="adm-btn adm-btn-neutral" aria-label="Batalkan perubahan SEO Settings">
+        <svg class="adm-btn-icon adm-btn-icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Batal</span>
+      </a>
+      <button type="submit" class="adm-btn adm-btn-primary" aria-label="Simpan seluruh pengaturan SEO halaman">
+        <svg class="adm-btn-icon adm-btn-icon-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span>Simpan</span>
+      </button>
+    </div>
+  </div>
+</form>
+
+<script type="module" src="/js/admin-seo-settings.js?v=1.0"></script>
+<%- include('../../partials/admin-footer') %>

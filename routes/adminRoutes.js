@@ -10,6 +10,7 @@ import postCategoryController from '../controllers/admin/postCategoryController.
 import postController from '../controllers/admin/postController.js';
 import inquiryController from '../controllers/admin/inquiryController.js';
 import settingController from '../controllers/admin/settingController.js';
+import seoSettingsController from '../controllers/admin/seoSettingsController.js';
 import aboutController from '../controllers/admin/aboutController.js';
 import contactCmsController from '../controllers/admin/contactCmsController.js';
 import { requireAuth, optionalAuth } from '../middleware/authMiddleware.js';
@@ -126,6 +127,10 @@ router.post(
   ]),
   settingController.update
 );
+
+// SEO Settings per Halaman (Superadmin Only)
+router.get('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.index);
+router.post('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.update);
 
 // T-50: Banners Management (Superadmin & Admin)
 router.get('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.index);

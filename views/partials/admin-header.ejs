@@ -55,6 +55,7 @@
       'home-content': ['page-home.css'],
       about: ['page-about.css'],
       settings: ['page-settings.css'],
+      'seo-settings': ['page-settings.css'],
     };
     const navKey = typeof activeNav !== 'undefined' ? activeNav : '';
     const extraStyles = (typeof extraAdminStyles !== 'undefined' && Array.isArray(extraAdminStyles)) ? extraAdminStyles : [];
@@ -213,6 +214,17 @@
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
             <span class="nav-item-label">Konten Homepage</span>
+          </a>
+        <% } %>
+
+        <% if (typeof user !== 'undefined' && user && user.role === 'superadmin') { %>
+          <a href="/admin/seo-settings" class="nav-item <%= typeof activeNav !== 'undefined' && activeNav === 'seo-settings' ? 'active' : '' %>" data-tooltip="SEO Settings">
+            <svg class="nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span class="nav-item-label">SEO Settings</span>
           </a>
         <% } %>
 

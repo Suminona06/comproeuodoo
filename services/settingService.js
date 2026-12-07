@@ -1,7 +1,6 @@
 import settingModel from '../models/settingModel.js';
 import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
 import { applyLogoUpdates, applyFaviconUpdates } from './settingMediaService.js';
-import { applyPageSeoUpdates } from './settingSeoService.js';
 import {
   CONTACT_BADGE_MAX_LEN,
   DEFAULT_FACTORY_ICON,
@@ -237,7 +236,6 @@ export async function buildSettingUpdates(req, textKeys, deps = {}) {
   applyWhatsAppAndToggleUpdates(updates, body);
   applyContactCardAppearanceUpdates(updates, body);
   applyFooterUpdates(updates, body);
-  applyPageSeoUpdates(updates, body);
   applySocialUpdates(updates, body);
   await applyLogoUpdates(updates, body, files, deps);
   await applyFaviconUpdates(updates, body, files, deps);

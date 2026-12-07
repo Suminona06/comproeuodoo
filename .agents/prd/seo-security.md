@@ -23,7 +23,7 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 - `/robots.txt`: mengizinkan rute publik, mempertahankan `Disallow: /admin` & `Disallow: /admin/*`, serta merujuk sitemap berbasis `resolveBaseUrl` `[PENDING T-513]`.
 
 ### FR-43: Meta Title, Description (ID/EN), & OG Image 6 Halaman Publik `[PENDING T-512, T-514..T-517]`
-- Kartu *"7. Pengaturan SEO Halaman"* di `/admin/settings` (Superadmin, tabel `settings`, tanpa DDL baru) untuk **6 halaman**: **Homepage**, **Products**, **About Us**, **Capabilities**, **News**, dan **Contact**.
+- Halaman admin khusus **`SEO Settings`** di `/admin/seo-settings` (khusus Superadmin, tabel `settings`, tanpa DDL baru) untuk **6 halaman**: **Homepage**, **Products**, **About Us**, **Capabilities**, **News**, dan **Contact**.
 - Per halaman: **Meta Title (ID/EN)** maks `70` char, **Meta Description (ID/EN)** maks `160` char, dan **OG Image** opsional via Universal Media Picker (`1200x630`), lengkap dengan live counter dan sanitasi HTML.
 - Meta Title kustom dirender **persis apa adanya** (tanpa auto-append `| PT Euodoo Plastic`); field kosong otomatis fallback ke default sistem. Nilai dinamis mengisi `<title>`, `meta[name="description"]`, `og:*` (URL absolut `og:image`), dan `twitter:*` tanpa menimpa detail `/products/:slug` & `/news/:slug`.
 
@@ -63,5 +63,5 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 | **Penegakan Tag Hreflang Dwibahasa** | Mencegah penalti mesin pencari atas halaman berstruktur serupa dalam dua bahasa (ID & EN). | 2026-09-29 |
 | **Penyeragaman Identitas Meta Title `PT Euodoo Plastic`** | Menyatukan konsistensi merek pada `<title>`, `og:site_name`, fallback error, dan `settings.company_name` tanpa mengubah perilaku custom `meta_title` produk/berita. | 2026-11-17 |
 | **Proteksi Berlapis `X-Robots-Tag` + `Disallow: /admin` (FR-35)** | Menutup akses crawling (`robots.txt`) sekaligus menjamin seluruh respons `/admin/*` (termasuk error/CSRF/API/CSV) menolak pengindeksan mesin pencari. | 2026-11-17 |
-| **Meta SEO + OG Image 6 Halaman di `/admin/settings` Tanpa Auto-Append (FR-43)** `[PENDING T-512..T-517]` | Memberi tim Superadmin kendali penuh atas panjang judul `<= 70` karakter, deskripsi `<= 160` karakter, dan OG Image per halaman via Media Picker tanpa migrasi DDL baru. | 2026-12-07 |
+| **Meta SEO + OG Image 6 Halaman di `/admin/seo-settings` Tanpa Auto-Append (FR-43)** `[PENDING T-512..T-517]` | Memberi tim Superadmin halaman khusus yang ringkas untuk kendali penuh panjang judul `<= 70` karakter, deskripsi `<= 160` karakter, dan OG Image per halaman via Media Picker tanpa membebani `/admin/settings` dan tanpa migrasi DDL baru. | 2026-12-07 |
 | **URL Multi-Bahasa Prefix `/en/...` & URL Menang atas Cookie (FR-44)** `[PENDING T-510..T-526]` | Mengikuti standar Google Search Central, aman dari bentrok `:slug`, dan menjamin URL konsisten bagi crawler, cache, dan share link lewat redirect 301 dari `?lang=`. | 2026-12-07 |
