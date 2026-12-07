@@ -188,7 +188,7 @@
 
 ---
 
-### [OPEN] `T-520` `[Tier: Hydrogen Medium]` — Link & AJAX Filter Sadar Bahasa pada Katalog Produk (`products.ejs` & `products.js`)
+### [DONE] `T-520` `[Tier: Hydrogen Medium]` — Link & AJAX Filter Sadar Bahasa pada Katalog Produk (`products.ejs` & `products.js`)
 - **File Terdampak (4 file):** `views/public/products.ejs`, `views/public/partials/product-card-fragment.ejs`, `views/partials/products/sidebar.ejs`, `public/js/products.js`
 - **Langkah Kerja:**
   1. `views/public/products.ejs`: tambahkan `data-products-base="<%= localePath('/products') %>"` dan bungkus tautan paginasi dengan `localePath(...)`.

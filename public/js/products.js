@@ -21,6 +21,10 @@
     const drawerCloseBtn = document.getElementById('plp-filter-drawer-close');
     const drawerBackdrop = document.getElementById('plp-filter-drawer-backdrop');
     const lang = document.documentElement.lang === 'en' ? 'en' : 'id';
+    const productsBaseEl = document.querySelector('[data-products-base]');
+    const rawBaseAttr = productsBaseEl ? (productsBaseEl.getAttribute('data-products-base') || '').trim() : '';
+    const fallbackProductsBase = /^\/en(\/|$)/i.test(window.location.pathname) ? '/en/products' : '/products';
+    const productsBasePath = (rawBaseAttr.startsWith('/') ? rawBaseAttr.replace(/\/+$/, '') : '') || fallbackProductsBase;
 
     if (!grid) return;
 
@@ -223,7 +227,7 @@
       if (shouldShow) {
         moreWrap.classList.remove('is-hidden');
         moreWrap.style.display = 'flex';
-        const nextUrl = new URL(window.location.origin + '/products');
+        const nextUrl = new URL(window.location.origin + productsBasePath);
         const nextP = (data.page || currentPage) + 1;
         nextUrl.searchParams.set('page', String(nextP));
         if (targetSlug) nextUrl.searchParams.set('category', targetSlug);
@@ -250,7 +254,7 @@
       const targetSort = getActiveSort();
       const nextPage = currentPage + 1;
 
-      const fetchUrl = new URL(window.location.origin + '/products');
+      const fetchUrl = new URL(window.location.origin + productsBasePath);
       fetchUrl.searchParams.set('page', String(nextPage));
       if (targetCategory) fetchUrl.searchParams.set('category', targetCategory);
       if (targetSearch) fetchUrl.searchParams.set('search', targetSearch);
@@ -335,6 +339,7 @@
       abortController = new AbortController();
 
       const nextUrl = new URL(window.location.href);
+      nextUrl.pathname = productsBasePath;
 
       currentPage = 1;
       const targetCategory = changes.category !== undefined ? changes.category : getActiveCategory();
