@@ -1,7 +1,12 @@
 <%- include('../partials/header', { pageStyle: 'capabilities' }) %>
 <%- include('../partials/navbar') %>
 
-<% const currentLangCode = currentLang || 'id'; %>
+<%
+  const currentLangCode = typeof currentLang !== 'undefined' && currentLang ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (currentLangCode === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+%>
 
 <main id="main-content">
   <section class="section section-bg-navy cap-hero">
@@ -66,7 +71,7 @@
                   <span class="cap-status-label">
                     Status: <strong class="cap-status-value"><%= t('common.status_active') %></strong>
                   </span>
-                  <a href="/contact" class="btn btn-secondary btn-sm">
+                  <a href="<%= toLocalePath('/contact') %>" class="btn btn-secondary btn-sm">
                     <%= t('home.cta_quote') %>
                   </a>
                 </div>
@@ -113,7 +118,7 @@
             </p>
           </div>
           <div class="cap-qa-action">
-            <a href="/contact" class="btn btn-primary btn-md">
+            <a href="<%= toLocalePath('/contact') %>" class="btn btn-primary btn-md">
               <%= t('home.consultation_banner_btn') %>
             </a>
           </div>

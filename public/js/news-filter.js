@@ -5,6 +5,15 @@
   if (!gridWrapper) return;
 
   var currentLang = gridWrapper.getAttribute('data-lang') || 'id';
+  function resolveNewsBasePath() {
+    var baseEl = document.querySelector('[data-news-base]');
+    var raw = baseEl ? (baseEl.getAttribute('data-news-base') || '').trim() : '';
+    if (raw && raw.indexOf('/') === 0) {
+      return raw.replace(/\/+$/, '') || '/news';
+    }
+    return /^\/en(\/|$)/i.test(window.location.pathname) ? '/en/news' : '/news';
+  }
+  var newsBasePath = resolveNewsBasePath();
   var newsGrid = document.getElementById('newsGrid');
   var newsPagination = document.getElementById('newsPagination');
   var newsEmptyState = document.getElementById('newsEmptyState');
@@ -48,7 +57,7 @@
     if (search) params.set('search', search);
     if (page && page > 1) params.set('page', page);
     var qs = params.toString();
-    return qs ? '/news?' + qs : '/news';
+    return qs ? newsBasePath + '?' + qs : newsBasePath;
   }
 
   function renderCard(post, lang) {
@@ -79,7 +88,7 @@
       '<div class="news-card-v2-body nwl-card-body">' +
         dateHtml +
         '<h3 class="news-card-v2-title nwl-card-title">' +
-          '<a href="/news/' + encodeURIComponent(post.slug) + '" class="nwl-card-title-link">' + safeTitle + '</a>' +
+          '<a href="' + newsBasePath + '/' + encodeURIComponent(post.slug) + '" class="nwl-card-title-link">' + safeTitle + '</a>' +
         '</h3>' +
         '<div class="nwl-card-action">' +
           '<span class="nwl-card-link" aria-hidden="true">' +
@@ -273,8 +282,11 @@
 
   function fetchNews(url, pushState) {
     gridWrapper.classList.add('nwl-grid-loading');
+    var fetchUrl = url.indexOf('ajax=1') !== -1
+      ? url
+      : url + (url.indexOf('?') !== -1 ? '&' : '?') + 'ajax=1';
 
-    fetch(url, {
+    fetch(fetchUrl, {
       headers: {
         'Accept': 'application/json',
         'X-Requested-With': 'XMLHttpRequest'
@@ -395,7 +407,7 @@
       currentSearch = null;
       currentPage = 1;
       if (searchInput) searchInput.value = '';
-      fetchNews('/news', true);
+      fetchNews(newsBasePath, true);
       return;
     }
   });

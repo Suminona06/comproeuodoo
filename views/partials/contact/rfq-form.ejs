@@ -12,6 +12,9 @@
       selected: Boolean(selectedProduct && (selectedProduct.id === prod.id || selectedProduct.slug === prod.slug))
     }))
     : [];
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (isEn && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
 %>
 <div class="contact-card-box cf-card-box">
   <div class="cf-header">
@@ -20,7 +23,7 @@
     <p class="cf-subtitle"><%= formSubheading %></p>
   </div>
 
-  <form id="rfqForm" action="/contact" method="POST" novalidate>
+  <form id="rfqForm" action="<%= toLocalePath('/contact') %>" method="POST" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
     <div class="cf-honeypot" aria-hidden="true">

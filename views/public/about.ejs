@@ -3,6 +3,9 @@
 
 <%
   const lang = typeof currentLang !== 'undefined' ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const data = typeof about !== 'undefined' && about ? about : {};
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
   const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
@@ -27,7 +30,7 @@
     <% } %>
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="/"><%= t('nav.home') %></a>
+        <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
         <span class="separator" aria-hidden="true">&rsaquo;</span>
         <span class="current"><%= t('nav.about') %></span>
       </nav>

@@ -231,7 +231,7 @@
 
 ---
 
-### [OPEN] `T-523` `[Tier: Hydrogen Medium]` — AJAX Filter Berita (`news-filter.js`), Detail Berita (`news-detail.ejs`), & Related Products
+### [DONE] `T-523` `[Tier: Hydrogen Medium]` — AJAX Filter Berita (`news-filter.js`), Detail Berita (`news-detail.ejs`), & Related Products
 - **File Terdampak (3 file):** `public/js/news-filter.js`, `views/public/news-detail.ejs`, `views/partials/products/related-section.ejs`
 - **Langkah Kerja:**
   1. `public/js/news-filter.js`: baca base path dari `[data-news-base]` (fallback deteksi prefix `/en`) lalu pakai di `buildUrl()`, `fetchNews()` (termasuk reset), `history.pushState`, dan pembuatan tautan kartu hasil AJAX.
@@ -245,7 +245,7 @@
 
 ---
 
-### [OPEN] `T-524` `[Tier: Hydrogen Medium]` — Link & Form Action Sadar Bahasa pada Kontak/RFQ, About, & Capabilities
+### [DONE] `T-524` `[Tier: Hydrogen Medium]` — Link & Form Action Sadar Bahasa pada Kontak/RFQ, About, & Capabilities
 - **File Terdampak (4 file):** `views/public/contact.ejs`, `views/partials/contact/rfq-form.ejs`, `views/public/about.ejs`, `views/public/capabilities.ejs`
 - **Langkah Kerja:**
   1. `views/public/contact.ejs` & `views/public/about.ejs`: bungkus breadcrumb `/` dengan `localePath('/')`.
