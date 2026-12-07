@@ -1,3 +1,9 @@
+<%
+  const toolbarLang = typeof currentLang !== 'undefined' ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (toolbarLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+%>
 <div class="plp-toolbar">
   <button type="button" class="plp-drawer-trigger" id="plp-filter-drawer-open" aria-controls="plp-sidebar" aria-expanded="false" aria-label="<%= t('products.open_filter') %>">
     <svg class="plp-drawer-trigger-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -17,7 +23,7 @@
     <% } %>
   </button>
 
-  <form action="/products" method="GET" class="plp-search-wrap" id="plp-search-form" role="search" aria-label="<%= t('products.search_label') %>">
+  <form action="<%= toLocalePath('/products') %>" method="GET" class="plp-search-wrap" id="plp-search-form" role="search" aria-label="<%= t('products.search_label') %>">
     <% if (selectedCategory) { %>
       <input type="hidden" name="category" value="<%= selectedCategory.slug %>" />
     <% } %>

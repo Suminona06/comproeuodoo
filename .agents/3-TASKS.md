@@ -203,7 +203,7 @@
 
 ---
 
-### [OPEN] `T-521` `[Tier: Hydrogen Medium]` — Link Sadar Bahasa Partial Katalog & Halaman Detail Produk
+### [DONE] `T-521` `[Tier: Hydrogen Medium]` — Link Sadar Bahasa Partial Katalog & Halaman Detail Produk
 - **File Terdampak (4 file):** `views/partials/products/toolbar.ejs`, `views/partials/products/empty-state.ejs`, `views/public/product-detail.ejs`, `views/partials/products/info-cta.ejs`
 - **Langkah Kerja:**
   1. `views/partials/products/toolbar.ejs` & `empty-state.ejs`: bungkus link reset `/products` dengan `localePath('/products')`.
