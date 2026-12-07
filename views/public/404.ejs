@@ -1,3 +1,4 @@
+<% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => u; %>
 <%- include('../partials/header', { pageStyle: '404' }) %>
 <%- include('../partials/navbar') %>
 
@@ -10,8 +11,8 @@
         Halaman yang Anda tuju tidak ditemukan atau telah dialihkan ke rute lain.
       </p>
       <div class="err404-actions">
-        <a href="/" class="btn btn-primary btn-md">Kembali ke Beranda</a>
-        <a href="/contact" class="btn btn-secondary btn-md">Hubungi Dukungan</a>
+        <a href="<%= toLocalePath('/') %>" class="btn btn-primary btn-md">Kembali ke Beranda</a>
+        <a href="<%= toLocalePath('/contact') %>" class="btn btn-secondary btn-md">Hubungi Dukungan</a>
       </div>
     </div>
   </div>

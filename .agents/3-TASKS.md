@@ -159,7 +159,7 @@
 
 ---
 
-### [OPEN] `T-518` `[Tier: Hydrogen Medium]` — Link & Switcher Sadar Bahasa pada Chrome Publik Global (`navbar`, `footer`, `cta-global`, `404`)
+### [DONE] `T-518` `[Tier: Hydrogen Medium]` — Link & Switcher Sadar Bahasa pada Chrome Publik Global (`navbar`, `footer`, `cta-global`, `404`)
 - **File Terdampak (4 file):** `views/partials/navbar.ejs`, `views/partials/footer.ejs`, `views/partials/cta-global.ejs`, `views/public/404.ejs`
 - **Langkah Kerja:**
   1. `views/partials/navbar.ejs`: arahkan `.lang-sw` ke `langSwitchUrls.id` & `langSwitchUrls.en` (`hreflang="id"`/`"en"`), bungkus brand/menu/CTA internal dengan `localePath(...)`, dan hitung `.active` berdasarkan `canonicalPath`.
