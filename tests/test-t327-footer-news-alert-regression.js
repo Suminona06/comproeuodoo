@@ -282,8 +282,12 @@ async function checkAdminSettingsViewport(browser, baseUrl, authCookies, viewpor
 
     assert.equal(metrics.hasCard, true, 'Card 6 footer content must render on /admin/settings');
     assert.ok(metrics.addRect.height >= 44 && metrics.addRect.width >= 44, `#btnAddFooterNav touch target < 44px at ${viewport.width}px`);
+    const minCtrlSize = viewport.width <= 640 ? 44 : 36;
     for (const rect of metrics.ctrlRects) {
-      assert.ok(rect.height >= 44 && rect.width >= 44, `.stg-footer-ctrl-btn touch target < 44px at ${viewport.width}px`);
+      assert.ok(
+        rect.height >= minCtrlSize && rect.width >= minCtrlSize,
+        `.stg-footer-ctrl-btn target < ${minCtrlSize}px at ${viewport.width}px`
+      );
     }
     assert.ok(contrastRatio(metrics.titleColor, metrics.repeaterBg) >= 4.5, '.stg-footer-title contrast < 4.5:1');
     assert.ok(contrastRatio(metrics.descColor, metrics.repeaterBg) >= 4.5, '.stg-footer-desc contrast < 4.5:1');

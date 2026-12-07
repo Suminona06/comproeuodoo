@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import ejs from 'ejs';
 import productModel from '../models/productModel.js';
+import productCategoryModel from '../models/productCategoryModel.js';
 import adminProductController, { parseDynamicSizeTable, getProductsWithSizeTable } from '../controllers/admin/productController.js';
 import publicProductController from '../controllers/public/productController.js';
 import { escapeCsvValue, sendCsvResponse } from '../utils/csvExporter.js';
@@ -35,11 +36,14 @@ async function runDynamicSizeTableE2eQa() {
       ]
     };
 
+    const activeCategories = await productCategoryModel.findAll({ activeOnly: true });
+    const validCategoryId = activeCategories[0]?.id || null;
+
     const idProd1 = await productModel.create({
       name_id: 'Produk E2E QA 1',
       name_en: 'Product E2E QA 1',
       slug: slugProd1,
-      category_id: 1,
+      category_id: validCategoryId,
       status: 'published',
       short_description_id: 'Deskripsi singkat produk QA 1.',
       description_id: '<p>Deskripsi lengkap QA 1.</p>',
@@ -80,7 +84,7 @@ async function runDynamicSizeTableE2eQa() {
     const idEmpty = await productModel.create({
       name_id: 'Produk Kosong QA',
       slug: slugEmpty,
-      category_id: 1,
+      category_id: validCategoryId,
       status: 'published',
       size_table: null
     });
@@ -101,7 +105,7 @@ async function runDynamicSizeTableE2eQa() {
     const idProdA = await productModel.create({
       name_id: 'Produk Isolasi A',
       slug: slugProdA,
-      category_id: 1,
+      category_id: validCategoryId,
       status: 'published',
       size_table: {
         columns: [
@@ -117,7 +121,7 @@ async function runDynamicSizeTableE2eQa() {
     const idProdB = await productModel.create({
       name_id: 'Produk Isolasi B',
       slug: slugProdB,
-      category_id: 1,
+      category_id: validCategoryId,
       status: 'published',
       size_table: {
         columns: [
@@ -347,16 +351,9 @@ async function runDynamicSizeTableE2eQa() {
     );
 
     assert.ok(pdpRenderData && pdpRenderData.product, 'PDP controller must provide product data');
-    const rawTemplate = fs.readFileSync(path.join(process.cwd(), 'views/public/product-detail.ejs'), 'utf-8');
-    const templateWithoutIncludes = rawTemplate.replace(/<%[-=]\s*include\([^)]+\)\s*;?\s*%>/g, '');
-
-    const renderedHtml = ejs.render(templateWithoutIncludes, {
-      ...pdpRenderData,
-      lang: 'id',
-      t: (key) => key,
-      hasSizeTable: true,
-      sizeColumns: pdpRenderData.product.size_table.columns,
-      sizeRows: pdpRenderData.product.size_table.rows
+    const sizeTableTemplatePath = path.join(process.cwd(), 'views/partials/products/size-table.ejs');
+    const renderedHtml = await ejs.renderFile(sizeTableTemplatePath, {
+      product: pdpRenderData.product
     });
 
     assert.ok(renderedHtml.includes('data-cols="5"'), 'Table must have data-cols="5" attribute');
@@ -367,17 +364,14 @@ async function runDynamicSizeTableE2eQa() {
     console.log('  ✓ 6a. PDP SSR renders dynamic headers, cells, and data-cols attribute');
 
     // XSS Audit in PDP rendering
-    const xssHtml = ejs.render(templateWithoutIncludes, {
-      ...pdpRenderData,
+    const xssHtml = await ejs.renderFile(sizeTableTemplatePath, {
       product: {
         ...pdpRenderData.product,
         size_table: {
           columns: [{ id: 'col_1', label: 'Kolom & <script>' }],
           rows: [{ col_1: 'Nilai & <b>test</b>' }]
         }
-      },
-      lang: 'id',
-      t: (key) => key
+      }
     });
     assert.ok(!xssHtml.includes('<script>'), 'Script tag in label must not be rendered raw');
     assert.ok(!xssHtml.includes('<b>test</b>'), 'Bold tag in cell must not be rendered raw');
@@ -400,23 +394,26 @@ async function runDynamicSizeTableE2eQa() {
     console.log('\n[SUITE 7] Verifying T-212 Icon Bug Resolution in Admin Views...');
     const createView = fs.readFileSync(path.join(process.cwd(), 'views/admin/products/create.ejs'), 'utf-8');
     const editView = fs.readFileSync(path.join(process.cwd(), 'views/admin/products/edit.ejs'), 'utf-8');
+    const sizeTablePartial = fs.readFileSync(path.join(process.cwd(), 'views/admin/products/partials/size-table.ejs'), 'utf-8');
+    const variantsPartial = fs.readFileSync(path.join(process.cwd(), 'views/admin/products/partials/variants.ejs'), 'utf-8');
+    const galleryPartial = fs.readFileSync(path.join(process.cwd(), 'views/admin/products/partials/gallery.ejs'), 'utf-8');
 
     // Check no duplicate plus symbols (+ ) in action buttons
-    assert.ok(!createView.includes('>+ <'), 'create.ejs must not contain literal ">+ <"');
-    assert.ok(!editView.includes('>+ <'), 'edit.ejs must not contain literal ">+ <"');
-    assert.ok(!createView.includes('>+ Tambah'), 'create.ejs must not contain literal ">+ Tambah"');
-    assert.ok(!editView.includes('>+ Tambah'), 'edit.ejs must not contain literal ">+ Tambah"');
+    for (const [label, content] of [['create.ejs', createView], ['edit.ejs', editView], ['partials/size-table.ejs', sizeTablePartial], ['partials/variants.ejs', variantsPartial], ['partials/gallery.ejs', galleryPartial]]) {
+      assert.ok(!content.includes('>+ <'), `${label} must not contain literal ">+ <"`);
+      assert.ok(!content.includes('>+ Tambah'), `${label} must not contain literal ">+ Tambah"`);
+    }
 
-    // Verify aria-hidden="true" on SVG icons inside action buttons
-    assert.ok(createView.includes('id="btnAddSizeRow"'), 'create.ejs has btnAddSizeRow');
-    assert.ok(createView.includes('id="btnAddVariant"'), 'create.ejs has btnAddVariant');
-    assert.ok(createView.includes('id="btnOpenGalleryPicker"'), 'create.ejs has btnOpenGalleryPicker');
+    // Verify modular partials inclusion and SVG icons inside action buttons
+    assert.ok(createView.includes("include('partials/size-table')"), 'create.ejs includes partials/size-table');
+    assert.ok(editView.includes("include('partials/size-table')"), 'edit.ejs includes partials/size-table');
+    assert.ok(sizeTablePartial.includes('id="btnAddSizeRow"'), 'partials/size-table.ejs has btnAddSizeRow');
+    assert.ok(variantsPartial.includes('id="btnAddVariantGroup"'), 'partials/variants.ejs has btnAddVariantGroup');
+    assert.ok(galleryPartial.includes('id="btnOpenGalleryPicker"'), 'partials/gallery.ejs has btnOpenGalleryPicker');
 
     // Verify T-220 modal close button has SVG icon and no raw &times;
-    assert.ok(!createView.includes('id="btnCloseCopyModal" aria-label="Tutup Modal">&times;</button>'), 'create.ejs must not contain literal &times;');
-    assert.ok(!editView.includes('id="btnCloseCopyModal" aria-label="Tutup Modal">&times;</button>'), 'edit.ejs must not contain literal &times;');
-    assert.ok(createView.includes('id="btnCloseCopyModal"'), 'create.ejs has btnCloseCopyModal');
-    assert.ok(editView.includes('id="btnCloseCopyModal"'), 'edit.ejs has btnCloseCopyModal');
+    assert.ok(!sizeTablePartial.includes('id="btnCloseCopyModal" aria-label="Tutup Modal">&times;</button>'), 'partials/size-table.ejs must not contain literal &times;');
+    assert.ok(sizeTablePartial.includes('id="btnCloseCopyModal"'), 'partials/size-table.ejs has btnCloseCopyModal');
     console.log('  ✓ 7a. Action buttons & modal close icons verified: clean SVG icons, no literal glyphs');
 
     // =========================================================================

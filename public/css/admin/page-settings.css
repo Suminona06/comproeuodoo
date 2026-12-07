@@ -381,8 +381,8 @@
 .stg-footer-item-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .stg-footer-fields {
@@ -397,14 +397,12 @@
   min-width: 0;
 }
 
-.stg-footer-ctrl-btn,
 .stg-footer-add-btn {
   min-height: 44px;
   min-width: 44px;
   padding: 6px 12px;
 }
 
-.stg-footer-ctrl-btn:focus-visible,
 .stg-footer-add-btn:focus-visible,
 .stg-footer-repeater .form-input:focus-visible,
 .stg-footer-textarea:focus-visible {

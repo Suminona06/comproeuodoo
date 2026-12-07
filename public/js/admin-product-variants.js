@@ -111,10 +111,10 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const ICON_SPECS = {
-    up: { cls: 'adm-var-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '18 15 12 9 6 15' }]] },
-    down: { cls: 'adm-var-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '6 9 12 15 18 9' }]] },
+    up: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '18 15 12 9 6 15' }]] },
+    down: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '6 9 12 15 18 9' }]] },
     trash: {
-      cls: 'adm-btn-icon adm-btn-icon-trash',
+      cls: 'adm-order-icon-trash',
       sw: '2',
       shapes: [
         ['polyline', { points: '3 6 5 6 21 6' }],
@@ -144,8 +144,10 @@
     btn.className = className;
     btn.title = label;
     btn.setAttribute('aria-label', label);
-    if (ICON_SPECS[content]) btn.appendChild(createSvgIcon(content));
-    else btn.textContent = content;
+    if (ICON_SPECS[content]) {
+      btn.dataset.orderAction = content;
+      btn.appendChild(createSvgIcon(content));
+    } else btn.textContent = content;
     btn.disabled = Boolean(disabled);
     btn.addEventListener('click', onClick);
     return btn;
@@ -164,33 +166,36 @@
     return input;
   }
 
-  function moveArrayItem(arr, fromIdx, delta) {
-    const toIdx = fromIdx + delta;
-    if (toIdx < 0 || toIdx >= arr.length) return;
-    const temp = arr[fromIdx];
-    arr[fromIdx] = arr[toIdx];
-    arr[toIdx] = temp;
-    render();
+  function focusMovedControl(gIdx, oIdx, dir) {
+    const grp = container.querySelectorAll('.adm-var-group')[gIdx];
+    const scope = grp && (oIdx === null ? grp.querySelector('.adm-var-group-actions') : grp.querySelectorAll('.adm-var-opt-actions')[oIdx]);
+    if (!scope) return;
+    const alt = dir === 'up' ? 'down' : 'up';
+    const target = scope.querySelector(`[data-order-action="${dir}"]:not(:disabled)`)
+      || scope.querySelector(`[data-order-action="${alt}"]:not(:disabled)`);
+    target?.focus();
   }
 
-  function buildOptionRow(grp, opt, oIdx) {
+  function moveArrayItem(arr, fromIdx, delta, gIdx, oIdx) {
+    const toIdx = fromIdx + delta;
+    if (toIdx < 0 || toIdx >= arr.length) return;
+    [arr[fromIdx], arr[toIdx]] = [arr[toIdx], arr[fromIdx]];
+    render();
+    focusMovedControl(oIdx === null ? toIdx : gIdx, oIdx === null ? null : toIdx, delta < 0 ? 'up' : 'down');
+  }
+
+  function buildOptionRow(grp, opt, gIdx, oIdx) {
     const row = document.createElement('div');
     row.className = 'adm-var-opt-row';
 
-    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_id, MAX_OPT_LEN, 'Label Opsi (ID) - mis: Merah / Custom', 'Label Opsi Bahasa Indonesia', false, (val) => {
-      opt.label_id = val;
-      syncJsonInput();
-    }));
-    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_en, MAX_OPT_LEN, 'Option Label (EN) - e.g. Red / Custom', 'Option Label English', false, (val) => {
-      opt.label_en = val;
-      syncJsonInput();
-    }));
+    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_id, MAX_OPT_LEN, 'Label Opsi (ID) - mis: Merah / Custom', 'Label Opsi Bahasa Indonesia', false, (val) => { opt.label_id = val; syncJsonInput(); }));
+    row.appendChild(createTextInput('form-input adm-var-opt-input', opt.label_en, MAX_OPT_LEN, 'Option Label (EN) - e.g. Red / Custom', 'Option Label English', false, (val) => { opt.label_en = val; syncJsonInput(); }));
 
     const actions = document.createElement('div');
-    actions.className = 'adm-var-opt-actions';
-    actions.appendChild(createIconBtn('btn-row-action adm-var-btn-move', 'Geser opsi naik', 'up', oIdx === 0, () => moveArrayItem(grp.options, oIdx, -1)));
-    actions.appendChild(createIconBtn('btn-row-action adm-var-btn-move', 'Geser opsi turun', 'down', oIdx === grp.options.length - 1, () => moveArrayItem(grp.options, oIdx, 1)));
-    actions.appendChild(createIconBtn('btn-row-action btn-row-delete adm-var-btn-del-opt', 'Hapus opsi', 'trash', false, () => {
+    actions.className = 'adm-var-opt-actions adm-order-actions';
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--move adm-var-btn-move', 'Geser opsi naik', 'up', oIdx === 0, () => moveArrayItem(grp.options, oIdx, -1, gIdx, oIdx)));
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--move adm-var-btn-move', 'Geser opsi turun', 'down', oIdx === grp.options.length - 1, () => moveArrayItem(grp.options, oIdx, 1, gIdx, oIdx)));
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--delete adm-var-btn-del-opt', 'Hapus opsi', 'trash', false, () => {
       const hasVal = Boolean((opt.label_id || '').trim() || (opt.label_en || '').trim());
       const doRemove = () => {
         grp.options.splice(oIdx, 1);
@@ -240,20 +245,14 @@
     header.appendChild(buildPresetSelect(grp));
 
     const isPreset = grp.preset !== 'custom';
-    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_id, MAX_GROUP_LEN, 'Nama Grup (ID)', 'Nama Grup Bahasa Indonesia', isPreset, (val) => {
-      grp.name_id = val;
-      syncJsonInput();
-    }));
-    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_en, MAX_GROUP_LEN, 'Group Name (EN)', 'Group Name English', isPreset, (val) => {
-      grp.name_en = val;
-      syncJsonInput();
-    }));
+    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_id, MAX_GROUP_LEN, 'Nama Grup (ID)', 'Nama Grup Bahasa Indonesia', isPreset, (val) => { grp.name_id = val; syncJsonInput(); }));
+    header.appendChild(createTextInput('form-input adm-var-gname-input', grp.name_en, MAX_GROUP_LEN, 'Group Name (EN)', 'Group Name English', isPreset, (val) => { grp.name_en = val; syncJsonInput(); }));
 
     const actions = document.createElement('div');
-    actions.className = 'adm-var-group-actions';
-    actions.appendChild(createIconBtn('btn-row-action adm-var-btn-move', 'Geser grup naik', 'up', gIdx === 0, () => moveArrayItem(groups, gIdx, -1)));
-    actions.appendChild(createIconBtn('btn-row-action adm-var-btn-move', 'Geser grup turun', 'down', gIdx === groups.length - 1, () => moveArrayItem(groups, gIdx, 1)));
-    actions.appendChild(createIconBtn('btn-row-action btn-row-delete adm-var-btn-del-group', 'Hapus grup varian', 'trash', false, () => {
+    actions.className = 'adm-var-group-actions adm-order-actions';
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--move adm-var-btn-move', 'Geser grup naik', 'up', gIdx === 0, () => moveArrayItem(groups, gIdx, -1, gIdx, null)));
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--move adm-var-btn-move', 'Geser grup turun', 'down', gIdx === groups.length - 1, () => moveArrayItem(groups, gIdx, 1, gIdx, null)));
+    actions.appendChild(createIconBtn('adm-order-btn adm-order-btn--delete adm-var-btn-del-group', 'Hapus grup varian', 'trash', false, () => {
       const hasData = grp.options.some((o) => (o.label_id || '').trim() || (o.label_en || '').trim());
       const doRemove = () => { groups.splice(gIdx, 1); render(); };
       if (hasData) confirmDelete('Hapus Grup Varian?', `Grup "${grp.name_id || grp.name_en || gIdx + 1}" beserta seluruh opsinya akan dihapus.`, doRemove);
@@ -271,7 +270,7 @@
     const optsWrap = document.createElement('div');
     optsWrap.className = 'adm-var-options';
     grp.options.forEach((opt, oIdx) => {
-      optsWrap.appendChild(buildOptionRow(grp, opt, oIdx));
+      optsWrap.appendChild(buildOptionRow(grp, opt, gIdx, oIdx));
     });
     card.appendChild(optsWrap);
 

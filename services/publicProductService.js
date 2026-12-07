@@ -229,7 +229,8 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
     viewData: {
       title: `${prodName} | ${resolveCompanyName(context.settings)}`,
       metaDescription: cleanMetaDesc || undefined,
-      path: '/products',
+      path: `/products/${product.slug || product.id}`,
+      ctaPageKey: 'product_detail',
       headerSolid: true,
       product,
       sanitizedDescription: specPayload.sanitizedDescription,
@@ -262,6 +263,7 @@ export function buildProductNotFoundData(context = {}) {
   return {
     title: `${title} | ${resolveCompanyName(context.settings)}`,
     path: '/products',
+    ctaPageKey: '404',
     message
   };
 }
@@ -272,6 +274,7 @@ export function buildProductErrorData(context = {}) {
   return {
     title: `${title} | ${resolveCompanyName(context.settings)}`,
     path: '/products',
+    ctaPageKey: '404',
     message
   };
 }

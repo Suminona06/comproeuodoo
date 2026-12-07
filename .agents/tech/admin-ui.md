@@ -1,9 +1,9 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-30 | Kode: public/css/tokens.css, public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/css/admin/pagination.css, public/js/admin-form-validation.js, public/js/admin.js, public/js/pagination.js, views/partials/pagination.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-11-30 | Kode: public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/js/admin-form-validation.js, public/js/admin.js
 
-# Tech Spec: Standar Komponen UI, Tombol, Paginasi & Validasi Form Admin (Admin UI)
+# Tech Spec: Standar Komponen UI, Tombol & Validasi Form Admin (Admin UI)
 
 ## 1. Ruang Lingkup & Isolasi Class
-Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-btn-*`), tampilan slug ringkas (`.adm-slug-text`), modul validasi formulir sisi klien (`public/js/admin-form-validation.js`), standarisasi dialog SweetAlert2, serta komponen paginasi bersama Varian 1 (`.pgn-*`) di panel Admin CMS tanpa mengubah class tombol publik (`.btn-*`) maupun paginasi berita (`.pagination-bar`). Spesifikasi dropdown kustom (`.eu-dd-*`) didelegasikan ke [tech/admin-ui-dropdown.md](admin-ui-dropdown.md), peta arsitektur CSS modular admin (`public/css/admin/*.css`) didelegasikan ke [tech/admin-ui-css.md](admin-ui-css.md), dan spesifikasi Tabs Growing Underline serta Bulk Delete (`.adm-bulk-*`) didelegasikan ke [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md).
+Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-btn-*`), tombol aksi urut/hapus baris (`.adm-order-btn-*`), tampilan slug ringkas (`.adm-slug-text`), modul validasi formulir sisi klien (`public/js/admin-form-validation.js`), serta standarisasi dialog SweetAlert2 di panel Admin CMS tanpa mengubah class tombol publik (`.btn-*`). Spesifikasi paginasi bersama Varian 1 (`.pgn-*`) dipisahkan ke [tech/admin-ui-pagination.md](admin-ui-pagination.md), dropdown kustom (`.eu-dd-*`) ke [tech/admin-ui-dropdown.md](admin-ui-dropdown.md), peta arsitektur CSS modular admin (`public/css/admin/*.css`) ke [tech/admin-ui-css.md](admin-ui-css.md), dan Tabs Growing Underline serta Bulk Delete (`.adm-bulk-*`) ke [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md).
 
 ---
 
@@ -25,6 +25,13 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 - Setiap `.adm-btn` memuat tepat 1 ikon `<svg class="adm-btn-icon" aria-hidden="true">` (`14px x 14px`, `stroke-width="2"`).
 - Efek hover di dalam `@media (hover: hover)` menggunakan `transform: translateY(-1px)` serta rotasi/translasi/skala ikon kontekstual, dan dinonaktifkan pada `@media (prefers-reduced-motion: reduce)`.
 
+### D. Komponen Shared Tombol Urut & Hapus Baris/Item (`.adm-order-btn-*`) `[PENDING T-506]`
+- Didefinisikan terpusat di `public/css/admin/buttons.css` (dimuat global via `views/partials/admin-header.ejs`) agar dipakai ulang di Varian Produk (`admin-product-variants.js`), Tabel Ukuran (`admin-size-table.js`), dan Settings Footer Kanan (`admin-settings-footer.js`) tanpa duplikasi CSS dan tanpa memodifikasi `.adm-btn-*` maupun `.btn-row-action`/`.btn-row-delete` di `forms-inputs.css`.
+- **Kontainer & Base:** `.adm-order-actions` (`inline-flex`, `align-items: center`, `gap: 6px`, `flex-wrap: nowrap`); `.adm-order-btn` (`36x36px`, `min-width: 36px`, `padding: 0`, `border-radius: var(--r-md)`, `inline-flex`, `flex-shrink: 0`); otomatis `44x44px` (`min-width: 44px`) pada `@media (max-width: 640px), (pointer: coarse)`.
+- **Varian Naik/Turun (`.adm-order-btn--move`):** Default `background: var(--primary-subtle)`, `border: 1px solid var(--primary-border)`, `color: var(--primary)`, `box-shadow: var(--shadow-xs)`; hover (`@media (hover: hover)`) `var(--primary)` / `var(--bg-surface)` + `translateY(-1px)`; active `var(--primary-hover)` / `var(--bg-surface)`; focus-visible `outline: 2px solid var(--primary); outline-offset: 2px; box-shadow: var(--focus-ring)`; disabled `var(--bg-subtle)`, `var(--border-main)`, `var(--text-tertiary)`, `opacity: 0.55`, `cursor: not-allowed`.
+- **Varian Hapus (`.adm-order-btn--delete`):** Default `background: var(--bg-surface-alt)`, `border: 1px solid var(--border-main)`, `color: var(--text-muted)`; hover (`@media (hover: hover)`) `var(--danger-hover-bg)`, `var(--st-ditolak-border)`, `var(--danger-solid)`; active `var(--danger-hover-bg)`, `var(--danger-hover-border)`, `var(--danger-text-deep)`; focus-visible `outline: 2px solid var(--danger-solid); outline-offset: 2px`; disabled netral konsisten.
+- **Ikon SVG Aman (DOM API `createElementNS`):** `.adm-order-icon-chevron` (`16x16px`, `stroke-width="2.4"`) dan `.adm-order-icon-trash` (`15x15px`, `stroke-width="2"`); transisi/transform dinonaktifkan di `@media (prefers-reduced-motion: reduce)`.
+
 ---
 
 ## 3. Standar Tampilan Slug Admin (`.adm-slug-text`)
@@ -41,21 +48,3 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 ## 5. Dialog SweetAlert2 Bertema & Kepatuhan CSP
 - Menggantikan `alert()` dan `confirm()` native dengan `window.showAdminAlert` dan `window.showAdminConfirm` di `public/js/admin.js` (`confirmButton: 'adm-btn adm-btn-danger'`, `cancelButton: 'adm-btn adm-btn-neutral'`), dengan gaya modal di `public/css/admin/modals-overlays.css`.
 - Seluruh interaksi menggunakan event delegation di script eksternal tanpa handler inline HTML.
-
----
-
-## 6. Komponen Paginasi Bersama Varian 1 (`.pgn-*`)
-1. **Berkas Komponen Bersama:**
-   - Partial EJS: `views/partials/pagination.ejs` (menerima `pagination: { page, perPage, totalRows, totalPages, baseUrl, queryParams }`).
-   - Modul Klien: `public/js/pagination.js` (`AbortController`, `history.pushState`/`popstate`, validasi input halaman, `aria-live="polite"`, serta pemanggilan `window.EuDropdown.init(bar)` + delegasi klik label ke `.eu-dd-trigger`).
-   - Kamus Lokalisasi: Kunci `pagination.*` (`nav_label`, `page`, `of`, `rows_per_page`, `first`, `previous`, `next`, `last`, `go_to_page`) di `locales/id.json` dan `locales/en.json`.
-2. **Anatomi & Styling Kompak Varian 1 (`public/css/admin/pagination.css`, `public/css/admin/dropdown.css`):**
-   - `.pgn-bar`: kontainer flex (`justify-content: space-between`, `gap: 16px`, `padding: 10px 16px`, `background: var(--bg-surface)`, `border: 1px solid var(--border-main)`, `border-radius: var(--r-xl)`).
-   - `.pgn-left`: `.pgn-page-jump` (`.pgn-page-input` `44x34px` + `of <totalPages>`), `.pgn-divider` (`1x18px`), dan `.pgn-per-page` (`.pgn-dd-wrap` membungkus `<select class="pgn-per-page-select" data-eu-dropdown="outlined" data-eu-size="sm" data-inline="true">`; override ukuran kompak `34px` desktop / `44px` mobile & guard anti-clipping lihat [tech/admin-ui-dropdown.md](admin-ui-dropdown.md)).
-   - `.pgn-nav`: tombol `.pgn-btn` (`<<`, `<`, `>`, `>>`) & nomor `.pgn-num` kotak `34x34px`; halaman aktif `.pgn-num.is-active` (`[aria-current="page"]`) memakai `var(--bg-subtle)` & `var(--text-main)`; `.pgn-ellipsis` untuk elipsis `1 2 3 ... 8 9 10`.
-3. **State Interaksi, Re-Inisialisasi Fetch, & Responsif Mobile:**
-   - Hover dalam `@media (hover: hover)` memakai `var(--primary-subtle)`, `var(--primary-border)`, `var(--primary-hover)`; focus-visible `outline: 2px solid var(--primary)`.
-   - Pasca-Fetch di `public/js/admin-inquiries.js` (`loadInquiries`) dan `public/js/admin-products.js` (`loadProducts`), `window.EuDropdown.init(newBar)` wajib dipanggil ulang bersama `window.EuPagination.bind(newBar, ...)`.
-   - State 1 halaman (`totalPages <= 1`): `.pgn-bar` tetap tampil dengan tombol chevron `disabled`; mobile (`<= 768px`) menumpuk 2 baris dengan format ringkas (`<< < 2 / 10 > >>`) dan target sentuh `>= 44x44px`.
-4. **Varian Publik Bersama (`.pgn-bar--public`):**
-   - Partial `views/partials/pagination.ejs` mendukung `variant: 'public'` pada `/news` (`public/js/news-filter.js`): tidak merender `.pgn-left` maupun `.eu-dd-*`, memusatkan `.pgn-nav` dengan tautan `<a href="...">` SSR nyata, tetap tampil `disabled` saat `totalPages <= 1`, dan memakai `t('pagination.*')` dwibahasa.

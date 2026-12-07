@@ -153,7 +153,8 @@ async function resolveMissingPostResult(slug, context, deps) {
     status: 'not_found',
     notFoundData: {
       title: `${notFoundTitle} | ${resolveCompanyName(context.settings)}`,
-      path: '/news'
+      path: '/news',
+      ctaPageKey: '404'
     }
   };
 }
@@ -170,7 +171,8 @@ export async function getPostDetailData(slug, context = {}, deps = {}) {
     status: 'ok',
     viewData: {
       title: resolveDetailTitle(post, context),
-      path: '/news',
+      path: `/news/${post.slug || slug}`,
+      ctaPageKey: 'news_detail',
       headerSolid: true,
       useSweetAlert: true,
       post,
@@ -183,7 +185,8 @@ export function buildPostErrorData(context = {}) {
   const errTitle = translate(context.t, 'common.error_title', 'Error');
   return {
     title: `${errTitle} | ${resolveCompanyName(context.settings)}`,
-    path: '/news'
+    path: '/news',
+    ctaPageKey: '404'
   };
 }
 
