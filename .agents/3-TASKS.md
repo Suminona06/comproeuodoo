@@ -217,7 +217,7 @@
 
 ---
 
-### [OPEN] `T-522` `[Tier: Hydrogen Medium]` — Link Sadar Bahasa Halaman Listing & Kartu Berita
+### [DONE] `T-522` `[Tier: Hydrogen Medium]` — Link Sadar Bahasa Halaman Listing & Kartu Berita
 - **File Terdampak (4 file):** `views/public/news.ejs`, `views/partials/news/filter-bar.ejs`, `views/partials/news/headline-section.ejs`, `views/partials/news-card.ejs`
 - **Langkah Kerja:**
   1. `views/public/news.ejs`: tambah `data-news-base="<%= localePath('/news') %>"` dan bungkus breadcrumb `/` & `/news` dengan `localePath(...)`.

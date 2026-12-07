@@ -1,3 +1,7 @@
+<%
+  const fbLang = typeof currentLangCode !== 'undefined' ? currentLangCode : (typeof currentLang !== 'undefined' ? currentLang : 'id');
+  const toLocalePath = typeof localePath === 'function' ? localePath : (u) => (fbLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+%>
 <div class="nwl-tab-bar" role="tablist" aria-label="Tipe Publikasi">
   <a href="<%= buildQuery(1, 'all', null) %>"
      class="nwl-tab-item <%= activeType === 'all' ? 'active' : '' %>"
@@ -48,7 +52,7 @@
     <% } %>
   </div>
 
-  <form action="/news" method="GET" class="nwl-search-form" id="newsSearchForm" role="search">
+  <form action="<%= toLocalePath('/news') %>" method="GET" class="nwl-search-form" id="newsSearchForm" role="search">
     <input type="hidden" name="type" id="newsSearchType" value="<%= activeType %>">
     <input type="hidden" name="category" id="newsSearchCategory" value="<%= activeCategory || '' %>">
     <div class="nwl-search-input-wrap">
@@ -66,7 +70,7 @@
         </svg>
       </button>
     </div>
-    <a href="<%= buildQuery(1, activeType, activeCategory).replace(/[?&]search=[^&]*/, '') %>"
+    <a href="<%= toLocalePath(buildQuery(1, activeType, activeCategory).replace(/[?&]search=[^&]*/, '')) %>"
        class="nwl-search-reset"
        id="newsSearchReset"
        <%= search ? '' : 'hidden' %>

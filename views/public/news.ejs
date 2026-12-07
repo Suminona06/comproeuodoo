@@ -3,6 +3,9 @@
 
 <%
   const currentLangCode = currentLang || 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (currentLangCode === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const buildQuery = (overridePage, overrideType, overrideCategory) => {
     const params = new URLSearchParams();
     const t = overrideType !== undefined ? overrideType : activeType;
@@ -13,7 +16,7 @@
     const p = overridePage !== undefined ? overridePage : currentPage;
     if (p && p > 1) params.set('page', p);
     const q = params.toString();
-    return q ? '/news?' + q : '/news';
+    return toLocalePath(q ? '/news?' + q : '/news');
   };
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
   const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
@@ -35,7 +38,7 @@
     <% } %>
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="/"><%= t('nav.home') %></a>
+        <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
         <span class="separator" aria-hidden="true">&rsaquo;</span>
         <span class="current"><%= t('nav.news') %></span>
       </nav>
@@ -52,7 +55,7 @@
         </p>
         <% if (heroObj && heroObj.cta_url && (currentLangCode === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id)) { %>
           <div class="page-hero-cta-wrap">
-            <a href="<%= heroObj.cta_url %>" class="btn btn-primary">
+            <a href="<%= toLocalePath(heroObj.cta_url) %>" class="btn btn-primary">
               <%= currentLangCode === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id %>
             </a>
           </div>
@@ -70,7 +73,7 @@
     }) %>
   <% } %>
 
-  <section class="nwl-sec-directory <%= !hasHeadlines ? 'nwl-sec-directory--solo' : '' %>" id="nwlSecDirectory">
+  <section class="nwl-sec-directory <%= !hasHeadlines ? 'nwl-sec-directory--solo' : '' %>" id="nwlSecDirectory" data-news-base="<%= toLocalePath('/news') %>">
     <div class="container">
       <%- include('../partials/news/filter-bar', {
         buildQuery,
@@ -97,7 +100,7 @@
               perPage: 9,
               totalRows: totalPosts,
               totalPages: totalPages,
-              baseUrl: '/news',
+              baseUrl: toLocalePath('/news'),
               queryParams: {
                 type: activeType !== 'all' ? activeType : undefined,
                 category: activeCategory || undefined,
@@ -127,7 +130,7 @@
           <p class="nwl-empty-desc">
             <%= t('news.empty_desc') %>
           </p>
-          <a href="/news" class="nwl-empty-reset-btn" id="nwlEmptyResetBtn">
+          <a href="<%= toLocalePath('/news') %>" class="nwl-empty-reset-btn" id="nwlEmptyResetBtn">
             <%= t('news.empty_reset') %>
           </a>
         </div>
