@@ -43,7 +43,12 @@ import {
 } from '../services/publicContactService.js';
 import { resolveBaseUrl } from '../middleware/seoMiddleware.js';
 import productController from '../controllers/public/productController.js';
+import postController from '../controllers/public/postController.js';
+import contactController from '../controllers/public/contactController.js';
 import productModel from '../models/productModel.js';
+import postModel from '../models/postModel.js';
+import slugRedirectModel from '../models/slugRedirectModel.js';
+import inquiryModel from '../models/inquiryModel.js';
 
 const mockTranslator = (dict = {}) => (key, params = {}) => {
   let val = dict[key] || key;
@@ -408,7 +413,8 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       assert.equal(detail.status, 'ok');
       assert.equal(detail.viewData.path, '/products/hdpe-bag');
       assert.equal(detail.viewData.ctaPageKey, 'product_detail');
-      assert.equal(detail.viewData.canonicalUrl, 'https://euodoo.co.id/products/hdpe-bag');
+      assert.equal(detail.viewData.canonicalUrl, 'https://euodoo.co.id/en/products/hdpe-bag');
+      assert.equal(detail.viewData.ogImage, 'https://euodoo.co.id/uploads/10.webp');
       assert.equal(detail.viewData.relatedProducts.length, 4);
       assert.equal(detail.viewData.relatedProducts.some((p) => p.id === 1 || p.id === 3), false);
 
@@ -542,6 +548,171 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       assert.equal(fallback.error, true);
       assert.equal(fallback.errorMsg, 'Load err');
       assert.equal(fallback.turnstileSiteKey, DEFAULT_TURNSTILE_SITE_KEY);
+    });
+  });
+
+  describe('5. T-515: Bilingual Redirects & Dynamic Detail SEO on Controllers', () => {
+    it('5a. productController.detail preserves dynamic product SEO & /en canonical without products slot overwrite', async () => {
+      const prevBase = process.env.APP_BASE_URL;
+      const origFindBySlug = productModel.findBySlug;
+      const origFindAll = productModel.findAll;
+      process.env.APP_BASE_URL = 'https://euodoo.co.id';
+      productModel.findBySlug = async () => ({
+        id: 11,
+        slug: 'oxium-bag',
+        category_id: 2,
+        name_id: 'Tas Oxium',
+        name_en: 'Oxium Bag',
+        meta_description_en: 'Biodegradable Oxium HDPE Bag',
+        main_image: '/uploads/products/oxium-bag.webp',
+        gallery_images: '[]',
+        status: 'published',
+        is_active: 1
+      });
+      productModel.findAll = async () => [];
+
+      try {
+        let rendered = null;
+        const res = {
+          locals: {
+            currentLang: 'en',
+            settings: { company_name: 'PT Euodoo Plastic' },
+            t: (k) => k,
+            seo: {
+              title: '',
+              ogTitle: '',
+              description: '',
+              ogDescription: '',
+              ogImage: 'https://euodoo.co.id/images/hero-factory-precision.webp',
+              canonicalUrl: 'https://euodoo.co.id/en/products/oxium-bag'
+            }
+          },
+          render(view, data) { rendered = { view, data }; }
+        };
+        await productController.detail(
+          { params: { slug: 'oxium-bag' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' },
+          res
+        );
+        assert.equal(rendered.view, 'public/product-detail');
+        assert.equal(rendered.data.canonicalUrl, 'https://euodoo.co.id/en/products/oxium-bag');
+        assert.equal(res.locals.seo.title, 'Oxium Bag | PT Euodoo Plastic');
+        assert.equal(res.locals.seo.description, 'Biodegradable Oxium HDPE Bag');
+        assert.equal(res.locals.seo.ogImage, 'https://euodoo.co.id/uploads/products/oxium-bag.webp');
+        assert.equal(res.locals.seo.canonicalUrl, 'https://euodoo.co.id/en/products/oxium-bag');
+      } finally {
+        productModel.findBySlug = origFindBySlug;
+        productModel.findAll = origFindAll;
+        if (prevBase === undefined) delete process.env.APP_BASE_URL;
+        else process.env.APP_BASE_URL = prevBase;
+      }
+    });
+
+    it('5b. postController.detail localizes 301 redirect to /en/news/<newSlug> and preserves article detail SEO', async () => {
+      const prevBase = process.env.APP_BASE_URL;
+      const origFindBySlug = postModel.findBySlug;
+      const origFindAll = postModel.findAll;
+      const origFindRedirect = slugRedirectModel.findRedirect;
+      process.env.APP_BASE_URL = 'https://euodoo.co.id';
+
+      slugRedirectModel.findRedirect = async () => ({ new_slug: 'new-eco-post' });
+      postModel.findBySlug = async (slug) => {
+        if (slug === 'new-eco-post') {
+          return {
+            id: 5,
+            slug: 'new-eco-post',
+            type: 'berita',
+            status: 'published',
+            title_id: 'Berita Baru',
+            title_en: 'New Eco Post',
+            excerpt_en: 'English summary',
+            cover_image: '/uploads/news/eco-post.webp'
+          };
+        }
+        return null;
+      };
+      postModel.findAll = async () => [];
+
+      try {
+        let redirected = null;
+        await postController.detail(
+          { params: { slug: 'old-eco-post' } },
+          {
+            locals: { currentLang: 'en', settings: {}, t: (k) => k },
+            redirect(code, url) { redirected = { code, url }; }
+          }
+        );
+        assert.deepEqual(redirected, { code: 301, url: '/en/news/new-eco-post' });
+
+        let rendered = null;
+        const detailRes = {
+          locals: {
+            currentLang: 'en',
+            settings: { company_name: 'PT Euodoo Plastic' },
+            t: (k) => k,
+            seo: {
+              title: '',
+              ogTitle: '',
+              description: '',
+              ogDescription: '',
+              ogImage: 'https://euodoo.co.id/images/hero-factory-precision.webp',
+              canonicalUrl: 'https://euodoo.co.id/en/news/new-eco-post'
+            }
+          },
+          render(view, data) { rendered = { view, data }; }
+        };
+        await postController.detail(
+          { params: { slug: 'new-eco-post' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' },
+          detailRes
+        );
+        assert.equal(rendered.view, 'public/news-detail');
+        assert.equal(detailRes.locals.seo.title, 'New Eco Post | PT Euodoo Plastic');
+        assert.equal(detailRes.locals.seo.description, 'English summary');
+        assert.equal(detailRes.locals.seo.ogImage, 'https://euodoo.co.id/uploads/news/eco-post.webp');
+      } finally {
+        postModel.findBySlug = origFindBySlug;
+        postModel.findAll = origFindAll;
+        slugRedirectModel.findRedirect = origFindRedirect;
+        if (prevBase === undefined) delete process.env.APP_BASE_URL;
+        else process.env.APP_BASE_URL = prevBase;
+      }
+    });
+
+    it('5c. contactController.submit localizes non-AJAX error & honeypot/success redirects for /en/contact', async () => {
+      const origCreate = inquiryModel.create;
+      inquiryModel.create = async () => 101;
+      try {
+        let hpRedirect = null;
+        await contactController.submit(
+          { lang: 'en', body: { hp_website: 'https://spam.invalid', name: 'Bot' }, headers: {} },
+          {
+            locals: { currentLang: 'en', t: (k) => k },
+            redirect(url) { hpRedirect = url; }
+          }
+        );
+        assert.equal(hpRedirect, '/en/contact?success=1#form-status');
+
+        let errRedirect = null;
+        await contactController.submit(
+          { lang: 'en', body: { name: '' }, headers: {} },
+          {
+            locals: { currentLang: 'en', t: (k) => k },
+            redirect(url) { errRedirect = url; }
+          }
+        );
+        assert.equal(errRedirect, '/en/contact?error=validation#form-status');
+
+        let idRedirect = null;
+        await contactController.submit(
+          { lang: 'id', body: { name: '' }, headers: {} },
+          {
+            locals: { currentLang: 'id', t: (k) => k },
+            redirect(url) { idRedirect = url; }
+          }
+        );
+        assert.equal(idRedirect, '/contact?error=validation#form-status');
+      } finally {
+        inquiryModel.create = origCreate;
+      }
     });
   });
 });

@@ -4,7 +4,11 @@ import {
   getPostDetailData,
   buildPostErrorData
 } from '../../services/publicPostService.js';
+import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
+import { localizePath } from '../../utils/localeUrl.js';
 import logger from '../../utils/logger.js';
+
+const MAX_META_DESC_LENGTH = 160;
 
 function buildContext(res) {
   return {
@@ -16,6 +20,44 @@ function buildContext(res) {
 
 function isAjaxRequest(req) {
   return Boolean(req.xhr || req.headers?.accept?.includes('application/json') || req.query?.ajax === '1');
+}
+
+function stripMetaText(rawValue) {
+  return String(rawValue || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_META_DESC_LENGTH);
+}
+
+function resolveArticleMetaDesc(post, lang) {
+  const raw = lang === 'en'
+    ? (post.meta_description_en || post.excerpt_en || post.meta_description_id || post.excerpt_id)
+    : (post.meta_description_id || post.excerpt_id);
+  return stripMetaText(raw);
+}
+
+function resolveArticleOgImage(req, post) {
+  const rawImg = String(post.og_image || post.cover_image || '').trim();
+  if (!rawImg) return '';
+  return rawImg.startsWith('/') ? `${resolveBaseUrl(req)}${rawImg}` : rawImg;
+}
+
+function applySeoTextFields(seo, title, description) {
+  if (title) {
+    seo.title = title;
+    seo.ogTitle = title;
+  }
+  if (description) {
+    seo.description = description;
+    seo.ogDescription = description;
+  }
+}
+
+function applyArticleDetailSeo(req, res, viewData, lang) {
+  const seo = res.locals?.seo;
+  if (!seo || !viewData) return;
+  const post = viewData.post || {};
+  applySeoTextFields(seo, viewData.title, resolveArticleMetaDesc(post, lang));
+  const ogImage = resolveArticleOgImage(req, post);
+  if (ogImage) seo.ogImage = ogImage;
+  if (post.canonical_url) seo.canonicalUrl = post.canonical_url;
 }
 
 export const postController = {
@@ -38,12 +80,14 @@ export const postController = {
     try {
       const result = await getPostDetailData(req.params.slug, context);
       if (result.status === 'redirect') {
-        logger.info(`Redirecting 301 from /news/${result.slug} to ${result.redirectUrl}`);
-        return res.redirect(301, result.redirectUrl);
+        const targetUrl = localizePath(result.redirectUrl, context.currentLang);
+        logger.info(`Redirecting 301 from ${localizePath(`/news/${result.slug}`, context.currentLang)} to ${targetUrl}`);
+        return res.redirect(301, targetUrl);
       }
       if (result.status === 'not_found') {
         return res.status(404).render('public/404', result.notFoundData);
       }
+      applyArticleDetailSeo(req, res, result.viewData, context.currentLang);
       return res.render('public/news-detail', result.viewData);
     } catch (err) {
       logger.error('Public postController.detail error:', { message: err.message, stack: err.stack });

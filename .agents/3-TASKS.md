@@ -112,7 +112,7 @@
 
 ---
 
-### [OPEN] `T-515` `[Tier: Argon Medium]` — Integrasi Meta Dinamis & Redirect Sadar Bahasa pada Controller/Service Produk, Berita, & Kontak
+### [DONE] `T-515` `[Tier: Argon Medium]` — Integrasi Meta Dinamis & Redirect Sadar Bahasa pada Controller/Service Produk, Berita, & Kontak
 - **File Terdampak (4 file):** `controllers/public/productController.js`, `services/publicProductService.js`, `controllers/public/postController.js`, `controllers/public/contactController.js`
 - **Langkah Kerja:**
   1. `controllers/public/productController.js` & `services/publicProductService.js`: jaga metadata & `ogImage` dinamis `/products/:slug` tidak tertimpa slot `products`; perbaiki `canonicalUrl` detail produk menyertakan prefix `/en` saat `currentLang === 'en'` (jika `product.canonical_url` kosong); pertahankan `applyCatalogNoIndex` pada filter katalog.

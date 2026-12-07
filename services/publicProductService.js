@@ -4,6 +4,7 @@ import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import mediaModel from '../models/mediaModel.js';
 import { resolveProductGallery, buildProductSpecPayload } from './publicProductDetailHelper.js';
 import { normalizeVariantGroups } from './productVariantService.js';
+import { localizePath } from '../utils/localeUrl.js';
 
 export { resolveProductGallery, buildProductSpecPayload };
 
@@ -210,6 +211,13 @@ function pickLocalizedProductName(product, lang) {
   return product.name_id;
 }
 
+function resolveDetailOgImage(product, gallery, cleanBase) {
+  const rawImage = String(product.og_image || gallery[0] || product.main_image || product.image_url || '').trim();
+  if (!rawImage) return undefined;
+  if (rawImage.startsWith('/') && cleanBase) return `${cleanBase}${rawImage}`;
+  return rawImage;
+}
+
 function buildDetailResult(product, gallery, relatedRaw, context) {
   const lang = context.currentLang || 'id';
   const prodName = pickLocalizedProductName(product, lang);
@@ -218,7 +226,10 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
 
   const specPayload = buildProductSpecPayload(product, lang);
   const cleanMetaDesc = buildMetaDescription(product, lang);
-  const canonicalUrl = product.canonical_url || `${context.baseUrl}/products/${product.slug || product.id}`;
+  const cleanBase = String(context.baseUrl || '').trim().replace(/\/+$/, '');
+  const localizedPath = localizePath(`/products/${product.slug || product.id}`, lang);
+  const canonicalUrl = product.canonical_url || `${cleanBase}${localizedPath}`;
+  const ogImage = resolveDetailOgImage(product, gallery, cleanBase);
   const relatedProducts = (relatedRaw || [])
     .filter((p) => p.id !== product.id && p.is_active !== 0)
     .slice(0, RELATED_LIMIT);
@@ -229,6 +240,7 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
     viewData: {
       title: `${prodName} | ${resolveCompanyName(context.settings)}`,
       metaDescription: cleanMetaDesc || undefined,
+      ogImage,
       path: `/products/${product.slug || product.id}`,
       ctaPageKey: 'product_detail',
       headerSolid: true,
