@@ -14,7 +14,7 @@
 
 > Proposal referensi: [changes/2026-12-07_seo-page-meta-and-en-url.md](../changes/2026-12-07_seo-page-meta-and-en-url.md) | Keputusan terkunci: `1a, 2a, 3a, 4a, 5b`.
 
-### [OPEN] `T-510` `[Tier: Argon Medium]` — Util URL Multi-Bahasa (`utils/localeUrl.js`) & Upgrade `i18nMiddleware.js`
+### [DONE] `T-510` `[Tier: Argon Medium]` — Util URL Multi-Bahasa (`utils/localeUrl.js`) & Upgrade `i18nMiddleware.js`
 - **File Terdampak (3 file):** `utils/localeUrl.js` *(baru)*, `middleware/i18nMiddleware.js`, `tests/test-t510-locale-url.js` *(baru)*
 - **Langkah Kerja:**
   1. Buat modul murni `utils/localeUrl.js` (fungsi `<= 40` baris) dengan ekspor:
