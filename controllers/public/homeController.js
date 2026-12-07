@@ -8,9 +8,9 @@ import logger from '../../utils/logger.js';
 export const homeController = {
   async index(req, res) {
     const context = {
-      currentLang: res.locals.currentLang,
-      settings: res.locals.settings,
-      t: res.locals.t
+      currentLang: res.locals?.currentLang,
+      settings: res.locals?.settings,
+      t: res.locals?.t
     };
 
     try {

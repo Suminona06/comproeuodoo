@@ -8,6 +8,7 @@ import logger from '../../utils/logger.js';
 
 function buildContext(res) {
   return {
+    currentLang: res.locals?.currentLang,
     settings: res.locals?.settings,
     t: res.locals?.t
   };

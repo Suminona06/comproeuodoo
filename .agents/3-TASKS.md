@@ -94,7 +94,7 @@
 
 ---
 
-### [OPEN] `T-514` `[Tier: Hydrogen Medium]` — Fix A.2 `resolvePublicPageKey()` di `head.ejs` & Integrasi Meta `homeController` + `pageController`
+### [DONE] `T-514` `[Tier: Hydrogen Medium]` — Fix A.2 `resolvePublicPageKey()` di `head.ejs` & Integrasi Meta `homeController` + `pageController`
 - **File Terdampak (4 file):** `views/partials/head.ejs`, `controllers/public/homeController.js`, `controllers/public/pageController.js`, `tests/test-t514-head-page-meta.js` *(baru)*
 - **Dugaan Akar Masalah (A.2):** `views/partials/head.ejs` baris 103–117 mencocokkan `routePath` mentah sehingga rute berprefix `/en` tanpa `pageStyle` eksplisit jatuh ke `'404'`; baris 18–20 juga masih fallback ke `?lang=id|en`.
 - **Langkah Kerja:**

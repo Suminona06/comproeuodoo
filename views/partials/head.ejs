@@ -13,11 +13,36 @@
     (currentLanguage === 'en' ? settingsObj.meta_description_en : settingsObj.meta_description_id) || 
     'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable ramah lingkungan sejak 1990 untuk retail modern, supermarket, dan sektor industri.';
 
+  function stripEnPrefix(rawPath) {
+    const clean = String(rawPath || '/').split(/[?#]/)[0].replace(/\/{2,}/g, '/') || '/';
+    const withoutEn = clean.replace(/^\/en(?=\/|$)/i, '') || '/';
+    return withoutEn === '/' ? '/' : (withoutEn.replace(/\/+$/, '') || '/');
+  }
+
+  function resolveFallbackAlternates(rawUrl) {
+    const value = String(rawUrl || '/').trim() || '/';
+    if (/^https?:\/\//i.test(value)) {
+      try {
+        const parsed = new URL(value);
+        const cleanPath = stripEnPrefix(parsed.pathname);
+        const suffix = cleanPath === '/' ? '' : cleanPath;
+        const idUrl = `${parsed.origin}${suffix}`;
+        return { id: idUrl, en: `${parsed.origin}/en${suffix}`, xDefault: idUrl };
+      } catch {
+        return { id: '/', en: '/en', xDefault: '/' };
+      }
+    }
+    const cleanPath = stripEnPrefix(value);
+    const enPath = cleanPath === '/' ? '/en' : `/en${cleanPath}`;
+    return { id: cleanPath, en: enPath, xDefault: cleanPath };
+  }
+
   // Resolve canonical & alternates
   const canonicalUrl = seoObj.canonicalUrl || (typeof path !== 'undefined' ? path : '/');
-  const alternateId = seoObj.alternateUrls ? seoObj.alternateUrls.id : `${canonicalUrl}?lang=id`;
-  const alternateEn = seoObj.alternateUrls ? seoObj.alternateUrls.en : `${canonicalUrl}?lang=en`;
-  const alternateDefault = seoObj.alternateUrls ? seoObj.alternateUrls.xDefault : canonicalUrl;
+  const fallbackAlternates = seoObj.alternateUrls ? null : resolveFallbackAlternates(canonicalUrl);
+  const alternateId = seoObj.alternateUrls ? seoObj.alternateUrls.id : fallbackAlternates.id;
+  const alternateEn = seoObj.alternateUrls ? seoObj.alternateUrls.en : fallbackAlternates.en;
+  const alternateDefault = seoObj.alternateUrls ? seoObj.alternateUrls.xDefault : fallbackAlternates.xDefault;
 
   // Resolve Open Graph & Social
   const ogTitle = seoObj.ogTitle || resolvedTitle;
@@ -104,7 +129,7 @@
     if (explicitStyle && Object.prototype.hasOwnProperty.call(PUBLIC_PAGE_STYLES, explicitStyle)) {
       return explicitStyle;
     }
-    const cleanPath = String(routePath || '/').split('?')[0];
+    const cleanPath = stripEnPrefix(routePath);
     if (cleanPath === '/' || cleanPath === '') return 'home';
     if (cleanPath === '/about') return 'about';
     if (cleanPath === '/products') return 'products';
