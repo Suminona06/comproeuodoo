@@ -13,6 +13,11 @@ import {
   CONTACT_BADGE_MAX_LEN,
   getContactIconSvg
 } from '../../utils/contactIcons.js';
+import {
+  SEO_PAGE_SLOTS,
+  SEO_META_TITLE_MAX_LEN,
+  SEO_META_DESC_MAX_LEN
+} from '../../utils/pageSeoMeta.js';
 import logger from '../../utils/logger.js';
 
 export { parseAndValidateGoogleMapsUrl, parseAndValidateWhatsAppNumbers };
@@ -48,6 +53,9 @@ export const settingController = {
         DEFAULT_FACTORY_ICON,
         CONTACT_BADGE_MAX_LEN,
         getContactIconSvg,
+        seoPageSlots: SEO_PAGE_SLOTS,
+        SEO_META_TITLE_MAX_LEN,
+        SEO_META_DESC_MAX_LEN,
         error: req.query.error || null,
         success: req.query.success || null,
         csrfToken: res.locals.csrfToken || ''

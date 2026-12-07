@@ -126,7 +126,7 @@
 
 ---
 
-### [OPEN] `T-516` `[Tier: Argon Medium]` — Backend & Validasi Pengaturan SEO 6 Halaman + OG Image (`settingSeoService.js`)
+### [DONE] `T-516` `[Tier: Argon Medium]` — Backend & Validasi Pengaturan SEO 6 Halaman + OG Image (`settingSeoService.js`)
 - **File Terdampak (4 file):** `services/settingSeoService.js` *(baru)*, `services/settingService.js`, `controllers/admin/settingController.js`, `tests/test-t516-setting-seo-service.js` *(baru)*
 - **Langkah Kerja:**
   1. Buat `services/settingSeoService.js` (mirror `services/settingFooterService.js`, fungsi `<= 40` baris) mengekspor `validatePageSeoSettings(body)` & `applyPageSeoUpdates(updates, body)` menggunakan `SEO_PAGE_SLOTS` (6 slot), `SEO_META_TITLE_MAX_LEN` (`70`), `SEO_META_DESC_MAX_LEN` (`160`), `SEO_OG_IMAGE_MAX_LEN` (`255`), `isAllowedSeoOgImageUrl` dari `utils/pageSeoMeta.js`, serta `stripHtmlTags` & `SettingValidationError`.
