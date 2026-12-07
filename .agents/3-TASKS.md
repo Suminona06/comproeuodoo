@@ -273,7 +273,7 @@
 
 ---
 
-### [OPEN] `T-526` `[Tier: Argon Medium]` — E2E Regression & QA Playwright Multi-Viewport (ID & EN, SEO Meta, OG Image, `/en`, RFQ, Admin Noindex)
+### [DONE] `T-526` `[Tier: Argon Medium]` — E2E Regression & QA Playwright Multi-Viewport (ID & EN, SEO Meta, OG Image, `/en`, RFQ, Admin Noindex)
 - **File Terdampak (2 file):** `tests/test-seo-meta-en-url-e2e.js` *(baru)*, `tests/test-seo-meta-en-url-smoke.js` *(baru)*
 - **Langkah Kerja:**
   1. Bangun suite Playwright `tests/test-seo-meta-en-url-e2e.js` pada viewport `320px`, `768px`, `1024px`, `1440px` untuk bahasa **ID** & **EN**:
