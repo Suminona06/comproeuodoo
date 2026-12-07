@@ -2086,3 +2086,24 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-504: Unit Test & E2E Playwright Regresi Timeline Mobile + Contact Card CMS [DONE]
 - **File Terdampak:** `tests/test-contact-card-cms.js`, `tests/test-about-timeline-and-contact-qa.js`
 - **Verifikasi:** 8/8 unit test `node:test` (`utils/contactIcons.js`, `settingService.js`, `publicContactService.js`) dan E2E Playwright lintas 6 viewport (`320px–1440px`) x 2 bahasa (`/about`, `/admin/settings` dengan pemulihan DB di `finally`, & `/contact`) lulus 100% tanpa error konsol/overflow. Selesai 2026-12-05.
+
+
+### T-505: Fix Pemetaan `pageKey` CTA Global untuk Detail Produk, Detail Berita & Halaman 404 [DONE]
+- **File Terdampak:** `services/publicProductService.js`, `services/publicPostService.js`, `views/partials/cta-global.ejs`, `views/public/404.ejs`
+- **Verifikasi:** Perbaikan `viewData.path` detail (`/products/:slug`, `/news/:slug`) dan injeksi eksplisit `ctaPageKey` (`'product_detail'`, `'news_detail'`, `'404'`), normalisasi trailing slash & query string dengan whitelist 9 `ALLOWED_PAGE_KEYS` di `cta-global.ejs`, serta `ctaPageKey: '404'` pada `404.ejs`; `lint`, `lint:views`, `lint:i18n`, & `test-public-services.js` lulus. Selesai 2026-12-07.
+
+### T-506: Ekstrak Komponen Shared CSS Tombol Urut & Hapus Admin (`.adm-order-btn-*`) & Migrasi Varian Produk [DONE]
+- **File Terdampak:** `public/css/admin/buttons.css`, `public/css/admin/page-product-editors.css`, `public/js/admin-product-variants.js`
+- **Verifikasi:** Penambahan komponen global `.adm-order-actions`, `.adm-order-btn`, `.adm-order-btn--move`, `.adm-order-btn--delete`, `.adm-order-icon-chevron`, `.adm-order-icon-trash` berbasis token `admin/tokens.css` (`36x36px` desktop, `44x44px` pada `<= 640px` / `pointer: coarse`, `reduced-motion`), migrasi `admin-product-variants.js`, serta penghapusan aturan duplikat di `page-product-editors.css`; `lint`, `lint:views`, & `test-admin-css-modular.js` lulus. Selesai 2026-12-07.
+
+### T-507: Penyeragaman Tombol Baris Up/Down/Trash pada Tabel Ukuran Produk (`admin-size-table.js`) [DONE]
+- **File Terdampak:** `public/js/admin-size-table.js`, `public/css/admin/page-product-editors.css`
+- **Verifikasi:** Migrasi tombol aksi baris di `#dynamicSizeEditor` ke `.adm-order-actions` + `.adm-order-btn--move`/`.adm-order-btn--delete` via `document.createElementNS` (0 `innerHTML`), pelebaran `.prod-size-col-action` (`136px` desktop, `160px` mobile `<= 640px`), penghapusan `.btn-row-action.btn-row-move*` lama, serta pertahanan `.btn-col-action` header & SweetAlert2; `lint`, `lint:views`, `lint:i18n`, `test-admin-css-modular.js`, & `test-product-dynamic-size-table-qa.js` lulus. Selesai 2026-12-07.
+
+### T-508: Penyeragaman Tombol Up/Down & Trash pada Settings — Tautan Menu Footer Kanan [DONE]
+- **File Terdampak:** `public/js/admin-settings-footer.js`, `public/css/admin/page-settings.css`, `views/partials/admin-header.ejs`
+- **Verifikasi:** Penambahan `ORDER_ICON_SPECS` & `createOrderSvgIcon(name)` (DOM API aman, pertahankan export existing), migrasi kontrol `#footerNavList` ke `.adm-order-actions` + `.adm-order-btn--move`/`.adm-order-btn--delete` tanpa teks, sinkronisasi `title` + `aria-label` + `disabled` + `focusRowControlAfterMove`, pemisahan `.stg-footer-ctrl-btn` dari `.stg-footer-add-btn` di `page-settings.css`, dan pembaruan `?v=20261207-1` di `admin-header.ejs`; `lint`, `lint:views`, `lint:i18n`, `test-t323-setting-footer-service.js`, & `test-admin-css-modular.js` lulus. Selesai 2026-12-07.
+
+### T-509: Unit & E2E Playwright QA Regresi Multi-Viewport (Admin Reorder Buttons + Matriks CTA Global) [DONE]
+- **File Terdampak:** `tests/test-public-services.js`, `tests/test-t505-t508-admin-reorder-cta-qa.js`, `tests/test-t327-footer-news-alert-regression.js`
+- **Verifikasi:** Penambahan assertion `ctaPageKey`/`path` di `test-public-services.js`, pembaruan assertion `.stg-footer-ctrl-btn` di `test-t327`, serta suite unit `ejs.renderFile` + Playwright E2E matriks 4×2 CTA Global (`/products`, `/products/:slug`, `/news`, `/news/:slug`, 404, edge URL, `.nav-link.active`, ID/EN) dan paritas 5 viewport (`320px`–`1440px`) tombol `.adm-order-btn-*` di Varian, Tabel Ukuran, Settings Footer, & Tab CTA Global; seluruh 27 pengujian & lint lulus 100%. Selesai 2026-12-07.

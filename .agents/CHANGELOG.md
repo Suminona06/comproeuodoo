@@ -84,3 +84,5 @@
 - 2026-12-04 | Polish aksesibilitas & keterbacaan: non-interaktivitas & kontras AA Why Choose Us, tombol jeda persisten marquee merek WCAG 2.2.2, scrim & state fokus AA Global CTA, batas lebar baca 680px detail berita (.nwd-prose), perbaikan tinggi peta /contact saat 0 kartu alamat aktif, serta QA Playwright multi-viewport ID/EN | T-494..T-499
 
 - 2026-12-05 | Perbaikan scroll vertikal .abt-htl-year-nav mobile pada Timeline About (/about), kustomisasi 8 ikon SVG whitelist & label badge kartu lokasi dwibahasa pada /admin/settings + /contact, serta unit test & QA Playwright multi-viewport ID/EN | T-500..T-504
+
+- 2026-12-07 | Fix pemetaan `pageKey` CTA Global pre-footer untuk detail produk, detail berita & 404 (`ctaPageKey`), ekstraksi komponen shared tombol urut/hapus admin `.adm-order-btn-*` (`buttons.css`), penyeragaman tombol Up/Down/Trash di Varian Produk, Tabel Ukuran Produk (`admin-size-table.js`) & Settings Menu Footer Kanan (`admin-settings-footer.js`), serta QA unit & Playwright multi-viewport (`320px`–`1440px`) ID/EN | T-505..T-509
