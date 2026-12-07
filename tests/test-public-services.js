@@ -141,11 +141,14 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       const draftRes = await getPostDetailData('draft-slug', { t: mockTranslator({ 'news.not_found_title': 'Article Not Found' }) }, deps);
       assert.equal(draftRes.status, 'not_found');
       assert.equal(draftRes.notFoundData.title, 'Article Not Found | PT Euodoo Plastic');
+      assert.equal(draftRes.notFoundData.ctaPageKey, '404');
 
       const okRes = await getPostDetailData('published-slug', { currentLang: 'en' }, deps);
       assert.equal(okRes.status, 'ok');
       assert.equal(okRes.viewData.useSweetAlert, true);
       assert.equal(okRes.viewData.headerSolid, true);
+      assert.equal(okRes.viewData.path, '/news/published-slug');
+      assert.equal(okRes.viewData.ctaPageKey, 'news_detail');
       assert.equal(okRes.viewData.title, 'Title | PT Euodoo Plastic');
       assert.equal(okRes.viewData.recentPosts.length, 3);
     });
@@ -403,6 +406,8 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
         }
       );
       assert.equal(detail.status, 'ok');
+      assert.equal(detail.viewData.path, '/products/hdpe-bag');
+      assert.equal(detail.viewData.ctaPageKey, 'product_detail');
       assert.equal(detail.viewData.canonicalUrl, 'https://euodoo.co.id/products/hdpe-bag');
       assert.equal(detail.viewData.relatedProducts.length, 4);
       assert.equal(detail.viewData.relatedProducts.some((p) => p.id === 1 || p.id === 3), false);
@@ -414,6 +419,7 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       );
       assert.equal(draftDetail.status, 'not_found');
       assert.equal(draftDetail.notFoundData.title, 'Not Found | PT Euodoo Plastic');
+      assert.equal(draftDetail.notFoundData.ctaPageKey, '404');
     });
 
     it('3c. resolveBaseUrl and productController.detail reject spoofed Host headers', async () => {

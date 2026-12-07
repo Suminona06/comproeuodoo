@@ -87,7 +87,7 @@
 
 ---
 
-### `[OPEN]` T-508 `[Tier: Argon Medium]` — Penyeragaman Tombol Up/Down & Trash pada Settings — Tautan Menu Footer Kanan
+### `[DONE]` T-508 `[Tier: Argon Medium]` — Penyeragaman Tombol Up/Down & Trash pada Settings — Tautan Menu Footer Kanan
 - **Konteks:** Mengubah 3 tombol teks ("Naik", "Turun", "Hapus") pada `#footerNavList` menjadi 3 tombol ikon kotak `.adm-order-btn-*` seragam dengan Varian Produk & Tabel Ukuran, tanpa merusak export helper untuk `admin-settings.js`.
 - **File Terdampak (3 file):** `public/js/admin-settings-footer.js`, `public/css/admin/page-settings.css`, `views/partials/admin-header.ejs`
 - **Langkah Kerja:**
@@ -111,7 +111,7 @@
 
 ---
 
-### `[OPEN]` T-509 `[Tier: Argon Medium]` — Unit & E2E Playwright QA Regresi Multi-Viewport (Admin Reorder Buttons + Matriks CTA Global)
+### `[DONE]` T-509 `[Tier: Argon Medium]` — Unit & E2E Playwright QA Regresi Multi-Viewport (Admin Reorder Buttons + Matriks CTA Global)
 - **Konteks:** Verifikasi menyeluruh unit & Playwright E2E atas fix CTA Global (4×2 kombinasi ON/OFF + 404 + navbar active state) dan paritas visual/aksesibilitas tombol `.adm-order-btn-*` lintas 5 viewport (`320px`–`1440px`) ID & EN.
 - **File Terdampak (3 file):** `tests/test-public-services.js`, `tests/test-t505-t508-admin-reorder-cta-qa.js`, `tests/test-t327-footer-news-alert-regression.js`
 - **Langkah Kerja:**

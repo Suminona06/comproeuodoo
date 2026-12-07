@@ -13,6 +13,21 @@ export const ICON_PATHS = {
   down: 'M6 9l6 6 6-6'
 };
 
+const ORDER_ICON_SPECS = {
+  up: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '18 15 12 9 6 15' }]] },
+  down: { cls: 'adm-order-icon-chevron', sw: '2.4', shapes: [['polyline', { points: '6 9 12 15 18 9' }]] },
+  trash: {
+    cls: 'adm-order-icon-trash',
+    sw: '2',
+    shapes: [
+      ['polyline', { points: '3 6 5 6 21 6' }],
+      ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+      ['line', { x1: '10', y1: '11', x2: '10', y2: '17' }],
+      ['line', { x1: '14', y1: '11', x2: '14', y2: '17' }]
+    ]
+  }
+};
+
 const FOOTER_FIELDS = [
   { key: 'labelId', cls: 'stg-fn-label-id', wrapCls: '', label: 'Label (ID) *', placeholder: 'Produk Retail & Industri', maxLen: FOOTER_LABEL_MAX },
   { key: 'labelEn', cls: 'stg-fn-label-en', wrapCls: '', label: 'Label (EN) *', placeholder: 'Retail & Industrial Products', maxLen: FOOTER_LABEL_MAX },
@@ -41,6 +56,19 @@ export function createSvgIcon(pathD, className, size = '14') {
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', pathD);
   svg.appendChild(path);
+  return svg;
+}
+
+function createOrderSvgIcon(name) {
+  const spec = ORDER_ICON_SPECS[name];
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  Object.entries({ class: spec.cls, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': spec.sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })
+    .forEach(([k, v]) => svg.setAttribute(k, v));
+  spec.shapes.forEach(([tag, attrs]) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    svg.appendChild(node);
+  });
   return svg;
 }
 
@@ -121,6 +149,13 @@ export function validateFooterDescs(textareas) {
   return true;
 }
 
+function syncRowBtnMeta(btn, label, disabled) {
+  if (!btn) return;
+  if (disabled !== undefined) btn.disabled = disabled;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+
 function syncFooterRowIndexes(rows) {
   rows.forEach((row, index) => {
     const num = index + 1;
@@ -133,18 +168,9 @@ function syncFooterRowIndexes(rows) {
       if (label) label.setAttribute('for', inputId);
       if (input) input.id = inputId;
     });
-    const upBtn = row.querySelector('[data-action="up"]');
-    const downBtn = row.querySelector('[data-action="down"]');
-    const delBtn = row.querySelector('[data-action="delete"]');
-    if (upBtn) {
-      upBtn.disabled = index === 0;
-      upBtn.setAttribute('aria-label', `Naikkan menu ke-${num}`);
-    }
-    if (downBtn) {
-      downBtn.disabled = index === rows.length - 1;
-      downBtn.setAttribute('aria-label', `Turunkan menu ke-${num}`);
-    }
-    if (delBtn) delBtn.setAttribute('aria-label', `Hapus menu ke-${num}`);
+    syncRowBtnMeta(row.querySelector('[data-action="up"]'), `Naikkan menu ke-${num}`, index === 0);
+    syncRowBtnMeta(row.querySelector('[data-action="down"]'), `Turunkan menu ke-${num}`, index === rows.length - 1);
+    syncRowBtnMeta(row.querySelector('[data-action="delete"]'), `Hapus menu ke-${num}`);
   });
 }
 
@@ -183,11 +209,11 @@ function handleFooterRowMove(ctx, row, dir) {
   focusRowControlAfterMove(row, dir);
 }
 
-function createFooterControlBtn(action, label, variant, pathD, onClick) {
-  const btn = createEl('button', `adm-btn ${variant} adm-btn-sm stg-footer-ctrl-btn`);
+function createFooterControlBtn(action, iconName, variant, onClick) {
+  const btn = createEl('button', `adm-order-btn ${variant} stg-footer-ctrl-btn`);
   btn.type = 'button';
   btn.dataset.action = action;
-  btn.append(createSvgIcon(pathD, 'adm-btn-icon', '12'), createEl('span', '', label));
+  btn.appendChild(createOrderSvgIcon(iconName));
   btn.addEventListener('click', onClick);
   return btn;
 }
@@ -196,11 +222,11 @@ function createFooterNavRow(ctx, data = {}) {
   const item = createEl('div', 'stg-footer-item');
   item.setAttribute('role', 'listitem');
   const head = createEl('div', 'stg-footer-item-head');
-  const controls = createEl('div', 'stg-footer-item-controls');
+  const controls = createEl('div', 'stg-footer-item-controls adm-order-actions');
   controls.append(
-    createFooterControlBtn('up', 'Naik', 'adm-btn-neutral', ICON_PATHS.up, () => handleFooterRowMove(ctx, item, 'up')),
-    createFooterControlBtn('down', 'Turun', 'adm-btn-neutral', ICON_PATHS.down, () => handleFooterRowMove(ctx, item, 'down')),
-    createFooterControlBtn('delete', 'Hapus', 'adm-btn-danger', ICON_PATHS.trash, () => {
+    createFooterControlBtn('up', 'up', 'adm-order-btn--move', () => handleFooterRowMove(ctx, item, 'up')),
+    createFooterControlBtn('down', 'down', 'adm-order-btn--move', () => handleFooterRowMove(ctx, item, 'down')),
+    createFooterControlBtn('delete', 'trash', 'adm-order-btn--delete', () => {
       const sibling = item.nextElementSibling || item.previousElementSibling;
       item.remove();
       syncFooterNavState(ctx);
