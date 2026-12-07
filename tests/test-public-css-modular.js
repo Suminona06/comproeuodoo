@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { describe, it } from 'node:test';
 import {
   PUBLIC_COMPONENT_CSS_FILES,
@@ -156,6 +157,24 @@ function collectPublicComponentRefsFromHead(filePath) {
   return [...new Set([...staticRefs, ...pageStyleMatches])];
 }
 
+function loadResolvePublicPageKey() {
+  const source = fs.readFileSync(path.resolve('views/partials/head.ejs'), 'utf8');
+  const scriptBlocks = [...source.matchAll(/<%([\s\S]*?)%>/g)]
+    .map((m) => m[1])
+    .filter((block) => !block.startsWith('=') && !block.startsWith('-'));
+  const helperBlock = scriptBlocks.find((block) => block.includes('function stripEnPrefix'));
+  const targetBlock = scriptBlocks.find((block) => block.includes('function resolvePublicPageKey'));
+  assert.ok(helperBlock && targetBlock, 'stripEnPrefix and resolvePublicPageKey must exist in views/partials/head.ejs');
+
+  const context = {};
+  const wrapped = `${helperBlock}\n${targetBlock}\nthis.__resolvePublicPageKey = resolvePublicPageKey;\nthis.__PUBLIC_PAGE_STYLES = PUBLIC_PAGE_STYLES;`;
+  vm.runInNewContext(wrapped, context);
+  return {
+    resolvePublicPageKey: context.__resolvePublicPageKey,
+    PUBLIC_PAGE_STYLES: context.__PUBLIC_PAGE_STYLES
+  };
+}
+
 describe('Public CSS Modular Architecture (T-449)', () => {
   it('a) all 25 public component CSS files exist and stay within 620 lines', () => {
     assert.equal(PUBLIC_COMPONENT_CSS_FILES.length, 25);
@@ -276,6 +295,36 @@ describe('Public CSS Modular Architecture (T-449)', () => {
     for (const m of overlayMatches) {
       assert.match(m[1], /var\(--tkt-overlay-(?:mobile-)?(?:idle|active)\)/);
       assert.doesNotMatch(m[1], /rgba\s*\(/i);
+    }
+  });
+
+  it('h) resolvePublicPageKey() maps all /en* routes to matching public CSS bundle keys instead of 404', () => {
+    const { resolvePublicPageKey, PUBLIC_PAGE_STYLES } = loadResolvePublicPageKey();
+    const cases = [
+      ['', '/en', 'home'],
+      ['', '/en/', 'home'],
+      ['', '/en/about', 'about'],
+      ['', '/en/products', 'products'],
+      ['', '/en/products/soft-loop-handle-shopping-bag', 'product-detail'],
+      ['', '/en/capabilities', 'capabilities'],
+      ['', '/en/news', 'news'],
+      ['', '/en/news/mengenal-teknologi-oxium-plastik-biodegradable', 'news-detail'],
+      ['', '/en/contact', 'contact'],
+      ['', '/en/nonexistent-page', '404'],
+      ['', '/entertainment', '404']
+    ];
+
+    for (const [explicitStyle, routePath, expectedKey] of cases) {
+      const actualKey = resolvePublicPageKey(explicitStyle, routePath);
+      assert.equal(
+        actualKey,
+        expectedKey,
+        `resolvePublicPageKey(${JSON.stringify(explicitStyle)}, ${JSON.stringify(routePath)}) should be ${expectedKey}`
+      );
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(PUBLIC_PAGE_STYLES, actualKey),
+        `PUBLIC_PAGE_STYLES must contain key ${actualKey}`
+      );
     }
   });
 });

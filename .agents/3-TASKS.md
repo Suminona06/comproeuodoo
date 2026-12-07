@@ -259,7 +259,7 @@
 
 ---
 
-### [OPEN] `T-525` `[Tier: Hydrogen Medium]` — Simetri i18n (`locales/id.json`, `en.json`) & Pembaruan Suite Audit Eksisting
+### [DONE] `T-525` `[Tier: Hydrogen Medium]` — Simetri i18n (`locales/id.json`, `en.json`) & Pembaruan Suite Audit Eksisting
 - **File Terdampak (4 file):** `locales/id.json`, `locales/en.json`, `tests/test-modul13-seo-audit.js`, `tests/test-public-css-modular.js`
 - **Langkah Kerja:**
   1. Tambahkan secara simetris 100% pada `locales/id.json` & `locales/en.json` key label/fallback SEO atau switcher bahasa baru (bila dibutuhkan `T-514..T-518`) sehingga `npm run lint:i18n` lolos 0 error.
