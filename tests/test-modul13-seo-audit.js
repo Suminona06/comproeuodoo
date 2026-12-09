@@ -9,8 +9,8 @@ import { generateSitemap, invalidateSitemapCache } from '../utils/sitemapGenerat
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
 
-const STATIC_ID_ROUTES = ['/', '/about', '/products', '/capabilities', '/news', '/contact'];
-const STATIC_EN_ROUTES = ['/en', '/en/about', '/en/products', '/en/capabilities', '/en/news', '/en/contact'];
+const STATIC_ID_ROUTES = ['/', '/about', '/products', '/news', '/contact'];
+const STATIC_EN_ROUTES = ['/en', '/en/about', '/en/products', '/en/news', '/en/contact'];
 
 function assertSitemapStaticLocs(xml, baseUrl) {
   for (const routePath of [...STATIC_ID_ROUTES, ...STATIC_EN_ROUTES]) {

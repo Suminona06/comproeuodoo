@@ -13,9 +13,7 @@ import {
   buildTicketAcronym,
   groupTimelineByYear,
   getAboutPageData,
-  buildAboutFallbackPayload,
-  getCapabilitiesPageData,
-  buildCapabilitiesFallbackPayload
+  buildAboutFallbackPayload
 } from '../services/publicPageService.js';
 import {
   PAGE_SIZE as PRODUCT_PAGE_SIZE,
@@ -189,27 +187,6 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       assert.equal(fallback.title, 'About Us | PT Euodoo Plastic');
       assert.equal(fallback.heroBanner, null);
       assert.deepEqual(fallback.gallerySlides, []);
-    });
-
-    it('2b. delegates Capabilities listing to capabilityService.listActiveCapabilities', async () => {
-      let calledActiveOnly = null;
-      const capData = await getCapabilitiesPageData(
-        { t: mockTranslator({ 'capabilities.page_title': 'Capabilities' }) },
-        {
-          capabilityModel: {
-            async findAll(activeOnly) {
-              calledActiveOnly = activeOnly;
-              return [{ id: 1, title_id: 'Extruder' }];
-            }
-          }
-        }
-      );
-      assert.equal(calledActiveOnly, true);
-      assert.equal(capData.capabilities.length, 1);
-      assert.equal(capData.title, 'Capabilities | PT Euodoo Plastic');
-
-      const capFallback = buildCapabilitiesFallbackPayload({ t: mockTranslator({ 'capabilities.page_title': 'Capabilities' }) });
-      assert.deepEqual(capFallback.capabilities, []);
     });
 
     it('2c. groups timeline items by exact year label, sorts numerically (asc/desc), and resolves ID/EN fallbacks (T-395)', () => {

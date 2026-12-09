@@ -196,7 +196,7 @@
 
 ### Fase 3: Penyesuaian Test Suite & QA Regresi Penuh
 
-- [ ] **T-541** `[Tier: Argon Medium]` Sesuaikan 4 Test Suite Inti CI (`npm test` & `test:seed`)
+- [x] **T-541** `[Tier: Argon Medium]` Sesuaikan 4 Test Suite Inti CI (`npm test` & `test:seed`) `[DONE]`
   - **File Terdampak (4):** `tests/test-seed-snapshot.js`, `tests/test-admin-batch3-services.js`, `tests/test-public-services.js`, `tests/test-modul13-seo-audit.js`.
   - **Langkah Kerja:**
     1. Perbarui `tests/test-seed-snapshot.js`: ubah deskripsi 15 -> 14 tabel dan pastikan `snapshot.tables.capabilities === undefined`.
