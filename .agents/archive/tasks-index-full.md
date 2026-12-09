@@ -2107,3 +2107,72 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-509: Unit & E2E Playwright QA Regresi Multi-Viewport (Admin Reorder Buttons + Matriks CTA Global) [DONE]
 - **File Terdampak:** `tests/test-public-services.js`, `tests/test-t505-t508-admin-reorder-cta-qa.js`, `tests/test-t327-footer-news-alert-regression.js`
 - **Verifikasi:** Penambahan assertion `ctaPageKey`/`path` di `test-public-services.js`, pembaruan assertion `.stg-footer-ctrl-btn` di `test-t327`, serta suite unit `ejs.renderFile` + Playwright E2E matriks 4×2 CTA Global (`/products`, `/products/:slug`, `/news`, `/news/:slug`, 404, edge URL, `.nav-link.active`, ID/EN) dan paritas 5 viewport (`320px`–`1440px`) tombol `.adm-order-btn-*` di Varian, Tabel Ukuran, Settings Footer, & Tab CTA Global; seluruh 27 pengujian & lint lulus 100%. Selesai 2026-12-07.
+
+
+### T-510: Util URL Multi-Bahasa (`utils/localeUrl.js`) & Upgrade `i18nMiddleware.js` [DONE]
+- **File Terdampak:** `utils/localeUrl.js`, `middleware/i18nMiddleware.js`, `tests/test-t510-locale-url.js`
+- **Verifikasi:** Pembuatan helper path bersih (`isBypassLocalePath`, `detectLangFromPath`, `stripLocalePrefix`, `localizePath`, `buildLocaleSwitchUrls`, `buildAlternateUrls`), prioritas URL menang atas cookie pada `i18nMiddleware.js`, redirect `301` untuk `?lang=en|id` sambil mempertahankan query lain, injeksi `localePath`/`canonicalPath`/`langSwitchUrls`, serta unit test `test-t510-locale-url.js` lulus. Selesai 2026-12-09.
+
+### T-511: Mounting Rute `/en`, Pembaruan `/lang/:code`, & Guard `app.js` [DONE]
+- **File Terdampak:** `app.js`, `routes/publicRoutes.js`, `tests/test-t511-en-routing.js`
+- **Verifikasi:** Mount `publicRoutes` pada `['/en', '/']` dengan normalisasi `301 /en/` -> `/en`, isolasi `/admin*` noindex tanpa prefix `/en`, isolasi `/robots.txt` & `/sitemap.xml` pada root, pembaruan `/lang/:code` redirect `302` dengan proteksi anti-open-redirect, serta test HTTP/Express `test-t511-en-routing.js` lulus. Selesai 2026-12-09.
+
+### T-512: Resolver Meta SEO 6 Halaman (`utils/pageSeoMeta.js`) & Fix A.1 `seoMiddleware.js` [DONE]
+- **File Terdampak:** `utils/pageSeoMeta.js`, `middleware/seoMiddleware.js`, `tests/test-t512-seo-middleware.js`
+- **Verifikasi:** Penambahan `SEO_PAGE_SLOTS` (6 halaman x 5 key = 30 key), `isAllowedSeoOgImageUrl`, `resolvePageSeoMeta` (judul persis tanpa auto-append & OG Image absolut), perbaikan `seoMiddleware.js` membaca `req.lang`, JSON-LD `Organization` pada `/` & `/en`, `alternateUrls` path bersih tanpa `?lang=`, serta unit test `test-t512-seo-middleware.js` lulus. Selesai 2026-12-09.
+
+### T-513: Sitemap Dwibahasa (`/en`) & `resolveBaseUrl` pada `seoController.js` [DONE]
+- **File Terdampak:** `utils/sitemapGenerator.js`, `controllers/public/seoController.js`, `tests/test-t513-sitemap-bilingual.js`
+- **Verifikasi:** Penerbitan pasangan `<url>` ID & EN (`/en/...`) dengan 3 `xhtml:link` timbal balik (`id`, `en`, `x-default`, 0 `?lang=`, 0 `/admin`) di `sitemapGenerator.js`, pemakaian `resolveBaseUrl(req)` pada `seoController.js`, serta unit test `test-t513-sitemap-bilingual.js` lulus. Selesai 2026-12-09.
+
+### T-514: Fix A.2 `resolvePublicPageKey()` di `head.ejs` & Integrasi Meta `homeController` + `pageController` [DONE]
+- **File Terdampak:** `views/partials/head.ejs`, `controllers/public/homeController.js`, `controllers/public/pageController.js`, `tests/test-t514-head-page-meta.js`
+- **Verifikasi:** Strip prefix `/en` di `resolvePublicPageKey()`, penghapusan fallback `?lang=id|en`, propagasi prioritas `seo.title`/`description`/`ogImage` tanpa menimpa custom CMS di `homeController` & `pageController`, serta test `test-t514-head-page-meta.js` lulus. Selesai 2026-12-09.
+
+### T-515: Integrasi Meta Dinamis & Redirect Sadar Bahasa pada Controller/Service Produk, Berita, & Kontak [DONE]
+- **File Terdampak:** `controllers/public/productController.js`, `services/publicProductService.js`, `controllers/public/postController.js`, `controllers/public/contactController.js`
+- **Verifikasi:** Penjagaan metadata dinamis `/products/:slug` & `canonicalUrl` `/en/products/:slug`, redirect 301 `/en/news/:oldSlug` -> `/en/news/:newSlug` di `postController.detail`, serta redirect non-AJAX `/en/contact?...` di `contactController.submit` dengan CSRF & Turnstile utuh; `lint` & `test-public-services.js` lulus. Selesai 2026-12-09.
+
+### T-516: Backend & Validasi Pengaturan SEO 6 Halaman + OG Image (`settingSeoService.js` & `seoSettingsController.js`) [DONE]
+- **File Terdampak:** `services/settingSeoService.js`, `services/settingService.js`, `controllers/admin/seoSettingsController.js`, `controllers/admin/settingController.js`, `routes/adminRoutes.js`, `tests/test-t516-setting-seo-service.js`
+- **Verifikasi:** Validasi whitelist 30 key (`<= 70`/`<= 160` char, sanitasi HTML/kontrol, OG Image whitelist), persistensi tanpa DDL baru + `clearSettingsCache()`, pemisahan rute khusus Superadmin `/admin/seo-settings`, serta unit test `test-t516-setting-seo-service.js` lulus. Selesai 2026-12-09.
+
+### T-517: Antarmuka CMS `/admin/seo-settings`, Live Preview SERP/OG, Media Picker, CSS `.stg-seo-*`, & JS [DONE]
+- **File Terdampak:** `views/admin/seo-settings/index.ejs`, `views/admin/seo-settings/partials/seo-pages-card.ejs`, `views/admin/seo-settings/partials/seo-live-preview.ejs`, `views/partials/admin-header.ejs`, `public/css/admin/page-settings.css`, `public/js/admin-seo-settings.js`
+- **Verifikasi:** Menu sidebar & view tab interaktif `/admin/seo-settings` untuk 6 halaman dengan live counter, Media Picker OG Image, pratinjau langsung SERP & Social OG Card (toggle ID/EN), token CSS `.stg-seo-*` (0 hex/inline style/handler), serta blokir submit over-limit di `admin-seo-settings.js`; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-518: Link & Switcher Sadar Bahasa pada Chrome Publik Global (`navbar`, `footer`, `cta-global`, `404`) [DONE]
+- **File Terdampak:** `views/partials/navbar.ejs`, `views/partials/footer.ejs`, `views/partials/cta-global.ejs`, `views/public/404.ejs`
+- **Verifikasi:** Switcher `ID / EN` via `langSwitchUrls`, pembungkusan tautan internal memakai `localePath(...)`, status `.active` & `ctaPageKey` berbasis `canonicalPath` (menjaga URL eksternal, `tel:`, `mailto:`, `#anchor`, dan `/sitemap.xml` tetap utuh); `lint`, `lint:views`, & `test-t140-t141-footer-bugs.js` lulus. Selesai 2026-12-09.
+
+### T-519: Link Internal Sadar Bahasa pada Homepage (Layout Dibekukan) [DONE]
+- **File Terdampak:** `services/homeService.js`, `views/partials/home/categories.ejs`, `views/partials/home/news.ejs`
+- **Verifikasi:** Lokalisasi URL internal hasil `resolveSafeHref()` dan tautan artikel di `homeService.js` serta link `/products` & `/news` pada partial terkait tanpa mengubah layout/CSS/JS homepage; `lint`, `lint:views`, & `test-public-services.js` lulus. Selesai 2026-12-09.
+
+### T-520: Link & AJAX Filter Sadar Bahasa pada Katalog Produk (`products.ejs` & `products.js`) [DONE]
+- **File Terdampak:** `views/public/products.ejs`, `views/public/partials/product-card-fragment.ejs`, `views/partials/products/sidebar.ejs`, `public/js/products.js`
+- **Verifikasi:** Penambahan `data-products-base` & `localePath(...)` pada katalog, sidebar, paginasi, dan fragmen kartu serta pembaruan `fetchUrl`/`pushState` sadar `/en` di `public/js/products.js`; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-521: Link Sadar Bahasa Partial Katalog & Halaman Detail Produk [DONE]
+- **File Terdampak:** `views/partials/products/toolbar.ejs`, `views/partials/products/empty-state.ejs`, `views/public/product-detail.ejs`, `views/partials/products/info-cta.ejs`
+- **Verifikasi:** Pembungkusan link reset `/products`, breadcrumb PDP, serta `href` & `data-rfq-base-href` tombol RFQ dengan `localePath(...)` dan penggunaan `seo.canonicalUrl` pada JSON-LD `Product`; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-522: Link Sadar Bahasa Halaman Listing & Kartu Berita [DONE]
+- **File Terdampak:** `views/public/news.ejs`, `views/partials/news/filter-bar.ejs`, `views/partials/news/headline-section.ejs`, `views/partials/news-card.ejs`
+- **Verifikasi:** Penambahan `data-news-base`, lokalisasi breadcrumb, form/reset filter, serta tautan headline & kartu berita menggunakan `localePath(...)`; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-523: AJAX Filter Berita (`news-filter.js`), Detail Berita (`news-detail.ejs`), & Related Products [DONE]
+- **File Terdampak:** `public/js/news-filter.js`, `views/public/news-detail.ejs`, `views/partials/products/related-section.ejs`
+- **Verifikasi:** Pembaruan `news-filter.js` membaca `[data-news-base]` untuk `buildUrl`/`fetchNews`/`pushState`/kartu AJAX, lokalisasi breadcrumb & `seo.canonicalUrl` JSON-LD `Article` di `news-detail.ejs`, serta `localePath` pada `related-section.ejs`; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-524: Link & Form Action Sadar Bahasa pada Kontak/RFQ, About, & Capabilities [DONE]
+- **File Terdampak:** `views/public/contact.ejs`, `views/partials/contact/rfq-form.ejs`, `views/public/about.ejs`, `views/public/capabilities.ejs`
+- **Verifikasi:** Lokalisasi breadcrumb `/`, CTA `/contact`, serta `action="<%= localePath('/contact') %>"` pada `rfq-form.ejs` dengan `_csrf` dan widget Turnstile tetap utuh; `lint` & `lint:views` lulus. Selesai 2026-12-09.
+
+### T-525: Simetri i18n (`locales/id.json`, `en.json`) & Pembaruan Suite Audit Eksisting [DONE]
+- **File Terdampak:** `locales/id.json`, `locales/en.json`, `tests/test-modul13-seo-audit.js`, `tests/test-public-css-modular.js`
+- **Verifikasi:** Simetri 100% kamus ID/EN (363 kunci), pembaruan audit `sitemap.xml` dwibahasa & CSRF `/contact` + `/en/contact` di `test-modul13-seo-audit.js`, serta assertion `resolvePublicPageKey()` `/en*` di `test-public-css-modular.js`; `lint`, `lint:views`, `lint:i18n`, & suite audit lulus. Selesai 2026-12-09.
+
+### T-526: E2E Regression & QA Playwright Multi-Viewport (ID & EN, SEO Meta, OG Image, `/en`, RFQ, Admin Noindex) [DONE]
+- **File Terdampak:** `tests/test-seo-meta-en-url-e2e.js`, `tests/test-seo-meta-en-url-smoke.js`
+- **Verifikasi:** Suite HTTP/redirect smoke (`301 /en/`, `301 ?lang=`, `302 /lang/:code`, URL menang atas cookie, `/admin*` noindex, `/sitemap.xml`) dan Playwright E2E lintas 8 rute x 4 viewport (`320px`, `768px`, `1024px`, `1440px`) x 2 bahasa (`ID`, `EN`), pengujian `/admin/seo-settings` (live counter, validasi >70/>160, Media Picker OG, refleksi 6 halaman + cleanup DB), AJAX `/en/products` & `/en/news`, RFQ `/en/contact`, 0 console/page error, & 0 overflow lulus 100%. Selesai 2026-12-09.

@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/turnstileVerifier.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
@@ -11,19 +11,19 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 
 | Method | Path | Controller / Handler | Middleware | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/robots.txt` | `seoController.robots` | Root saja (`req.baseUrl === ''`) | Generator robots.txt dinamis (`resolveBaseUrl`) `[PENDING T-511, T-513]` |
-| `GET` | `/sitemap.xml` | `seoController.sitemap` | Root saja (`req.baseUrl === ''`) | Generator sitemap.xml dwibahasa ID & EN `[PENDING T-511, T-513]` |
-| `GET` | `/lang/:code` | `publicRoutes` | - | Set cookie & redirect **302** ke padanan path bahasa target pada halaman sama (anti-open-redirect) `[PENDING T-511]` |
-| `ALL` | `/en` & `/en/*` | `app.use(['/en', '/'], publicRoutes)` | `i18nMiddleware`, `seoMiddleware`, `csrfProtection` | Rute publik Bahasa Inggris (`GET /en/` -> `301 /en`); `/admin/*` tidak ikut `/en` `[PENDING T-510..T-511]` |
+| `GET` | `/robots.txt` | `seoController.robots` | Root saja (`req.baseUrl === ''`) | Generator robots.txt dinamis (`resolveBaseUrl`) |
+| `GET` | `/sitemap.xml` | `seoController.sitemap` | Root saja (`req.baseUrl === ''`) | Generator sitemap.xml dwibahasa ID & EN |
+| `GET` | `/lang/:code` | `publicRoutes` | - | Set cookie & redirect **302** ke padanan path bahasa target pada halaman sama (anti-open-redirect) |
+| `ALL` | `/en` & `/en/*` | `app.use(['/en', '/'], publicRoutes)` | `i18nMiddleware`, `seoMiddleware`, `csrfProtection` | Rute publik Bahasa Inggris (`GET /en/` -> `301 /en`); `/admin/*` tidak ikut `/en` |
 
 ---
 
-## 3. Routing Multi-Bahasa (`localeUrl.js`, `i18nMiddleware.js`) & Middleware SEO (`seoMiddleware.js`) `[PENDING T-510..T-515]`
+## 3. Routing Multi-Bahasa (`localeUrl.js`, `i18nMiddleware.js`) & Middleware SEO (`seoMiddleware.js`)
 1. **Utilitas Path & Bahasa (`utils/localeUrl.js` & `middleware/i18nMiddleware.js`):**
    - `isBypassLocalePath()` mengecualikan `/admin*`, `/api/*`, `/uploads/*`, `/css/*`, `/js/*`, `/images/*`, `/vendor/*`, `/tinymce/*`, `/robots.txt`, `/sitemap.xml`, `/lang/*`, dan `/leads`.
    - Untuk rute publik, URL selalu menentukan bahasa (`detectLangFromPath()`: `/en` atau `/en/*` -> `'en'`, selain itu `'id'`); permintaan `GET`/`HEAD` berparameter `?lang=en|id` di-redirect **301** ke URL path bersih target sambil mempertahankan query lain.
    - Mengekspor ke `req` & `res.locals`: `req.lang`, `req.canonicalPath`, `res.locals.currentLang`, `res.locals.otherLang`, `res.locals.canonicalPath` (bebas prefix `/en`), `res.locals.localePath(url)` (mempertahankan URL eksternal/`mailto:`/`tel:`/`#`/bypass), dan `res.locals.langSwitchUrls` (`{ id, en }`).
-   - Seluruh view publik, AJAX filter (`public/js/products.js` via `data-products-base`, `public/js/news-filter.js` via `data-news-base`), form RFQ (`action="<%= localePath('/contact') %>"`), redirect non-AJAX `contactController.submit`, serta redirect 301 slug lama di `postController.detail` mempertahankan prefix bahasa aktif `[PENDING T-515, T-518..T-524]`.
+   - Seluruh view publik, AJAX filter (`public/js/products.js` via `data-products-base`, `public/js/news-filter.js` via `data-news-base`), form RFQ (`action="<%= localePath('/contact') %>"`), redirect non-AJAX `contactController.submit`, serta redirect 301 slug lama di `postController.detail` mempertahankan prefix bahasa aktif.
 2. **Resolver Meta Halaman & Injeksi `res.locals.seo` (`utils/pageSeoMeta.js`, `middleware/seoMiddleware.js`, `views/partials/head.ejs`):**
    - `seoMiddleware.js` wajib membaca bahasa dari `req.lang || res.locals.currentLang || APP_CONFIG.DEFAULT_LANG` (bukan `req.cookies` langsung).
    - `resolvePageSeoMeta(canonicalPath, lang, settings, baseUrl)` memetakan tepat 6 halaman publik (`home`, `products`, `about`, `capabilities`, `news`, `contact`) ke 30 setting key (`seo_meta_<slot>_{title_id,title_en,desc_id,desc_en,og_image}`; detail di [tech/settings-seo.md](settings-seo.md)), dan mengembalikan `null` untuk `/products/:slug` & `/news/:slug` agar metadata entitas tidak tertimpa.
@@ -37,7 +37,7 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 
 ---
 
-## 4. Generator Sitemap & Robots `[PENDING T-513]`
+## 4. Generator Sitemap & Robots
 1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
    - Mengambil 6 rute statis publik (`/`, `/about`, `/products`, `/capabilities`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin`.
    - Menerbitkan pasangan 2 blok `<url>` per rute (versi ID tanpa prefix & versi EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) berbasis path bersih tanpa `?lang=`.
