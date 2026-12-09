@@ -15,7 +15,7 @@
 
 ### Fase 1: Entity SEO (Backend, CSS, View, Client JS) & Perbaikan Bug A1
 
-- [ ] **T-527** `[Tier: Argon Medium]` Buat Helper Validasi SEO Entitas Bersama & Unit Test
+- [x] **T-527** `[Tier: Argon Medium]` Buat Helper Validasi SEO Entitas Bersama & Unit Test `[DONE]`
   - **File Terdampak (2):** `utils/entitySeoHelper.js` (baru), `tests/test-entity-seo-validation.js` (baru).
   - **Langkah Kerja:**
     1. Buat `utils/entitySeoHelper.js` (`<= 90` baris, fungsi `<= 40` baris) mengekspor `validateEntitySeoFields(body)` dan `resolveEntitySeoValues(entity)`.
