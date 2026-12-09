@@ -209,7 +209,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `npm run test:seed && node --test tests/test-admin-batch3-services.js tests/test-public-services.js`
 
-- [ ] **T-542** `[Tier: Argon Medium]` Sesuaikan Test Suite Routing EN, Middleware SEO & Sitemap (5 Halaman)
+- [x] **T-542** `[Tier: Argon Medium]` Sesuaikan Test Suite Routing EN, Middleware SEO & Sitemap (5 Halaman) `[DONE]`
   - **File Terdampak (4):** `tests/test-t510-locale-url.js`, `tests/test-t511-en-routing.js`, `tests/test-t512-seo-middleware.js`, `tests/test-t513-sitemap-bilingual.js`.
   - **Langkah Kerja:**
     1. Hapus `/capabilities` dari daftar rute statis di `tests/test-t510-locale-url.js` dan `/en/capabilities` di `tests/test-t511-en-routing.js` (tambahkan assertion HTTP 404 standar sesuai Keputusan 3a).

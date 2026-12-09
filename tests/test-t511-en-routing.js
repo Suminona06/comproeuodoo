@@ -39,13 +39,18 @@ describe('T-511: /en route mounting, /lang/:code redirect, and app.js guards', (
     assert.equal(resTrailingQuery.headers.get('location'), '/en?utm_source=test');
   });
 
-  it('serves all English public subpages (/en/about, /en/products, /en/capabilities, /en/news, /en/contact)', async () => {
-    const routes = ['/en/about', '/en/products', '/en/capabilities', '/en/news', '/en/contact'];
+  it('serves all English public subpages (/en/about, /en/products, /en/news, /en/contact) and returns 404 for removed capabilities routes', async () => {
+    const routes = ['/en/about', '/en/products', '/en/news', '/en/contact'];
     for (const route of routes) {
       const res = await fetch(`${baseUrl}${route}`, { redirect: 'manual' });
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
       const html = await res.text();
       assert.ok(html.includes('lang="en"'), `Expected lang="en" on ${route}`);
+    }
+
+    for (const removedRoute of ['/capabilities', '/en/capabilities']) {
+      const res404 = await fetch(`${baseUrl}${removedRoute}`, { redirect: 'manual' });
+      assert.equal(res404.status, 404, `Expected 404 for removed route ${removedRoute}`);
     }
   });
 

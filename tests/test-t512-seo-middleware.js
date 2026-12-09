@@ -38,17 +38,16 @@ function runSeoMiddleware({ originalUrl, lang, canonicalPath, cookies = {}, sett
 }
 
 describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators', () => {
-  it('exports exact length constants and 6 SEO page slots with 30 setting keys', () => {
+  it('exports exact length constants and 5 SEO page slots with 25 setting keys', () => {
     assert.equal(SEO_META_TITLE_MAX_LEN, 70);
     assert.equal(SEO_META_DESC_MAX_LEN, 160);
     assert.equal(SEO_OG_IMAGE_MAX_LEN, 255);
-    assert.equal(SEO_PAGE_SLOTS.length, 6);
+    assert.equal(SEO_PAGE_SLOTS.length, 5);
 
     const expected = [
       ['home', '/'],
       ['products', '/products'],
       ['about', '/about'],
-      ['capabilities', '/capabilities'],
       ['news', '/news'],
       ['contact', '/contact']
     ];
@@ -58,7 +57,7 @@ describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators',
     );
 
     const allKeys = SEO_PAGE_SLOTS.flatMap((item) => Object.values(item.keys));
-    assert.equal(allKeys.length, 30);
+    assert.equal(allKeys.length, 25);
     for (const item of SEO_PAGE_SLOTS) {
       assert.deepEqual(item.keys, {
         title_id: `seo_meta_${item.slot}_title_id`,
@@ -106,16 +105,18 @@ describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators',
     }
   });
 
-  it('resolves exact 6 public page slots and returns null for detail/admin/unknown paths', () => {
+  it('resolves exact 5 public page slots and returns null for detail/admin/unknown paths', () => {
     assert.equal(resolveSeoPageSlot('/'), 'home');
     assert.equal(resolveSeoPageSlot('/en'), 'home');
     assert.equal(resolveSeoPageSlot('/en/'), 'home');
     assert.equal(resolveSeoPageSlot('/products'), 'products');
     assert.equal(resolveSeoPageSlot('/en/products'), 'products');
     assert.equal(resolveSeoPageSlot('/about'), 'about');
-    assert.equal(resolveSeoPageSlot('/capabilities'), 'capabilities');
     assert.equal(resolveSeoPageSlot('/news'), 'news');
     assert.equal(resolveSeoPageSlot('/contact'), 'contact');
+
+    assert.equal(resolveSeoPageSlot('/capabilities'), null);
+    assert.equal(resolveSeoPageSlot('/en/capabilities'), null);
 
     assert.equal(resolveSeoPageSlot('/products/soft-loop-bag'), null);
     assert.equal(resolveSeoPageSlot('/en/products/soft-loop-bag'), null);
@@ -171,7 +172,7 @@ describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators',
   });
 });
 
-describe('T-512: middleware/seoMiddleware.js Fix A.1 & 6-page custom meta injection', () => {
+describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta injection', () => {
   let prevBaseUrl;
 
   beforeEach(() => {
@@ -256,7 +257,7 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 6-page custom meta inject
     assert.equal(productsSeo.renderJsonLd(), '');
   });
 
-  it('applies custom title verbatim (no auto-append), description, and absolute ogImage across all 6 pages', () => {
+  it('applies custom title verbatim (no auto-append), description, and absolute ogImage across all 5 pages', () => {
     for (const { slot, path } of SEO_PAGE_SLOTS) {
       const settings = {
         [`seo_meta_${slot}_title_id`]: `Judul Kustom ${slot}`,

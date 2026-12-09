@@ -77,7 +77,7 @@ describe('T-513: utils/sitemapGenerator.js bilingual pairs & hreflang', () => {
     assert.deepEqual(extractAlternateLinks(prodBlocks[1]), expectedProdLinks);
   });
 
-  it('generateSitemap emits bilingual pairs for 6 static routes + published indexable products/posts, filters noindex & inactive, and excludes /admin & ?lang=', async () => {
+  it('generateSitemap emits bilingual pairs for 5 static routes + published indexable products/posts, filters noindex & inactive, and excludes /admin, /capabilities & ?lang=', async () => {
     productModel.findAll = async () => [
       { slug: 'hdpe-shopping-bag', robots: 'index, follow', is_active: 1, updated_at: '2026-12-01T00:00:00Z' },
       { slug: 'hidden-noindex-bag', robots: 'noindex, follow', is_active: 1, updated_at: '2026-12-01T00:00:00Z' },
@@ -91,13 +91,15 @@ describe('T-513: utils/sitemapGenerator.js bilingual pairs & hreflang', () => {
     const xml = await generateSitemap('https://euodoo.co.id/', { forceRefresh: true });
     assert.equal(xml.includes('?lang='), false);
     assert.equal(xml.includes('/admin'), false);
+    assert.equal(xml.includes('/capabilities'), false);
+    assert.equal(xml.includes('/en/capabilities'), false);
     assert.equal(xml.includes('hidden-noindex-bag'), false);
     assert.equal(xml.includes('inactive-bag'), false);
     assert.equal(xml.includes('internal-draft-note'), false);
 
     const blocks = extractUrlBlocks(xml);
-    // 6 static + 1 product + 1 post = 8 routes * 2 languages = 16 <url> blocks
-    assert.equal(blocks.length, 16);
+    // 5 static + 1 product + 1 post = 7 routes * 2 languages = 14 <url> blocks
+    assert.equal(blocks.length, 14);
 
     const locs = blocks.map(extractLoc);
     assert.deepEqual(locs, [
@@ -107,8 +109,6 @@ describe('T-513: utils/sitemapGenerator.js bilingual pairs & hreflang', () => {
       'https://euodoo.co.id/en/about',
       'https://euodoo.co.id/products',
       'https://euodoo.co.id/en/products',
-      'https://euodoo.co.id/capabilities',
-      'https://euodoo.co.id/en/capabilities',
       'https://euodoo.co.id/news',
       'https://euodoo.co.id/en/news',
       'https://euodoo.co.id/contact',

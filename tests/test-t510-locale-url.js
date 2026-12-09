@@ -43,7 +43,6 @@ describe('T-510: utils/localeUrl.js helpers', () => {
       '/products',
       '/en/products',
       '/about',
-      '/capabilities',
       '/news/artikel-1',
       '/contact',
       '/admin-info',
