@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 546 task terarsip T-01..T-546).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (11 Task Open: T-547..T-557; 546 task terarsip T-01..T-546).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -45,6 +45,7 @@
 | **Site Settings Footer** | ACTIVE | 2026-12-07 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
 | **Site Settings Branding Assets** | ACTIVE | 2026-11-03 | [prd/settings.md](prd/settings.md) | [tech/settings-assets.md](tech/settings-assets.md) | `middleware/uploadMiddleware.js`, `views/admin/settings/partials/visual-identity-card.ejs` |
 | **Site Settings SEO (5 Halaman & Entitas)** | ACTIVE | 2026-12-09 | [prd/seo-security.md](prd/seo-security.md) | [tech/settings-seo.md](tech/settings-seo.md) | `utils/pageSeoMeta.js`, `utils/entitySeoHelper.js`, `services/settingSeoService.js`, `controllers/admin/seoSettingsController.js`, `views/admin/seo-settings/`, `views/partials/admin-seo-panel.ejs`, `public/css/admin/seo-panel.css`, `public/js/admin-seo-preview.js` |
+| **SEO Content Analyzer (Fase 1)** | ACTIVE | 2026-12-09 | [prd/seo-analyzer.md](prd/seo-analyzer.md) | [tech/seo-analyzer.md](tech/seo-analyzer.md) | `utils/seoDefaultResolver.js`, `utils/indonesianStemmer.js`, `services/seoPageContentService.js`, `services/seoContentAnalyzerService.js`, `services/seoCannibalizationService.js`, `controllers/admin/seoAnalyzerController.js`, `public/js/admin-seo-analyzer.js` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |
 | **Code Conventions — Linting & Strict** | ACTIVE | 2026-12-04 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-09 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
