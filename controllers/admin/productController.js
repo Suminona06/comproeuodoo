@@ -1,4 +1,5 @@
 import { sendCsvResponse } from '../../utils/csvExporter.js';
+import { resolveEntitySeoValues } from '../../utils/entitySeoHelper.js';
 import logger from '../../utils/logger.js';
 import {
   parseGalleryImages,
@@ -68,6 +69,7 @@ async function renderCreateFormError(req, res, errorMsg) {
     productsList,
     error: errorMsg,
     formData: { ...body, gallery_items: galleryItems },
+    seoValues: resolveEntitySeoValues(body),
     csrfToken: res.locals?.csrfToken || ''
   });
 }
@@ -203,6 +205,7 @@ export const productController = {
         pageTitle: 'Edit Produk Manufaktur',
         activeNav: 'products',
         product: result.product,
+        seoValues: resolveEntitySeoValues(result.product),
         categories: result.categories,
         productsList: result.productsList,
         error: req.query?.error || null,

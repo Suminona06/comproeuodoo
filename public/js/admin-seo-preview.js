@@ -69,8 +69,8 @@ function resolvePreviewOg(panel, inputs) {
   if (custom) return custom;
   const ogSelector = panel.getAttribute('data-source-og');
   const ogSourceEl = ogSelector ? document.querySelector(ogSelector) : null;
-  if (ogSourceEl) return ogSourceEl.value.trim() || DEFAULT_OG_FALLBACK;
-  return panel.getAttribute('data-default-og') || DEFAULT_OG_FALLBACK;
+  const sourceOg = ogSourceEl ? ogSourceEl.value.trim() : '';
+  return sourceOg || panel.getAttribute('data-default-og') || DEFAULT_OG_FALLBACK;
 }
 
 export function syncSlotPreview(panel) {

@@ -1,5 +1,5 @@
 import { query } from '../config/database.js';
-import { validateEntitySeoFields } from '../utils/entitySeoHelper.js';
+import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
 import { parseDynamicSizeTable } from './productSizeTableService.js';
 import {
   isVariantGroupObject,
@@ -319,7 +319,7 @@ export function buildProductUpdateData(body, product, { cleanCtaId, cleanCtaEn, 
     show_description_tab: parseShowDescriptionTab(body.show_description_tab),
     status: body.status || product.status,
     sort_order: body.sort_order !== undefined ? parseSortOrder(body.sort_order, product.sort_order) : product.sort_order,
-    ...resolveProductSeoFields(body, seoFields)
+    ...pickPresentEntitySeoFields(body, seoFields)
   };
   applyOptionalStructuredUpdates(updateData, body);
   return updateData;

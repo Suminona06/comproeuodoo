@@ -169,9 +169,8 @@ async function findPublishedProduct(slug, pModel) {
 }
 
 const META_DESC_KEYS_EN = [
-  'meta_description_en', 'meta_description_id',
-  'short_description_en', 'short_description_id',
-  'description_en', 'description_id'
+  'meta_description_en', 'short_description_en', 'description_en',
+  'meta_description_id', 'short_description_id', 'description_id'
 ];
 const META_DESC_KEYS_ID = ['meta_description_id', 'short_description_id', 'description_id'];
 

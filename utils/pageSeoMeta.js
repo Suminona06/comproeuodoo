@@ -35,8 +35,20 @@ function hasControlChars(value) {
   return [...value].some((ch) => ch.charCodeAt(0) <= 31 || ch.charCodeAt(0) === 127);
 }
 
-function stripControlChars(value) {
+export function stripControlChars(value) {
   return [...value].map((ch) => (ch.charCodeAt(0) <= 31 || ch.charCodeAt(0) === 127 ? ' ' : ch)).join('');
+}
+
+export function applySeoTextFields(seo, title, description) {
+  if (!seo) return;
+  if (title) {
+    seo.title = title;
+    seo.ogTitle = title;
+  }
+  if (description) {
+    seo.description = description;
+    seo.ogDescription = description;
+  }
 }
 
 function cleanMetaText(value) {

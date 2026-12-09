@@ -344,6 +344,16 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       assert.equal(meta.includes('<'), false);
       assert.equal(meta.length, 160);
 
+      const enPriorityMeta = buildMetaDescription(
+        {
+          meta_description_id: 'Deskripsi SEO Indonesia',
+          meta_description_en: '',
+          short_description_en: 'English product summary'
+        },
+        'en'
+      );
+      assert.equal(enPriorityMeta, 'English product summary');
+
       const defaultWa = buildWhatsappQuoteUrl('HDPE Bag', null, mockTranslator({
         'product_detail.whatsapp_quote_message': 'Hello, interested in {name}'
       }));

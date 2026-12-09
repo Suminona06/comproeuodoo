@@ -3,6 +3,7 @@
   const safeSettings = typeof settings !== 'undefined' && settings ? settings : {};
   const companyName = safeSettings.company_name || 'PT Euodoo Plastic';
   const slugPath = p.slug ? `/products/${p.slug}` : '/products/<slug>';
+  const firstGalleryUrl = Array.isArray(p.gallery_items) && p.gallery_items[0]?.url ? p.gallery_items[0].url : '';
 %>
 <%- include('../../../partials/admin-seo-panel', {
   slot: 'product',
@@ -11,19 +12,13 @@
   pathPrefix: '/products/',
   ogInputId: 'product_og_image',
   titleSuffix: ` | ${companyName}`,
-  values: {
-    meta_title_id: p.meta_title_id || '',
-    meta_title_en: p.meta_title_en || '',
-    meta_description_id: p.meta_description_id ?? p.meta_desc_id ?? '',
-    meta_description_en: p.meta_description_en ?? p.meta_desc_en ?? '',
-    og_image: p.og_image || ''
-  },
+  values: typeof seoValues !== 'undefined' ? seoValues : p,
   fallbacks: {
     titleId: p.name_id ? `${p.name_id} | ${companyName}` : (safeSettings.meta_title_id || `${companyName} - Manufaktur Kantong Plastik Ramah Lingkungan`),
     titleEn: p.name_en ? `${p.name_en} | ${companyName}` : (p.name_id ? `${p.name_id} | ${companyName}` : (safeSettings.meta_title_en || `${companyName} - Eco-Friendly Degradable Plastic Bag Manufacturer`)),
     descId: p.short_description_id || safeSettings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.',
     descEn: p.short_description_en || p.short_description_id || safeSettings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.',
-    ogImage: p.image_url || '/images/hero-factory-precision.webp'
+    ogImage: firstGalleryUrl || p.image_url || '/images/hero-factory-precision.webp'
   },
   sources: {
     titleId: '#name_id',

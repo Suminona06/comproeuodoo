@@ -5,7 +5,8 @@ import {
   SEO_META_TITLE_MAX_LEN,
   SEO_META_DESC_MAX_LEN,
   SEO_OG_IMAGE_MAX_LEN,
-  isAllowedSeoOgImageUrl
+  isAllowedSeoOgImageUrl,
+  stripControlChars
 } from '../utils/pageSeoMeta.js';
 import {
   SettingValidationError,
@@ -18,12 +19,6 @@ const SEO_TEXT_FIELD_SPECS = [
   { prop: 'desc_id', label: 'Meta Description (ID)', maxLen: SEO_META_DESC_MAX_LEN },
   { prop: 'desc_en', label: 'Meta Description (EN)', maxLen: SEO_META_DESC_MAX_LEN }
 ];
-
-function stripControlChars(value) {
-  return [...value]
-    .map((ch) => (ch.charCodeAt(0) <= 31 || ch.charCodeAt(0) === 127 ? ' ' : ch))
-    .join('');
-}
 
 function validateSeoTextField(rawValue, spec, slotLabel) {
   if (typeof rawValue !== 'string' && typeof rawValue !== 'number') {

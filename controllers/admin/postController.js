@@ -8,6 +8,7 @@ import {
   bulkDeleteAdminPosts,
   uploadPostEditorImage
 } from '../../services/postService.js';
+import { resolveEntitySeoValues } from '../../utils/entitySeoHelper.js';
 import logger from '../../utils/logger.js';
 
 const postRedirect = (res, type, message) =>
@@ -21,6 +22,7 @@ function renderCreateError(req, res, result) {
     categories: result.categories,
     error: result.error,
     formData: req.body,
+    seoValues: resolveEntitySeoValues(req.body),
     csrfToken: res.locals.csrfToken || ''
   });
 }
@@ -31,6 +33,7 @@ function renderEditError(req, res, result) {
     pageTitle: 'Edit Artikel',
     activeNav: 'posts',
     post: { ...result.post, ...req.body },
+    seoValues: resolveEntitySeoValues({ ...result.post, ...req.body }),
     categories: result.categories,
     error: result.error,
     csrfToken: res.locals.csrfToken || ''
@@ -105,6 +108,7 @@ export const postController = {
         pageTitle: 'Edit Artikel',
         activeNav: 'posts',
         post: result.post,
+        seoValues: resolveEntitySeoValues(result.post),
         categories: result.categories,
         error: null,
         csrfToken: res.locals.csrfToken || ''

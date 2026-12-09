@@ -2,7 +2,8 @@ import {
   SEO_META_TITLE_MAX_LEN,
   SEO_META_DESC_MAX_LEN,
   SEO_OG_IMAGE_MAX_LEN,
-  isAllowedSeoOgImageUrl
+  isAllowedSeoOgImageUrl,
+  stripControlChars
 } from './pageSeoMeta.js';
 import { stripHtmlTags } from '../services/settingFooterService.js';
 
@@ -12,12 +13,6 @@ const ENTITY_SEO_TEXT_SPECS = [
   { key: 'meta_description_id', legacyKey: 'meta_desc_id', label: 'Meta Description (ID)', maxLen: SEO_META_DESC_MAX_LEN },
   { key: 'meta_description_en', legacyKey: 'meta_desc_en', label: 'Meta Description (EN)', maxLen: SEO_META_DESC_MAX_LEN }
 ];
-
-function stripControlChars(value) {
-  return [...value]
-    .map((ch) => (ch.charCodeAt(0) <= 31 || ch.charCodeAt(0) === 127 ? ' ' : ch))
-    .join('');
-}
 
 function pickEntityInput(safeBody, spec) {
   if (safeBody[spec.key] !== undefined && safeBody[spec.key] !== null) {
@@ -84,4 +79,22 @@ export function resolveEntitySeoValues(entity) {
     meta_description_en: pickEntityText(safe, 'meta_description_en', 'meta_desc_en'),
     og_image: pickEntityText(safe, 'og_image')
   };
+}
+
+const toSafeObject = (val) => (val && typeof val === 'object' && !Array.isArray(val) ? val : {});
+
+const hasEntityFieldInput = (safeBody, spec) => (
+  safeBody[spec.key] !== undefined || Boolean(spec.legacyKey && safeBody[spec.legacyKey] !== undefined)
+);
+
+export function pickPresentEntitySeoFields(body, seoFields) {
+  const safeBody = toSafeObject(body);
+  const resolved = seoFields || validateEntitySeoFields(safeBody).seoFields;
+  if (!resolved) return {};
+  const updates = {};
+  for (const spec of ENTITY_SEO_TEXT_SPECS) {
+    if (hasEntityFieldInput(safeBody, spec)) updates[spec.key] = resolved[spec.key];
+  }
+  if (safeBody.og_image !== undefined) updates.og_image = resolved.og_image;
+  return updates;
 }

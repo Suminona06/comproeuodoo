@@ -5,6 +5,7 @@ import {
   buildProductErrorData
 } from '../../services/publicProductService.js';
 import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
+import { applySeoTextFields } from '../../utils/pageSeoMeta.js';
 import logger from '../../utils/logger.js';
 
 function buildContext(req, res) {
@@ -27,17 +28,6 @@ function isFragmentRequest(req) {
 function applyCatalogNoIndex(res, noindex) {
   if (noindex && res.locals?.seo) {
     res.locals.seo.robots = 'noindex, follow';
-  }
-}
-
-function applySeoTextFields(seo, title, description) {
-  if (title) {
-    seo.title = title;
-    seo.ogTitle = title;
-  }
-  if (description) {
-    seo.description = description;
-    seo.ogDescription = description;
   }
 }
 

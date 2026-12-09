@@ -6,7 +6,7 @@ import {
 } from '../../services/publicPostService.js';
 import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
 import { localizePath } from '../../utils/localeUrl.js';
-import { isAllowedSeoOgImageUrl } from '../../utils/pageSeoMeta.js';
+import { isAllowedSeoOgImageUrl, applySeoTextFields } from '../../utils/pageSeoMeta.js';
 import logger from '../../utils/logger.js';
 
 const MAX_META_DESC_LENGTH = 160;
@@ -47,17 +47,6 @@ function resolveArticleOgImage(req, post) {
     return cleanBase ? `${cleanBase}${rawImg}` : rawImg;
   }
   return rawImg;
-}
-
-function applySeoTextFields(seo, title, description) {
-  if (title) {
-    seo.title = title;
-    seo.ogTitle = title;
-  }
-  if (description) {
-    seo.description = description;
-    seo.ogDescription = description;
-  }
 }
 
 function applyArticleDetailSeo(req, res, viewData, lang) {

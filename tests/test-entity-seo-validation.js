@@ -7,7 +7,8 @@ import {
 } from '../utils/pageSeoMeta.js';
 import {
   validateEntitySeoFields,
-  resolveEntitySeoValues
+  resolveEntitySeoValues,
+  pickPresentEntitySeoFields
 } from '../utils/entitySeoHelper.js';
 
 function hasAnyControlChar(value) {
@@ -199,6 +200,18 @@ describe('T-527: entitySeoHelper validation & resolution', () => {
         meta_desc_id: 'Should not override explicit empty'
       }).meta_description_id,
       ''
+    );
+  });
+
+  it('picks only present SEO fields on partial update and maps explicit empty to null', () => {
+    assert.deepEqual(pickPresentEntitySeoFields({ name_id: 'Only Name' }), {});
+    assert.deepEqual(
+      pickPresentEntitySeoFields({ meta_title_id: 'Judul', og_image: '' }),
+      { meta_title_id: 'Judul', og_image: null }
+    );
+    assert.deepEqual(
+      pickPresentEntitySeoFields({ meta_desc_en: 'Legacy EN' }),
+      { meta_description_en: 'Legacy EN' }
     );
   });
 });

@@ -101,6 +101,8 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       );
       assert.equal(updated.sort_order, 8);
       assert.equal(updated.show_description_tab, 0);
+      assert.equal(Object.hasOwn(updated, 'og_image'), false);
+      assert.equal(Object.hasOwn(updated, 'meta_title_id'), false);
 
       assert.equal(parseShowDescriptionTab('1'), 1);
       assert.equal(parseShowDescriptionTab(1), 1);

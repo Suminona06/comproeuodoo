@@ -6,7 +6,7 @@ import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 import { sanitizeArticleHtml } from '../utils/sanitizer.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
-import { validateEntitySeoFields } from '../utils/entitySeoHelper.js';
+import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
 
 export const ALLOWED_EDITOR_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -119,7 +119,7 @@ function buildUpdatePostPayload(body, post, sanitizeFn, seoFields) {
     status: postStatus,
     scheduled_at: parseScheduledAt(body.status, body.scheduled_at),
     is_headline: parseHeadlineFlag(body.is_headline),
-    ...resolvePostSeoFields(body, seoFields)
+    ...pickPresentEntitySeoFields(body, seoFields)
   };
 }
 

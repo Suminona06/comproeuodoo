@@ -135,13 +135,7 @@
     pathPrefix: '/news/',
     ogInputId: 'post_og_image',
     titleSuffix: ` | ${companyName}`,
-    values: {
-      meta_title_id: fd.meta_title_id || '',
-      meta_title_en: fd.meta_title_en || '',
-      meta_description_id: fd.meta_description_id ?? fd.meta_desc_id ?? '',
-      meta_description_en: fd.meta_description_en ?? fd.meta_desc_en ?? '',
-      og_image: fd.og_image || ''
-    },
+    values: typeof seoValues !== 'undefined' ? seoValues : fd,
     fallbacks: {
       titleId: fd.title_id ? `${fd.title_id} | ${companyName}` : (safeSettings.meta_title_id || `${companyName} - Manufaktur Kantong Plastik Ramah Lingkungan`),
       titleEn: fd.title_en ? `${fd.title_en} | ${companyName}` : (fd.title_id ? `${fd.title_id} | ${companyName}` : (safeSettings.meta_title_en || `${companyName} - Eco-Friendly Degradable Plastic Bag Manufacturer`)),
