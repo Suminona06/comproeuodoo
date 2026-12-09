@@ -55,7 +55,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `npm run lint && node --test tests/test-public-services.js`
 
-- [ ] **T-530** `[Tier: Hydrogen Medium]` Ekstrak CSS Komponen Panel SEO ke `public/css/admin/seo-panel.css`
+- [x] **T-530** `[Tier: Hydrogen Medium]` Ekstrak CSS Komponen Panel SEO ke `public/css/admin/seo-panel.css` `[DONE]`
   - **File Terdampak (4):** `public/css/admin/seo-panel.css` (baru), `public/css/admin/page-settings.css`, `tests/helpers/readAdminCss.js`, `tests/test-admin-css-modular.js`.
   - **Langkah Kerja:**
     1. Pindahkan `.stg-field-head`, `.stg-char-count*`, `.stg-seo-*`, `@media (max-width: 1024px)`, `@media (max-width: 768px)`, dan `@media (prefers-reduced-motion: reduce)` untuk `.stg-seo-workspace *` dari `public/css/admin/page-settings.css` ke `public/css/admin/seo-panel.css`.
