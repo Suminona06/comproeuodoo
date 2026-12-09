@@ -28,7 +28,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `npm run lint && node --test tests/test-entity-seo-validation.js`
 
-- [ ] **T-528** `[Tier: Argon Medium]` Integrasikan Validasi & Simpan SEO Entitas + Perbaiki Bug A1 di Produk & Artikel
+- [x] **T-528** `[Tier: Argon Medium]` Integrasikan Validasi & Simpan SEO Entitas + Perbaiki Bug A1 di Produk & Artikel `[DONE]`
   - **Dugaan Akar Masalah (Bug A1):** `buildProductSeoFields` (`services/productService.js`) dan `buildPostSeoFields` (`services/postService.js`) hanya membaca `body.meta_desc_*`, belum membaca `body.og_image`, belum memvalidasi panjang/whitelist; `productController.editView` mematok `error: null` bukan `req.query.error || null`.
   - **File Terdampak (3):** `services/productService.js`, `services/postService.js`, `controllers/admin/productController.js`.
   - **Langkah Kerja:**

@@ -205,7 +205,7 @@ export const productController = {
         product: result.product,
         categories: result.categories,
         productsList: result.productsList,
-        error: null,
+        error: req.query?.error || null,
         csrfToken: res.locals?.csrfToken || ''
       });
     } catch (err) {

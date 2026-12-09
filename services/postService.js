@@ -6,6 +6,7 @@ import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 import { sanitizeArticleHtml } from '../utils/sanitizer.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
+import { validateEntitySeoFields } from '../utils/entitySeoHelper.js';
 
 export const ALLOWED_EDITOR_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -51,13 +52,9 @@ function parseScheduledAt(status, rawScheduledAt) {
   return status === 'scheduled' && rawScheduledAt ? new Date(rawScheduledAt) : null;
 }
 
-function buildPostSeoFields(body) {
-  return {
-    meta_title_id: body.meta_title_id || null,
-    meta_title_en: body.meta_title_en || null,
-    meta_desc_id: body.meta_desc_id || null,
-    meta_desc_en: body.meta_desc_en || null
-  };
+function resolvePostSeoFields(body, seoFields) {
+  if (seoFields) return seoFields;
+  return validateEntitySeoFields(body).seoFields || {};
 }
 
 function resolveOptionalHtml(rawVal, fallback, sanitizeFn) {
@@ -92,7 +89,7 @@ async function resolveCoverForUpdate(body, file, d) {
   return body.image_url ? String(body.image_url).trim() : null;
 }
 
-function buildCreatePostPayload(body, titleId, cleanSlug, imageUrl, sanitizeFn) {
+function buildCreatePostPayload(body, titleId, cleanSlug, imageUrl, sanitizeFn, seoFields) {
   const postStatus = body.status || 'draft';
   return {
     title_id: titleId,
@@ -106,11 +103,11 @@ function buildCreatePostPayload(body, titleId, cleanSlug, imageUrl, sanitizeFn) 
     status: postStatus,
     scheduled_at: parseScheduledAt(postStatus, body.scheduled_at),
     is_headline: parseHeadlineFlag(body.is_headline),
-    ...buildPostSeoFields(body)
+    ...resolvePostSeoFields(body, seoFields)
   };
 }
 
-function buildUpdatePostPayload(body, post, sanitizeFn) {
+function buildUpdatePostPayload(body, post, sanitizeFn, seoFields) {
   const postStatus = body.status || post.status;
   return {
     title_id: trimOrNull(body.title_id) || post.title_id,
@@ -122,12 +119,12 @@ function buildUpdatePostPayload(body, post, sanitizeFn) {
     status: postStatus,
     scheduled_at: parseScheduledAt(body.status, body.scheduled_at),
     is_headline: parseHeadlineFlag(body.is_headline),
-    ...buildPostSeoFields(body)
+    ...resolvePostSeoFields(body, seoFields)
   };
 }
 
-async function preparePostUpdateData(body, post, cleanSlug, file, d) {
-  const updateData = buildUpdatePostPayload(body, post, d.sanitizeArticleHtml);
+async function preparePostUpdateData(body, post, cleanSlug, file, d, seoFields) {
+  const updateData = buildUpdatePostPayload(body, post, d.sanitizeArticleHtml, seoFields);
   if (cleanSlug !== post.slug) updateData.slug = cleanSlug;
   const imageUrl = await resolveCoverForUpdate(body, file, d);
   if (imageUrl !== undefined) updateData.image_url = imageUrl;
@@ -189,9 +186,12 @@ export async function createAdminPost(rawBody, file, deps = {}) {
   );
   if (slugCheck.error) return validationFail(d.postCategoryModel, slugCheck.error);
 
+  const seoCheck = validateEntitySeoFields(body);
+  if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error);
+
   const imageUrl = await resolveCoverForCreate(body, file, d);
   const id = await d.postModel.create(
-    buildCreatePostPayload(body, titleId, slugCheck.slug, imageUrl, d.sanitizeArticleHtml)
+    buildCreatePostPayload(body, titleId, slugCheck.slug, imageUrl, d.sanitizeArticleHtml, seoCheck.seoFields)
   );
   d.invalidateSitemapCache();
   return { status: 'ok', id, message: 'Artikel berhasil disimpan.' };
@@ -213,7 +213,10 @@ export async function updateAdminPost(id, rawBody, file, deps = {}) {
   );
   if (slugCheck.error) return validationFail(d.postCategoryModel, slugCheck.error, { post });
 
-  const updateData = await preparePostUpdateData(body, post, slugCheck.slug, file, d);
+  const seoCheck = validateEntitySeoFields(body);
+  if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error, { post });
+
+  const updateData = await preparePostUpdateData(body, post, slugCheck.slug, file, d, seoCheck.seoFields);
   await d.postModel.update(id, updateData);
   await finalizePostUpdate(post, slugCheck.slug, file, d);
   return { status: 'ok', message: 'Artikel berhasil diperbarui.' };
