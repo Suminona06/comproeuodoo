@@ -18,7 +18,7 @@ const DEFAULT_WA_MESSAGE = 'Halo PT Euodoo, saya ingin berkonsultasi mengenai pe
 const DEFAULT_MAPS_EMBED = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126748.56347862248!2d107.5731168!3d-6.9034443!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e6398252477f%3A0x146a1f93d3e215ac!2sBandung%2C%20Bandung%20City%2C%20West%20Java!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid';
 const DEFAULT_CTA_PAGES = {
   home: 1, about: 1, products: 1, product_detail: 1,
-  capabilities: 1, news: 1, news_detail: 1, contact: 0, 404: 0
+  news: 1, news_detail: 1, contact: 0, 404: 0
 };
 
 const SOCIAL_PLATFORMS = ['linkedin', 'instagram', 'facebook', 'youtube'];

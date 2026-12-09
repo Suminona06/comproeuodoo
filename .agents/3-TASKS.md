@@ -156,7 +156,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && npm run lint:views`
 
-- [ ] **T-538** `[Tier: Hydrogen Medium]` Bersihkan Key `capabilities` pada Global CTA (View, Model & Service)
+- [x] **T-538** `[Tier: Hydrogen Medium]` Bersihkan Key `capabilities` pada Global CTA (View, Model & Service) `[DONE]`
   - **File Terdampak (4):** `views/admin/home-content/partials/tab-cta.ejs`, `views/partials/cta-global.ejs`, `models/homeContentModel.js`, `services/homeContentService.js`.
   - **Langkah Kerja:**
     1. Hapus item `{ key: 'capabilities', ... }` dari `pagesList` dan ubah teks `(9 Halaman)` -> `(8 Halaman)` pada `views/admin/home-content/partials/tab-cta.ejs`.
@@ -169,7 +169,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && npm run lint:views`
 
-- [ ] **T-539** `[Tier: Hydrogen Medium]` Bersihkan Default CTA Middleware & Kamus i18n `capabilities`
+- [x] **T-539** `[Tier: Hydrogen Medium]` Bersihkan Default CTA Middleware & Kamus i18n `capabilities` `[DONE]`
   - **File Terdampak (3):** `middleware/settingsMiddleware.js`, `locales/id.json`, `locales/en.json`.
   - **Langkah Kerja:**
     1. Hapus `capabilities: 1` dari `DEFAULT_CTA_PAGES` di `middleware/settingsMiddleware.js`.

@@ -153,7 +153,6 @@ export const homeContentModel = {
           about: 1,
           products: 1,
           product_detail: 1,
-          capabilities: 1,
           news: 1,
           news_detail: 1,
           contact: 0,

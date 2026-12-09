@@ -9,7 +9,6 @@ const CTA_PAGE_KEYS = [
   'about',
   'products',
   'product_detail',
-  'capabilities',
   'news',
   'news_detail',
   'contact',
