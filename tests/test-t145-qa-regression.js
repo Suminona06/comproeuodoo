@@ -115,7 +115,7 @@ async function runTest() {
   // 3. UJI DWIBAHASA ID / EN PADA FOOTER DI SELURUH RUTE PUBLIK
   // =========================================================================
   console.log('\n[TEST 3] Verifying Bilingual ID/EN Footer Across Public Routes...');
-  const routes = ['/', '/about', '/products', '/news', '/contact', '/capabilities'];
+  const routes = ['/', '/about', '/products', '/news', '/contact'];
 
   for (const route of routes) {
     // Indonesian

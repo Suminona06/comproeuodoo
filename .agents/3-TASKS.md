@@ -246,7 +246,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `npm run lint`
 
-- [ ] **T-545** `[Tier: Hydrogen Medium]` Bersihkan Referensi `/capabilities` pada 4 Suite Regresi Historis
+- [x] **T-545** `[Tier: Hydrogen Medium]` Bersihkan Referensi `/capabilities` pada 4 Suite Regresi Historis `[DONE]`
   - **File Terdampak (4):** `tests/test-audit-recommendations.js`, `tests/test-t145-qa-regression.js`, `tests/test-t293-full-regression-qa.js`, `tests/test-rebrand-visual-functional.js`.
   - **Langkah Kerja:**
     1. Hapus `'views/public/capabilities.ejs'` dari daftar file audit di `tests/test-audit-recommendations.js`.
@@ -258,7 +258,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && node --test tests/test-audit-recommendations.js`
 
-- [ ] **T-546** `[Tier: High]` QA Regresi Penuh & E2E Playwright Entity SEO + Penghapusan Capabilities
+- [x] **T-546** `[Tier: High]` QA Regresi Penuh & E2E Playwright Entity SEO + Penghapusan Capabilities `[DONE]`
   - **File Terdampak (2):** `tests/test-entity-seo-e2e.js` (baru), `tests/test-regression-t157.js` (hapus baris `/capabilities`).
   - **Langkah Kerja:**
     1. Buat suite Playwright `tests/test-entity-seo-e2e.js` yang memverifikasi:
