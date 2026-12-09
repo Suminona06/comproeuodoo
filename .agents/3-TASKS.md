@@ -68,7 +68,7 @@
   - **Skill:** `antislop-ui`, `antislop-layoutmobile`.
   - **Verifikasi:** `npm run lint:views && node --test tests/test-admin-css-modular.js`
 
-- [ ] **T-531** `[Tier: Argon Medium]` Buat Partial EJS Reusable Panel SEO & Pasang di Form Produk
+- [x] **T-531** `[Tier: Argon Medium]` Buat Partial EJS Reusable Panel SEO & Pasang di Form Produk `[DONE]`
   - **File Terdampak (4):** `views/partials/admin-seo-panel.ejs` (baru), `views/admin/products/partials/seo.ejs`, `views/admin/products/create.ejs`, `views/admin/products/edit.ejs`.
   - **Langkah Kerja:**
     1. Buat `views/partials/admin-seo-panel.ejs` (`<= 115` baris, 0 inline style/handler/komentar HTML, seluruh output escaped `<%= ... %>`) merender `.stg-seo-workspace` 2 kolom (kiri: Judul SEO ID/EN `<= 70` + counter, Deskripsi SEO ID/EN `<= 160` + counter, Gambar OG 1200x630 via `.media-picker-component`; kanan: Pratinjau Langsung SERP + OG Card + toggle `ID`/`EN`).
@@ -80,7 +80,7 @@
   - **Skill:** `antislop-ui`, `antislop-human`.
   - **Verifikasi:** `npm run lint:views`
 
-- [ ] **T-532** `[Tier: Hydrogen Medium]` Pasang Partial Panel SEO di Form Artikel & Daftarkan `seo-panel.css` di Admin Header
+- [x] **T-532** `[Tier: Hydrogen Medium]` Pasang Partial Panel SEO di Form Artikel & Daftarkan `seo-panel.css` di Admin Header `[DONE]`
   - **File Terdampak (3):** `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `views/partials/admin-header.ejs`.
   - **Langkah Kerja:**
     1. Ganti card statis `3. Pengaturan SEO & Open Graph` di `views/admin/posts/create.ejs` dan `views/admin/posts/edit.ejs` dengan `include('../../partials/admin-seo-panel', ...)` memakai `slot: 'post'`, `ogInputId: 'post_og_image'`, nilai `post.meta_description_id ?? post.meta_desc_id ?? ''` (perbaikan Bug A1), `post.og_image || ''`, path `/news/<slug>`, serta `data-source-*` (`#title_id`, `#title_en`, `#slug`, `#post_image_url`).
@@ -92,7 +92,7 @@
   - **Skill:** `antislop-ui`.
   - **Verifikasi:** `npm run lint:views && node --test tests/test-admin-css-modular.js`
 
-- [ ] **T-533** `[Tier: Argon Medium]` Refaktor JS Inti Live Preview & Validasi Klien untuk SEO Settings, Produk & Artikel
+- [x] **T-533** `[Tier: Argon Medium]` Refaktor JS Inti Live Preview & Validasi Klien untuk SEO Settings, Produk & Artikel `[DONE]`
   - **File Terdampak (3):** `public/js/admin-seo-preview.js` (baru), `public/js/admin-seo-settings.js`, `public/js/admin-entity-seo.js` (baru).
   - **Langkah Kerja:**
     1. Ekstrak fungsi inti bersama ke `public/js/admin-seo-preview.js` (`<= 160` baris, fungsi `<= 40` baris, 0 `innerHTML`, CSP-safe): `updateSeoFieldCounter`, `syncSlotPreview` (mendukung pembacaan fallback dinamis real-time dari `data-source-*` sesuai Keputusan 2a + slug preview), `bindPreviewSwitches`, `initSeoCounters`, dan `validateSeoFields` (SweetAlert2/inline focus & `is-invalid`).

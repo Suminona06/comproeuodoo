@@ -1,27 +1,36 @@
 <%
   const p = typeof product !== 'undefined' ? product : (typeof formData !== 'undefined' ? formData : {});
+  const safeSettings = typeof settings !== 'undefined' && settings ? settings : {};
+  const companyName = safeSettings.company_name || 'PT Euodoo Plastic';
+  const slugPath = p.slug ? `/products/${p.slug}` : '/products/<slug>';
 %>
-<div class="form-card">
-  <div class="form-card-title">5. Pengaturan Meta SEO (Mesin Pencari Google)</div>
-  <div class="form-row-2">
-    <div class="form-group">
-      <label class="form-label" for="meta_title_id">Meta Title (ID)</label>
-      <input type="text" id="meta_title_id" name="meta_title_id" class="form-input" placeholder="Judul pada tab browser &amp; Google" value="<%= p.meta_title_id || '' %>">
-    </div>
-    <div class="form-group">
-      <label class="form-label" for="meta_title_en">Meta Title (EN)</label>
-      <input type="text" id="meta_title_en" name="meta_title_en" class="form-input" placeholder="Browser title for English visitors" value="<%= p.meta_title_en || '' %>">
-    </div>
-  </div>
-  <div class="form-row-2">
-    <div class="form-group">
-      <label class="form-label" for="meta_desc_id">Meta Description (ID)</label>
-      <textarea id="meta_desc_id" name="meta_desc_id" class="form-textarea" placeholder="Ringkasan 1-2 kalimat untuk snippet Google pencarian Indonesia..."><%= p.meta_desc_id || '' %></textarea>
-    </div>
-    <div class="form-group">
-      <label class="form-label" for="meta_desc_en">Meta Description (EN)</label>
-      <textarea id="meta_desc_en" name="meta_desc_en" class="form-textarea" placeholder="1-2 sentences summary for Google English snippets..."><%= p.meta_desc_en || '' %></textarea>
-    </div>
-  </div>
-</div>
+<%- include('../../../partials/admin-seo-panel', {
+  slot: 'product',
+  heading: '5. Pengaturan SEO & Open Graph',
+  path: slugPath,
+  pathPrefix: '/products/',
+  ogInputId: 'product_og_image',
+  titleSuffix: ` | ${companyName}`,
+  values: {
+    meta_title_id: p.meta_title_id || '',
+    meta_title_en: p.meta_title_en || '',
+    meta_description_id: p.meta_description_id ?? p.meta_desc_id ?? '',
+    meta_description_en: p.meta_description_en ?? p.meta_desc_en ?? '',
+    og_image: p.og_image || ''
+  },
+  fallbacks: {
+    titleId: p.name_id ? `${p.name_id} | ${companyName}` : (safeSettings.meta_title_id || `${companyName} - Manufaktur Kantong Plastik Ramah Lingkungan`),
+    titleEn: p.name_en ? `${p.name_en} | ${companyName}` : (p.name_id ? `${p.name_id} | ${companyName}` : (safeSettings.meta_title_en || `${companyName} - Eco-Friendly Degradable Plastic Bag Manufacturer`)),
+    descId: p.short_description_id || safeSettings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.',
+    descEn: p.short_description_en || p.short_description_id || safeSettings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.',
+    ogImage: p.image_url || '/images/hero-factory-precision.webp'
+  },
+  sources: {
+    titleId: '#name_id',
+    titleEn: '#name_en',
+    descId: '#short_description_id',
+    descEn: '#short_description_en',
+    ogImage: '#product_image_url'
+  }
+}) %>
 
