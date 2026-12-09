@@ -1,0 +1,84 @@
+<%
+  const titleIdKey = page.keys.title_id;
+  const titleEnKey = page.keys.title_en;
+  const descIdKey = page.keys.desc_id;
+  const descEnKey = page.keys.desc_en;
+  const ogKey = page.keys.og_image;
+  const titleIdVal = settings[titleIdKey] || '';
+  const titleEnVal = settings[titleEnKey] || '';
+  const descIdVal = settings[descIdKey] || '';
+  const descEnVal = settings[descEnKey] || '';
+  const ogVal = settings[ogKey] || '';
+%>
+<div id="seo-tab-<%= page.slot %>" class="about-tab-pane <%= isFirst ? 'active' : '' %>" role="tabpanel" aria-labelledby="seo-btn-<%= page.slot %>">
+  <div class="stg-seo-workspace">
+    <section class="form-card stg-seo-form-card" aria-labelledby="seo-heading-<%= page.slot %>">
+      <div class="stg-seo-page-head">
+        <h2 class="stg-seo-page-title" id="seo-heading-<%= page.slot %>"><%= page.label %></h2>
+        <code class="stg-seo-page-path"><%= page.path %></code>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= titleIdKey %>">Judul SEO (ID)</label>
+            <span class="stg-char-count" id="<%= titleIdKey %>_count" aria-live="polite"><%= titleIdVal.length %> / <%= SEO_META_TITLE_MAX_LEN %></span>
+          </div>
+          <input type="text" id="<%= titleIdKey %>" name="<%= titleIdKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleIdVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_id" data-seo-counter-target="<%= titleIdKey %>_count" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleIdKey %>_count">
+        </div>
+
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= titleEnKey %>">Judul SEO (EN)</label>
+            <span class="stg-char-count" id="<%= titleEnKey %>_count" aria-live="polite"><%= titleEnVal.length %> / <%= SEO_META_TITLE_MAX_LEN %></span>
+          </div>
+          <input type="text" id="<%= titleEnKey %>" name="<%= titleEnKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleEnVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_en" data-seo-counter-target="<%= titleEnKey %>_count" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleEnKey %>_count">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= descIdKey %>">Deskripsi SEO (ID)</label>
+            <span class="stg-char-count" id="<%= descIdKey %>_count" aria-live="polite"><%= descIdVal.length %> / <%= SEO_META_DESC_MAX_LEN %></span>
+          </div>
+          <textarea id="<%= descIdKey %>" name="<%= descIdKey %>" class="form-textarea stg-seo-textarea" rows="3" maxlength="<%= SEO_META_DESC_MAX_LEN %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="desc_id" data-seo-counter-target="<%= descIdKey %>_count" data-seo-max="<%= SEO_META_DESC_MAX_LEN %>" aria-describedby="<%= descIdKey %>_count"><%= descIdVal %></textarea>
+        </div>
+
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= descEnKey %>">Deskripsi SEO (EN)</label>
+            <span class="stg-char-count" id="<%= descEnKey %>_count" aria-live="polite"><%= descEnVal.length %> / <%= SEO_META_DESC_MAX_LEN %></span>
+          </div>
+          <textarea id="<%= descEnKey %>" name="<%= descEnKey %>" class="form-textarea stg-seo-textarea" rows="3" maxlength="<%= SEO_META_DESC_MAX_LEN %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="desc_en" data-seo-counter-target="<%= descEnKey %>_count" data-seo-max="<%= SEO_META_DESC_MAX_LEN %>" aria-describedby="<%= descEnKey %>_count"><%= descEnVal %></textarea>
+        </div>
+      </div>
+
+      <div class="form-group stg-seo-og-wrap">
+        <label class="form-label" for="<%= ogKey %>">Gambar OG (1200&times;630)</label>
+        <div class="media-picker-component">
+          <input type="hidden" id="<%= ogKey %>" name="<%= ogKey %>" value="<%= ogVal %>" data-seo-slot="<%= page.slot %>" data-seo-field="og_image">
+          <div class="media-picker-preview-box stg-seo-og-preview">
+            <img src="<%= ogVal %>" alt="Pratinjau OG <%= page.label %>" class="stg-seo-og-img <%= ogVal ? 'adm-d-block' : 'adm-d-none' %>">
+            <div class="media-picker-empty <%= ogVal ? 'adm-d-none' : 'adm-d-flex' %>">
+              <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span>Gambar bawaan aktif</span>
+            </div>
+          </div>
+          <div class="media-picker-ctrls">
+            <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm btn-open-media-picker" data-target="<%= ogKey %>" data-picker-type="image" aria-label="Pilih gambar OG <%= page.label %>">
+              <svg class="adm-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span>Pilih Media</span>
+            </button>
+            <button type="button" class="adm-btn adm-btn-danger adm-btn-sm btn-clear-media <%= ogVal ? 'adm-d-inline-flex' : 'adm-d-none' %>" aria-label="Hapus gambar OG <%= page.label %>">
+              <svg class="adm-btn-icon adm-btn-icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <%- include('./seo-live-preview', { page, settings, ogVal, titleIdVal, titleEnVal, descIdVal, descEnVal }) %>
+  </div>
+</div>

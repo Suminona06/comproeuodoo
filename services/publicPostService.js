@@ -138,6 +138,9 @@ export async function fetchRelatedPosts(post, deps = {}) {
 
 function resolveDetailTitle(post, context = {}) {
   const lang = context.currentLang || 'id';
+  const rawCustom = lang === 'en' ? post.meta_title_en : post.meta_title_id;
+  const customTitle = String(rawCustom || '').replace(/<[^>]*>?/gm, '').trim();
+  if (customTitle) return customTitle;
   const postTitle = lang === 'en' ? (post.title_en || post.title_id) : post.title_id;
   return `${postTitle} | ${resolveCompanyName(context.settings)}`;
 }

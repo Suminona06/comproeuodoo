@@ -26,7 +26,8 @@ export const ADMIN_CSS_FILES = [
   'page-org-contact.css',
   'page-home.css',
   'page-about.css',
-  'page-settings.css'
+  'page-settings.css',
+  'seo-panel.css'
 ];
 
 export function readAdminTokensCss() {

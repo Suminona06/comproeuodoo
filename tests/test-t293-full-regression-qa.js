@@ -118,7 +118,6 @@ async function runFullRegressionQA() {
       { path: '/', name: 'public-home' },
       { path: '/about', name: 'public-about' },
       { path: '/products', name: 'public-products' },
-      { path: '/capabilities', name: 'public-capabilities' },
       { path: '/news', name: 'public-news' },
       { path: '/contact', name: 'public-contact' }
     ];
@@ -157,7 +156,6 @@ async function runFullRegressionQA() {
       { path: '/admin/leads', name: 'admin-leads' },
       { path: '/admin/users', name: 'admin-users' },
       { path: '/admin/brands', name: 'admin-brands' },
-      { path: '/admin/capabilities', name: 'admin-capabilities' },
       { path: '/admin/contact', name: 'admin-contact' },
       { path: '/admin/hero-banners', name: 'admin-hero-banners' },
       { path: '/admin/product-categories', name: 'admin-product-categories' },

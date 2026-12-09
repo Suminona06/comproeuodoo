@@ -8,6 +8,8 @@
     : 'berita';
   const initialTitleKey = 'news.headline_title_' + initialType;
   const initialAriaKey = 'news.headline_aria_' + initialType;
+  const hlLang = typeof currentLangCode !== 'undefined' ? currentLangCode : (typeof currentLang !== 'undefined' ? currentLang : 'id');
+  const toLocalePath = typeof localePath === 'function' ? localePath : (u) => (hlLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
 %>
 <% if (headlinesList.length > 0) { %>
   <section class="nwl-sec-headline" id="nwlHeadlineSec" aria-label="<%= t(initialAriaKey) %>" <%= isHidden ? 'hidden' : '' %>>
@@ -30,6 +32,7 @@
               const isHlPlaceholder = !(hl.cover_image && hl.cover_image.trim());
               const hlImage = isHlPlaceholder ? '/uploads/media/media-1792035656935-732682512.webp' : hl.cover_image.trim();
               const hlType = hl.type || 'berita';
+              const hlUrl = toLocalePath('/news/' + encodeURIComponent(hl.slug));
             %>
             <div class="nwl-slide <%= idx === 0 ? 'active' : '' %>" data-slide-index="<%= idx %>" data-post-type="<%= hlType %>" role="group" aria-roledescription="slide" aria-label="<%= (idx + 1) + ' / ' + headlinesList.length %>" <%= idx !== 0 ? 'aria-hidden="true"' : '' %>>
               <div class="nwl-slide-grid">
@@ -43,7 +46,7 @@
                     </time>
                   <% } %>
                   <h3 class="nwl-slide-title">
-                    <a href="/news/<%= hl.slug %>" class="nwl-slide-title-link" <%= idx !== 0 ? 'tabindex="-1"' : '' %>>
+                    <a href="<%= hlUrl %>" class="nwl-slide-title-link" <%= idx !== 0 ? 'tabindex="-1"' : '' %>>
                       <%= hlTitle %>
                     </a>
                   </h3>
@@ -53,7 +56,7 @@
                     </p>
                   <% } %>
                   <div class="nwl-slide-action">
-                    <a href="/news/<%= hl.slug %>" class="nwl-slide-link" <%= idx !== 0 ? 'tabindex="-1"' : '' %>>
+                    <a href="<%= hlUrl %>" class="nwl-slide-link" <%= idx !== 0 ? 'tabindex="-1"' : '' %>>
                       <span><%= currentLangCode === 'en' ? 'Read more' : 'Baca selengkapnya' %></span>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <line x1="5" y1="12" x2="19" y2="12"></line>

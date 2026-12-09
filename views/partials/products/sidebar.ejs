@@ -1,4 +1,14 @@
-<% const currentLangCode = typeof lang !== 'undefined' ? lang : (typeof currentLang !== 'undefined' ? currentLang : 'id'); %>
+<%
+  const currentLangCode = typeof lang !== 'undefined' ? lang : (typeof currentLang !== 'undefined' ? currentLang : 'id');
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (currentLangCode === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+  const sidebarQueryParts = [
+    search ? 'search=' + encodeURIComponent(search) : '',
+    sort && sort !== 'newest' ? 'sort=' + encodeURIComponent(sort) : ''
+  ].filter(Boolean);
+  const allProductsHref = toLocalePath('/products' + (sidebarQueryParts.length ? '?' + sidebarQueryParts.join('&') : ''));
+%>
 <aside class="plp-sidebar" id="plp-sidebar" aria-label="<%= t('products.filter_by') %>">
   <div class="plp-drawer-header">
     <h2 class="plp-sidebar-title plp-drawer-title"><%= t('products.filter_by') %></h2>
@@ -12,7 +22,7 @@
 
   <ul class="plp-sidebar-list" role="list" id="plp-sidebar-list">
     <li class="plp-sidebar-item">
-      <a href="/products<%= search ? '?search=' + encodeURIComponent(search) : '' %><%= sort && sort !== 'newest' ? (search ? '&' : '?') + 'sort=' + encodeURIComponent(sort) : '' %>"
+      <a href="<%= allProductsHref %>"
          class="plp-sidebar-link <%= !selectedCategory ? 'active' : '' %>"
          data-category=""
          aria-current="<%= !selectedCategory ? 'true' : 'false' %>">
@@ -25,7 +35,7 @@
     <% if (categories && categories.length > 0) { %>
       <% categories.forEach(cat => { %>
         <% const isActiveCat = selectedCategory && selectedCategory.id === cat.id; %>
-        <% const catHref = '/products?category=' + encodeURIComponent(cat.slug) + (search ? '&search=' + encodeURIComponent(search) : '') + (sort && sort !== 'newest' ? '&sort=' + encodeURIComponent(sort) : ''); %>
+        <% const catHref = toLocalePath('/products?category=' + encodeURIComponent(cat.slug) + (sidebarQueryParts.length ? '&' + sidebarQueryParts.join('&') : '')); %>
         <li class="plp-sidebar-item">
           <a href="<%= catHref %>"
              class="plp-sidebar-link <%= isActiveCat ? 'active' : '' %>"

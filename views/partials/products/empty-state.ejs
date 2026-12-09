@@ -1,3 +1,9 @@
+<%
+  const emptyLang = typeof currentLang !== 'undefined' ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (emptyLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+%>
 <div class="plp-empty-state">
   <h2 class="plp-empty-title">
     <%= t('products.empty_title') %>
@@ -5,7 +11,7 @@
   <p class="plp-empty-desc">
     <%= t('products.empty_desc') %>
   </p>
-  <a href="/products" class="plp-more-btn plp-empty-reset-btn">
+  <a href="<%= toLocalePath('/products') %>" class="plp-more-btn plp-empty-reset-btn">
     <%= t('products.reset_filter') %>
   </a>
 </div>

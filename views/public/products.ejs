@@ -2,6 +2,7 @@
 <%- include('../partials/navbar') %>
 
 <% const lang = typeof currentLang !== 'undefined' ? currentLang : 'id'; %>
+<% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u); %>
 <% 
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
   const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
@@ -31,7 +32,7 @@
         </p>
         <% if (heroObj && heroObj.cta_url && (lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id)) { %>
           <div class="page-hero-cta-wrap plp-hero-cta-wrap">
-            <a href="<%= heroObj.cta_url %>" class="btn btn-primary">
+            <a href="<%= toLocalePath(heroObj.cta_url) %>" class="btn btn-primary">
               <%= lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id %>
             </a>
           </div>
@@ -40,7 +41,7 @@
     </div>
   </section>
 
-  <section class="sec-products plp-section">
+  <section class="sec-products plp-section" data-products-base="<%= toLocalePath('/products') %>">
     <div class="container plp-container">
       <div class="plp-layout">
         <%- include('../partials/products/sidebar', { categories, selectedCategory, search, sort, totalAllProducts, lang }) %>
@@ -51,12 +52,20 @@
           <%- include('../partials/products/toolbar', { selectedCategory, search, sort }) %>
 
           <% if (products && products.length > 0) { %>
+            <%
+              const plpQuery = [
+                selectedCategory ? 'category=' + encodeURIComponent(selectedCategory.slug) : '',
+                search ? 'search=' + encodeURIComponent(search) : '',
+                sort && sort !== 'newest' ? 'sort=' + encodeURIComponent(sort) : ''
+              ].filter(Boolean).join('&');
+              const buildPlpPageHref = (targetPage) => toLocalePath(`/products?page=${targetPage}${plpQuery ? '&' + plpQuery : ''}`);
+            %>
             <div class="plp-grid" id="plp-products-grid">
               <%- include('partials/product-card-fragment', { products, currentLang: lang }) %>
             </div>
 
             <div class="plp-more-wrap <%= (!hasMore || totalProducts <= 9) ? 'is-hidden' : '' %>" id="plp-more-wrap">
-              <a href="/products?page=<%= page + 1 %><%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory.slug) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= sort && sort !== 'newest' ? '&sort=' + encodeURIComponent(sort) : '' %>"
+              <a href="<%= buildPlpPageHref(page + 1) %>"
                  class="plp-more-btn"
                  id="plp-load-more-btn"
                  role="button"
@@ -70,7 +79,7 @@
             <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
               <nav class="plp-pagination" aria-label="<%= t('products.pagination_aria') %>">
                 <% if (page > 1) { %>
-                  <a href="/products?page=<%= page - 1 %><%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory.slug) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= sort && sort !== 'newest' ? '&sort=' + encodeURIComponent(sort) : '' %>"
+                  <a href="<%= buildPlpPageHref(page - 1) %>"
                      class="plp-pagination-btn"
                      aria-label="<%= t('products.pagination_prev_aria') %>">
                     &larr; <%= t('products.pagination_prev') %>
@@ -78,7 +87,7 @@
                 <% } %>
 
                 <% for (let p = 1; p <= totalPages; p++) { %>
-                  <a href="/products?page=<%= p %><%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory.slug) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= sort && sort !== 'newest' ? '&sort=' + encodeURIComponent(sort) : '' %>"
+                  <a href="<%= buildPlpPageHref(p) %>"
                      class="plp-pagination-num <%= page === p ? 'active' : '' %>"
                      aria-current="<%= page === p ? 'page' : 'false' %>">
                     <%= p %>
@@ -86,7 +95,7 @@
                 <% } %>
 
                 <% if (page < totalPages) { %>
-                  <a href="/products?page=<%= page + 1 %><%= selectedCategory ? '&category=' + encodeURIComponent(selectedCategory.slug) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= sort && sort !== 'newest' ? '&sort=' + encodeURIComponent(sort) : '' %>"
+                  <a href="<%= buildPlpPageHref(page + 1) %>"
                      class="plp-pagination-btn"
                      aria-label="<%= t('products.pagination_next_aria') %>">
                     <%= t('products.pagination_next') %> &rarr;

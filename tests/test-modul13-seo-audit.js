@@ -9,6 +9,32 @@ import { generateSitemap, invalidateSitemapCache } from '../utils/sitemapGenerat
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
 
+const STATIC_ID_ROUTES = ['/', '/about', '/products', '/news', '/contact'];
+const STATIC_EN_ROUTES = ['/en', '/en/about', '/en/products', '/en/news', '/en/contact'];
+
+function assertSitemapStaticLocs(xml, baseUrl) {
+  for (const routePath of [...STATIC_ID_ROUTES, ...STATIC_EN_ROUTES]) {
+    assert.ok(xml.includes(`<loc>${baseUrl}${routePath}</loc>`), `Sitemap must include <loc>${baseUrl}${routePath}</loc>`);
+  }
+  assert.ok(!xml.includes('?lang='), 'sitemap.xml must never contain ?lang= query parameters');
+}
+
+async function assertCsrfGateOnEndpoint(endpointPath) {
+  const postNoCsrf = await fetch(`${BASE_URL}${endpointPath}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'name=Hacker&email=hacker@evil.com&message=attack'
+  });
+  assert.strictEqual(postNoCsrf.status, 403, `Missing CSRF on ${endpointPath} must be rejected with 403 Forbidden`);
+
+  const postBadCsrf = await fetch(`${BASE_URL}${endpointPath}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: '_csrf=invalid_token_12345&name=Hacker&email=hacker@evil.com&message=attack'
+  });
+  assert.strictEqual(postBadCsrf.status, 403, `Forged CSRF on ${endpointPath} must be rejected with 403 Forbidden`);
+}
+
 async function runModul13Tests() {
   console.log('--- STARTING MODUL 13 (SEO ENGINE, AUDIT & DELIVERY GATE) TESTS ---');
 
@@ -36,16 +62,13 @@ async function runModul13Tests() {
   assert.ok(sitemapXml.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'), 'Must have sitemaps namespace');
   assert.ok(sitemapXml.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), 'Must have xhtml namespace for hreflang');
 
-  // Verify static routes in sitemap
-  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}/</loc>`), 'Must include home');
-  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}/about</loc>`), 'Must include about');
-  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}/products</loc>`), 'Must include products');
-  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}/news</loc>`), 'Must include news');
-  assert.ok(sitemapXml.includes(`<loc>${BASE_URL}/contact</loc>`), 'Must include contact');
+  // Verify static ID & EN routes in sitemap and ensure zero ?lang= query params
+  assertSitemapStaticLocs(sitemapXml, BASE_URL);
 
   // Verify bilingual alternates
   assert.ok(sitemapXml.includes('hreflang="id"'), 'Must include Indonesian hreflang');
   assert.ok(sitemapXml.includes('hreflang="en"'), 'Must include English hreflang');
+  assert.ok(sitemapXml.includes('hreflang="x-default"'), 'Must include x-default hreflang');
 
   // Verify dynamic products & news in sitemap
   assert.ok(sitemapXml.includes('/products/soft-loop-handle-shopping-bag'), 'Must include published product');
@@ -57,7 +80,9 @@ async function runModul13Tests() {
   invalidateSitemapCache();
   const directXml = await generateSitemap('https://euodoo.com', { forceRefresh: true });
   assert.ok(directXml.includes('<loc>https://euodoo.com/</loc>'), 'Direct generator must format baseUrl correctly');
+  assert.ok(directXml.includes('<loc>https://euodoo.com/en</loc>'), 'Direct generator must include EN home');
   assert.ok(directXml.includes('https://euodoo.com/products/'), 'Must prefix dynamic products with domain');
+  assert.ok(!directXml.includes('?lang='), 'Direct generated sitemap must never contain ?lang=');
   console.log('  3a. Cache invalidation and domain prefixing verified: PASSED');
 
   // ==========================================
@@ -72,23 +97,10 @@ async function runModul13Tests() {
   assert.strictEqual(headers.get('origin-agent-cluster'), '?1', 'Must have Origin-Agent-Cluster');
   console.log('  4a. Helmet security headers (CSP, nosniff, SAMEORIGIN) verified: PASSED');
 
-  console.log('\n[TEST 5] Testing CSRF Protection Gate on POST endpoints...');
-  // 5a: Missing CSRF token
-  const postNoCsrf = await fetch(`${BASE_URL}/contact`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'name=Hacker&email=hacker@evil.com&message=attack'
-  });
-  assert.strictEqual(postNoCsrf.status, 403, 'Missing CSRF must be rejected with 403 Forbidden');
-
-  // 5b: Invalid CSRF token
-  const postBadCsrf = await fetch(`${BASE_URL}/contact`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: '_csrf=invalid_token_12345&name=Hacker&email=hacker@evil.com&message=attack'
-  });
-  assert.strictEqual(postBadCsrf.status, 403, 'Forged CSRF must be rejected with 403 Forbidden');
-  console.log('  5a. CSRF attack protection gate verified: PASSED');
+  console.log('\n[TEST 5] Testing CSRF Protection Gate on POST endpoints (/contact & /en/contact)...');
+  await assertCsrfGateOnEndpoint('/contact');
+  await assertCsrfGateOnEndpoint('/en/contact');
+  console.log('  5a. CSRF attack protection gate verified on /contact & /en/contact: PASSED');
 
   // ==========================================
   // SECTION 3: Performance, WebP & Caching Audit

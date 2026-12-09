@@ -1,3 +1,4 @@
+<% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => u; %>
 <section class="sec-products" id="produk">
   <div class="container">
     <% if (categories.title || categories.subtitle) { %>
@@ -14,7 +15,7 @@
     <% if (categories.items.length > 0) { %>
       <div class="hcat-grid <%= categories.colsClass %> reveal">
         <% categories.items.forEach((cat) => { %>
-          <a href="/products?category=<%= cat.slug %>" class="hcat-panel" aria-label="<%= cat.ariaLabel %>">
+          <a href="<%= toLocalePath('/products?category=' + cat.slug) %>" class="hcat-panel" aria-label="<%= cat.ariaLabel %>">
             <img class="hcat-img" src="<%= cat.imageUrl %>" alt="<%= cat.name %>" loading="lazy" width="600" height="800">
             <div class="hcat-scrim" aria-hidden="true"></div>
             <div class="hcat-content">
@@ -33,7 +34,7 @@
     <% } %>
 
     <div class="prod-more-wrap reveal">
-      <a href="/products" class="btn-see-more">
+      <a href="<%= toLocalePath('/products') %>" class="btn-see-more">
         <span><%= t('home.categories_explore_cta') %></span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </a>

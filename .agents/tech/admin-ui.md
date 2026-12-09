@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-30 | Kode: public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/js/admin-form-validation.js, public/js/admin.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-07 | Kode: public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/js/admin-form-validation.js, public/js/admin.js
 
 # Tech Spec: Standar Komponen UI, Tombol & Validasi Form Admin (Admin UI)
 
@@ -25,7 +25,7 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 - Setiap `.adm-btn` memuat tepat 1 ikon `<svg class="adm-btn-icon" aria-hidden="true">` (`14px x 14px`, `stroke-width="2"`).
 - Efek hover di dalam `@media (hover: hover)` menggunakan `transform: translateY(-1px)` serta rotasi/translasi/skala ikon kontekstual, dan dinonaktifkan pada `@media (prefers-reduced-motion: reduce)`.
 
-### D. Komponen Shared Tombol Urut & Hapus Baris/Item (`.adm-order-btn-*`) `[PENDING T-506]`
+### D. Komponen Shared Tombol Urut & Hapus Baris/Item (`.adm-order-btn-*`)
 - Didefinisikan terpusat di `public/css/admin/buttons.css` (dimuat global via `views/partials/admin-header.ejs`) agar dipakai ulang di Varian Produk (`admin-product-variants.js`), Tabel Ukuran (`admin-size-table.js`), dan Settings Footer Kanan (`admin-settings-footer.js`) tanpa duplikasi CSS dan tanpa memodifikasi `.adm-btn-*` maupun `.btn-row-action`/`.btn-row-delete` di `forms-inputs.css`.
 - **Kontainer & Base:** `.adm-order-actions` (`inline-flex`, `align-items: center`, `gap: 6px`, `flex-wrap: nowrap`); `.adm-order-btn` (`36x36px`, `min-width: 36px`, `padding: 0`, `border-radius: var(--r-md)`, `inline-flex`, `flex-shrink: 0`); otomatis `44x44px` (`min-width: 44px`) pada `@media (max-width: 640px), (pointer: coarse)`.
 - **Varian Naik/Turun (`.adm-order-btn--move`):** Default `background: var(--primary-subtle)`, `border: 1px solid var(--primary-border)`, `color: var(--primary)`, `box-shadow: var(--shadow-xs)`; hover (`@media (hover: hover)`) `var(--primary)` / `var(--bg-surface)` + `translateY(-1px)`; active `var(--primary-hover)` / `var(--bg-surface)`; focus-visible `outline: 2px solid var(--primary); outline-offset: 2px; box-shadow: var(--focus-ring)`; disabled `var(--bg-subtle)`, `var(--border-main)`, `var(--text-tertiary)`, `opacity: 0.55`, `cursor: not-allowed`.

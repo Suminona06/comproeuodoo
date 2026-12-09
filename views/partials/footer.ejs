@@ -1,9 +1,10 @@
+<% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => u; %>
 <%- include('cta-global') %>
 
 <footer class="site-footer">
   <div class="container">
     <div class="ft-top">
-      <a href="/" class="brand" aria-label="Beranda PT Euodoo">
+      <a href="<%= toLocalePath('/') %>" class="brand" aria-label="Beranda PT Euodoo">
         <% if (typeof settings !== 'undefined' && settings && settings.site_logo_footer) { %>
           <img src="<%= settings.site_logo_footer %>" alt="<%= typeof settings !== 'undefined' && settings.company_name ? settings.company_name : 'PT Euodoo Plastic' %>" class="ft-brand-logo">
         <% } else { %>
@@ -11,7 +12,7 @@
           <span class="ft-brand-badge">MANUFACTURING</span>
         <% } %>
       </a>
-      <a href="/contact" class="btn-pill-solid-white ft-contact-cta">
+      <a href="<%= toLocalePath('/contact') %>" class="btn-pill-solid-white ft-contact-cta">
         <%= currentLang === 'en' ? 'Contact Us' : 'Hubungi Kami' %>
       </a>
     </div>
@@ -110,7 +111,8 @@
       <nav class="ft-nav" aria-label="<%= t('footer.quick_links') %>">
         <% activeFooterLinks.forEach((item) => { %>
           <% const linkLabel = currentLang === 'en' ? (item.label_en || item.label_id) : (item.label_id || item.label_en); %>
-          <a href="<%= item.url %>" class="ft-nav-link"<%- item.isExternal ? ' target="_blank" rel="noopener noreferrer"' : '' %>>
+          <% const linkHref = item.isExternal ? item.url : toLocalePath(item.url); %>
+          <a href="<%= linkHref %>" class="ft-nav-link"<%- item.isExternal ? ' target="_blank" rel="noopener noreferrer"' : '' %>>
             <span class="ft-nav-text"><%= linkLabel %></span>
             <span class="ft-nav-arrow" aria-hidden="true">&rarr;</span>
           </a>
@@ -169,8 +171,8 @@
       <% } %>
 
       <div class="ft-legal-links">
-        <a href="/about" class="ft-legal-link"><%= currentLang === 'en' ? 'Terms & Conditions' : 'Syarat & Ketentuan' %></a>
-        <a href="/about" class="ft-legal-link"><%= currentLang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi' %></a>
+        <a href="<%= toLocalePath('/about') %>" class="ft-legal-link"><%= currentLang === 'en' ? 'Terms & Conditions' : 'Syarat & Ketentuan' %></a>
+        <a href="<%= toLocalePath('/about') %>" class="ft-legal-link"><%= currentLang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi' %></a>
         <a href="/sitemap.xml" class="ft-legal-link"><%= currentLang === 'en' ? 'Sitemap' : 'Peta Situs' %></a>
       </div>
     </div>

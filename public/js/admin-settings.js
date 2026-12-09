@@ -188,7 +188,9 @@ function bootAdminSettings() {
   if (!form) return;
 
   form.addEventListener('submit', (e) => {
-    const isOk = validateFooterDescs(descInputs) && validateWaContext(waCtx) && validateFooterNavContext(footerCtx);
+    const isOk = validateFooterDescs(descInputs)
+      && validateWaContext(waCtx)
+      && validateFooterNavContext(footerCtx);
     if (!isOk) {
       e.preventDefault();
       e.stopPropagation();

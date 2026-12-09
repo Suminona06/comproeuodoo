@@ -12,14 +12,16 @@ import {
 } from '../utils/seedAssetsSync.js';
 
 describe('Seed Snapshot & Media Asset Sync', () => {
-  it('1. snapshot.json exists, includes all 15 tables, and excludes users/inquiries', () => {
+  it('1. snapshot.json exists, includes all 14 tables, and excludes users/inquiries/capabilities', () => {
     const snapshotPath = path.resolve('database/seeds/snapshot.json');
     assert.equal(fs.existsSync(snapshotPath), true, 'snapshot.json must exist');
+    assert.equal(SNAPSHOT_TABLES.length, 14, 'SNAPSHOT_TABLES must contain 14 tables');
 
     const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
     assert.ok(snapshot.tables && typeof snapshot.tables === 'object');
     assert.equal(snapshot.tables.users, undefined, 'users must not be exported to snapshot.json');
     assert.equal(snapshot.tables.inquiries, undefined, 'inquiries must not be exported to snapshot.json');
+    assert.equal(snapshot.tables.capabilities, undefined, 'capabilities must not be exported to snapshot.json');
 
     for (const spec of SNAPSHOT_TABLES) {
       assert.ok(Array.isArray(snapshot.tables[spec.name]), `Missing table ${spec.name} in snapshot`);

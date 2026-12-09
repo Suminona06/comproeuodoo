@@ -1,5 +1,7 @@
 import { APP_CONFIG } from '../config/constants.js';
 import { safeJsonForHtml } from '../utils/sanitizer.js';
+import { buildAlternateUrls, stripLocalePrefix } from '../utils/localeUrl.js';
+import { resolvePageSeoMeta } from '../utils/pageSeoMeta.js';
 
 const DEFAULT_ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'euodoo.co.id', 'www.euodoo.co.id'];
 const HOST_HEADER_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;
@@ -80,18 +82,19 @@ function resolveOrgLogo(baseUrl, settings) {
 
 function resolveOrgDescription(currentLang, settings) {
   if (currentLang === 'en') {
-    return settings.footer_desc_en || settings.meta_description_en || '100% degradable eco-friendly HDPE and LLDPE plastic bags manufacturer based in Bandung, Indonesia.';
+    return settings.footer_desc_en || settings.seo_meta_home_desc_en || settings.meta_description_en || '100% degradable eco-friendly HDPE and LLDPE plastic bags manufacturer based in Bandung, Indonesia.';
   }
-  return settings.footer_desc_id || settings.meta_description_id || 'Produsen manufaktur kantong plastik ramah lingkungan 100% degradable HDPE dan LLDPE di Bandung, Indonesia.';
+  return settings.footer_desc_id || settings.seo_meta_home_desc_id || settings.meta_description_id || 'Produsen manufaktur kantong plastik ramah lingkungan 100% degradable HDPE dan LLDPE di Bandung, Indonesia.';
 }
 
 function buildOrganizationSchema(baseUrl, currentLang, settings = {}) {
+  const orgUrl = currentLang === 'en' ? `${baseUrl}/en` : baseUrl;
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: settings.company_name || 'PT Euodoo Plastic',
     alternateName: 'PT Euodoo',
-    url: baseUrl,
+    url: orgUrl,
     logo: resolveOrgLogo(baseUrl, settings),
     description: resolveOrgDescription(currentLang, settings),
     address: buildOrgAddresses(settings),
@@ -99,24 +102,24 @@ function buildOrganizationSchema(baseUrl, currentLang, settings = {}) {
   };
 }
 
-function createSeoObject(baseUrl, canonicalUrl, currentLang, schemas) {
+function createSeoObject({ baseUrl, canonicalUrl, currentLang, alternateUrls, schemas, pageMeta, isAdmin }) {
+  const title = pageMeta?.customTitle || '';
+  const description = pageMeta?.customDescription || '';
+  const ogImage = pageMeta?.customOgImage || `${baseUrl}/images/hero-factory-precision.webp`;
+
   return {
-    title: '',
-    description: '',
+    title,
+    description,
     keywords: 'kantong plastik ramah lingkungan, 100% degradable, oxium, kantong belanja hdpe, lldpe industri, karung woven, pt euodoo',
     author: 'PT Euodoo Plastic',
-    robots: 'index, follow',
+    robots: isAdmin ? 'noindex, nofollow' : 'index, follow',
     canonicalUrl,
     ogType: 'website',
-    ogImage: `${baseUrl}/images/hero-factory-precision.webp`,
-    ogTitle: '',
-    ogDescription: '',
+    ogImage,
+    ogTitle: title,
+    ogDescription: description,
     currentLang,
-    alternateUrls: {
-      id: `${canonicalUrl}?lang=id`,
-      en: `${canonicalUrl}?lang=en`,
-      xDefault: canonicalUrl
-    },
+    alternateUrls,
     schemas,
     addSchema(schemaObj) {
       if (schemaObj) schemas.push(schemaObj);
@@ -135,25 +138,59 @@ function isAdminPath(rawPath) {
   return normalized === '/admin' || normalized.startsWith('/admin/');
 }
 
+function extractRawPath(req) {
+  const url = typeof req.originalUrl === 'string' && req.originalUrl ? req.originalUrl : '/';
+  return url.split(/[?#]/)[0] || '/';
+}
+
+function resolveRequestLang(req, res) {
+  return req.lang || res.locals?.currentLang || APP_CONFIG.DEFAULT_LANG;
+}
+
+function resolveCanonicalPath(req, res, rawPath) {
+  return req.canonicalPath || res.locals?.canonicalPath || stripLocalePrefix(rawPath);
+}
+
+function resolveCanonicalUrl(baseUrl, rawPath, currentLang, alternateUrls, isAdmin) {
+  if (isAdmin) return `${baseUrl}${rawPath === '/' ? '' : rawPath}`;
+  return currentLang === 'en' ? alternateUrls.en : alternateUrls.id;
+}
+
+function resolvePageMetaIfPublic(isAdmin, canonicalPath, currentLang, settings, baseUrl) {
+  if (isAdmin) return null;
+  return resolvePageSeoMeta(canonicalPath, currentLang, settings, baseUrl);
+}
+
+function resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings) {
+  if (isAdmin || canonicalPath !== '/') return [];
+  return [buildOrganizationSchema(baseUrl, currentLang, settings)];
+}
+
 /**
  * Dynamic SEO Engine Middleware
  * Injects meta tags, Open Graph, Twitter Cards, canonical links, hreflang, and JSON-LD schema into res.locals.seo
  */
 export const seoMiddleware = (req, res, next) => {
-  const currentLang = req.cookies?.[APP_CONFIG.LANG_COOKIE_NAME] || APP_CONFIG.DEFAULT_LANG;
+  const currentLang = resolveRequestLang(req, res);
   const baseUrl = resolveBaseUrl(req);
-  const currentPath = String(req.originalUrl || '/').split('?')[0];
-  const canonicalUrl = `${baseUrl}${currentPath === '/' ? '' : currentPath}`;
-  const schemas = [];
+  const rawPath = extractRawPath(req);
+  const canonicalPath = resolveCanonicalPath(req, res, rawPath);
+  const isAdmin = isAdminPath(rawPath) || isAdminPath(canonicalPath);
+  const alternateUrls = buildAlternateUrls(baseUrl, canonicalPath);
+  const canonicalUrl = resolveCanonicalUrl(baseUrl, rawPath, currentLang, alternateUrls, isAdmin);
+  const settings = res.locals?.settings || {};
+  const pageMeta = resolvePageMetaIfPublic(isAdmin, canonicalPath, currentLang, settings, baseUrl);
+  const schemas = resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings);
 
-  if (currentPath === '/' || currentPath === '') {
-    schemas.push(buildOrganizationSchema(baseUrl, currentLang, res.locals?.settings || {}));
-  }
-
-  res.locals.seo = createSeoObject(baseUrl, canonicalUrl, currentLang, schemas);
-  if (isAdminPath(currentPath)) {
-    res.locals.seo.robots = 'noindex, nofollow';
-  }
+  res.locals.seo = createSeoObject({
+    baseUrl,
+    canonicalUrl,
+    currentLang,
+    alternateUrls,
+    schemas,
+    pageMeta,
+    isAdmin
+  });
   next();
 };
 

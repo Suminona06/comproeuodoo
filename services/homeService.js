@@ -4,6 +4,7 @@ import brandModel from '../models/brandModel.js';
 import postModel from '../models/postModel.js';
 import homeContentModel from '../models/homeContentModel.js';
 import { formatInlineText } from '../utils/textFormatter.js';
+import { localizePath } from '../utils/localeUrl.js';
 
 const DEFAULT_COMPANY_NAME = 'PT Euodoo Plastic';
 const DEFAULT_HERO_IMAGE = '/images/hero-factory.jpg';
@@ -33,10 +34,10 @@ function pickBilingual(obj, baseKey, lang, crossFallback = false) {
   return crossFallback ? (obj[`${baseKey}_en`] || '') : '';
 }
 
-function resolveSafeHref(rawUrl, fallback) {
+function resolveSafeHref(rawUrl, fallback, lang = 'id') {
   const trimmed = rawUrl ? String(rawUrl).trim() : '';
-  if (!trimmed) return fallback;
-  return /^(?:\/(?!\/)|https?:\/\/|mailto:|tel:|#)/i.test(trimmed) ? trimmed : fallback;
+  const safeUrl = trimmed && /^(?:\/(?!\/)|https?:\/\/|mailto:|tel:|#)/i.test(trimmed) ? trimmed : fallback;
+  return localizePath(safeUrl, lang);
 }
 
 function extractYoutubeId(rawUrl) {
@@ -52,7 +53,7 @@ function resolveBannerCta(banner, isSecondary, lang) {
   const text = pickBilingual(banner, textKey, lang, true).trim();
   if (!text) return null;
   const rawUrl = isSecondary ? banner.cta_secondary_url : (banner.cta_url || banner.link_url);
-  const url = resolveSafeHref(rawUrl, isSecondary ? '/about' : '/contact');
+  const url = resolveSafeHref(rawUrl, isSecondary ? '/about' : '/contact', lang);
   return { text, url, isExternal: /^https?:\/\//i.test(url) };
 }
 
@@ -186,7 +187,7 @@ export function buildCertificationsViewModel(certData, lang) {
     body,
     showBtn: isActiveFlag(cert.show_btn) && Boolean(btnText),
     btnText,
-    btnUrl: resolveSafeHref(cert.btn_url, '/about#sertifikasi'),
+    btnUrl: resolveSafeHref(cert.btn_url, '/about#sertifikasi', lang),
     items
   };
 }
@@ -238,7 +239,7 @@ function mapNewsItem(post, index, lang, t) {
   const slugOrId = (post && (post.slug || post.id)) || '';
   const { postType, typeLabel } = resolveNewsTypeLabel(post?.type, t);
   return {
-    href: `/news/${slugOrId}`,
+    href: localizePath(`/news/${slugOrId}`, lang),
     title: pickBilingual(post, 'title', lang),
     postType,
     typeLabel,

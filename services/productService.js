@@ -1,4 +1,5 @@
 import { query } from '../config/database.js';
+import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
 import { parseDynamicSizeTable } from './productSizeTableService.js';
 import {
   isVariantGroupObject,
@@ -148,26 +149,32 @@ function checkVariantsJsonError(variantsJson) {
   return validateRawVariantGroups(variantsJson).error || null;
 }
 
-export function validateProductFields(body = {}, { requireNameId = false } = {}) {
-  const { name_id, short_description_id, short_description_en, cta_text_id, cta_text_en, variants_json } = body;
-  if (requireNameId && !trimOpt(name_id)) {
-    return { error: 'Nama produk (Bahasa Indonesia) wajib diisi.' };
-  }
-  const varErr = checkVariantsJsonError(variants_json);
-  if (varErr) return { error: varErr };
-
-  const cleanCtaId = cleanOptionalCta(cta_text_id);
-  const cleanCtaEn = cleanOptionalCta(cta_text_en);
-
-  const lengthError = findFirstLengthError([
-    [trimOpt(short_description_id), 200, 'Deskripsi singkat (ID) maksimal 200 karakter.'],
-    [trimOpt(short_description_en), 200, 'Deskripsi singkat (EN) maksimal 200 karakter.'],
+function findTextFieldsError(body, cleanCtaId, cleanCtaEn) {
+  const varErr = checkVariantsJsonError(body.variants_json);
+  if (varErr) return varErr;
+  return findFirstLengthError([
+    [trimOpt(body.short_description_id), 200, 'Deskripsi singkat (ID) maksimal 200 karakter.'],
+    [trimOpt(body.short_description_en), 200, 'Deskripsi singkat (EN) maksimal 200 karakter.'],
     [cleanCtaId, 50, 'Teks tombol CTA (ID) maksimal 50 karakter.'],
     [cleanCtaEn, 50, 'Teks tombol CTA (EN) maksimal 50 karakter.']
   ]);
+}
+
+export function validateProductFields(body = {}, options = {}) {
+  const requireNameId = Boolean(options.requireNameId);
+  if (requireNameId && !trimOpt(body.name_id)) {
+    return { error: 'Nama produk (Bahasa Indonesia) wajib diisi.' };
+  }
+  const cleanCtaId = cleanOptionalCta(body.cta_text_id);
+  const cleanCtaEn = cleanOptionalCta(body.cta_text_en);
+
+  const lengthError = findTextFieldsError(body, cleanCtaId, cleanCtaEn);
   if (lengthError) return { error: lengthError };
 
-  return { cleanCtaId, cleanCtaEn };
+  const seoResult = validateEntitySeoFields(body);
+  if (seoResult.error) return { error: seoResult.error };
+
+  return { cleanCtaId, cleanCtaEn, seoFields: seoResult.seoFields };
 }
 
 function parseNullableInt(val) {
@@ -231,12 +238,10 @@ export async function resolveGalleryItems(galleryImages) {
   return galleryImages.map((item) => formatResolvedGalleryItem(item, mediaMap)).filter(Boolean);
 }
 
-const buildProductSeoFields = (body) => ({
-  meta_title_id: body.meta_title_id || null,
-  meta_title_en: body.meta_title_en || null,
-  meta_desc_id: body.meta_desc_id || null,
-  meta_desc_en: body.meta_desc_en || null
-});
+function resolveProductSeoFields(body, seoFields) {
+  if (seoFields) return seoFields;
+  return validateEntitySeoFields(body).seoFields || {};
+}
 
 const pickProductVariants = (body) => {
   if (body.variants_json !== undefined) {
@@ -249,7 +254,7 @@ const pickProductVariants = (body) => {
   return variantLabels.length > 0 ? variantLabels : parseVariants(body);
 };
 
-export function buildProductCreateData(body, { cleanCtaId, cleanCtaEn, imageUrl, sizeTable }) {
+export function buildProductCreateData(body, { cleanCtaId, cleanCtaEn, imageUrl, sizeTable, seoFields }) {
   const nameId = body.name_id.trim();
 
   return {
@@ -270,7 +275,7 @@ export function buildProductCreateData(body, { cleanCtaId, cleanCtaEn, imageUrl,
     gallery_images: parseGalleryImages(body),
     status: body.status || 'published',
     sort_order: parseSortOrder(body.sort_order, 0),
-    ...buildProductSeoFields(body)
+    ...resolveProductSeoFields(body, seoFields)
   };
 }
 
@@ -299,7 +304,7 @@ function applyOptionalStructuredUpdates(updateData, body) {
   }
 }
 
-export function buildProductUpdateData(body, product, { cleanCtaId, cleanCtaEn }) {
+export function buildProductUpdateData(body, product, { cleanCtaId, cleanCtaEn, seoFields }) {
   const updateData = {
     name_id: trimOpt(body.name_id) || product.name_id,
     name_en: trimOpt(body.name_en) || product.name_en,
@@ -314,7 +319,7 @@ export function buildProductUpdateData(body, product, { cleanCtaId, cleanCtaEn }
     show_description_tab: parseShowDescriptionTab(body.show_description_tab),
     status: body.status || product.status,
     sort_order: body.sort_order !== undefined ? parseSortOrder(body.sort_order, product.sort_order) : product.sort_order,
-    ...buildProductSeoFields(body)
+    ...pickPresentEntitySeoFields(body, seoFields)
   };
   applyOptionalStructuredUpdates(updateData, body);
   return updateData;

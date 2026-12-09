@@ -3,7 +3,6 @@ import aboutGalleryModel from '../models/aboutGalleryModel.js';
 import aboutStatsModel from '../models/aboutStatsModel.js';
 import aboutTimelineModel from '../models/aboutTimelineModel.js';
 import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
-import { listActiveCapabilities } from './capabilityService.js';
 
 const DEFAULT_COMPANY_NAME = 'PT Euodoo Plastic';
 const DEFAULT_TICKET_ACRONYM = 'T - I - C - K - E - T';
@@ -195,29 +194,9 @@ export function buildAboutFallbackPayload(context = {}, deps = {}) {
   };
 }
 
-export async function getCapabilitiesPageData(context = {}, deps = {}) {
-  const fetchActive = deps.listActiveCapabilities || listActiveCapabilities;
-  const capabilities = await fetchActive(deps);
-  return {
-    title: `${translate(context.t, 'capabilities.page_title')} | ${resolveCompanyName(context.settings)}`,
-    path: '/capabilities',
-    capabilities
-  };
-}
-
-export function buildCapabilitiesFallbackPayload(context = {}) {
-  return {
-    title: `${translate(context.t, 'capabilities.page_title')} | ${resolveCompanyName(context.settings)}`,
-    path: '/capabilities',
-    capabilities: []
-  };
-}
-
 export default {
   buildTicketAcronym,
   groupTimelineByYear,
   getAboutPageData,
-  buildAboutFallbackPayload,
-  getCapabilitiesPageData,
-  buildCapabilitiesFallbackPayload
+  buildAboutFallbackPayload
 };

@@ -21,7 +21,6 @@
   "nav": {
     "home": "Home",
     "products": "Product Catalog",
-    "capabilities": "Facilities & Machinery",
     "about": "About Us",
     "news": "News & Publications",
     "contact": "Contact & Locations",
@@ -119,16 +118,6 @@
     "hero_default_title": "Eco-Friendly & Industrial Plastic Bags",
     "hero_default_desc": "Discover our complete range of certified degradable shopping bags, heavy-duty industrial liners, and commercial wholesale packaging produced in Bandung, West Java.",
     "catalog_title": "Product Catalog"
-  },
-  "capabilities": {
-    "page_title": "Manufacturing Plant Capabilities",
-    "page_subtitle": "Our manufacturing facility in Cigondewah Bandung features plastic film extrusion lines and automated bag-making machinery.",
-    "section_specs": "Machinery Lines & Capacity",
-    "machine_type": "Machine Type",
-    "production_capacity": "Output Capacity",
-    "specs_details": "Operational Specifications",
-    "quality_assurance_title": "Quality Assurance & Laboratory Testing",
-    "quality_assurance_desc": "Each production batch undergoes tensile strength testing, drop impact testing, and environmental degradability verification before dispatch."
   },
   "about": {
     "page_title": "Company Profile & History",

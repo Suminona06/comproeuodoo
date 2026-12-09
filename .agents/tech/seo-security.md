@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/turnstileVerifier.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
@@ -11,38 +11,38 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 
 | Method | Path | Controller / Handler | Middleware | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/robots.txt` | `seoController.robots` | - | Generator robots.txt dinamis |
-| `GET` | `/sitemap.xml` | `seoController.sitemap` | - | Generator sitemap.xml dinamis |
+| `GET` | `/robots.txt` | `seoController.robots` | Root saja (`req.baseUrl === ''`) | Generator robots.txt dinamis (`resolveBaseUrl`) |
+| `GET` | `/sitemap.xml` | `seoController.sitemap` | Root saja (`req.baseUrl === ''`) | Generator sitemap.xml dwibahasa ID & EN |
+| `GET` | `/lang/:code` | `publicRoutes` | - | Set cookie & redirect **302** ke padanan path bahasa target pada halaman sama (anti-open-redirect) |
+| `ALL` | `/en` & `/en/*` | `app.use(['/en', '/'], publicRoutes)` | `i18nMiddleware`, `seoMiddleware`, `csrfProtection` | Rute publik Bahasa Inggris (`GET /en/` -> `301 /en`); `/admin/*` tidak ikut `/en` |
 
 ---
 
-## 3. Middleware SEO & Metadata Injeksi (`seoMiddleware.js`)
-Middleware dieksekusi pada setiap permintaan dan mengisi variabel `res.locals.seo` dengan atribut:
-- `title` / fallback merek (`views/partials/head.ejs` & controller publik): Judul halaman digabungkan dengan `settings.company_name` (`PT Euodoo Plastic`); seluruh fallback default di `head.ejs` (`resolvedTitle`, `author`, `og:site_name`), `seoMiddleware.js` (`Organization.name` & `author`), controller publik, `errorHandler.js`, dan `csrfMiddleware.js` diseragamkan ke `PT Euodoo Plastic`.
-- `metaDescription`: Deskripsi konten spesifik atau fallback ke pengaturan situs umum.
-- `canonicalUrl`: URL kanonikal lengkap berbasis `process.env.APP_URL`.
-- `alternateUrls`: Tautan dwibahasa eksplisit (`?lang=id`, `?lang=en`, dan `x-default`).
-- `ogImage`: URL absolut gambar Open Graph pratinjau media sosial (fallback ke logo atau banner default).
-- `robots`: Nilai direktif robots (`'index, follow'` secara default; otomatis menjadi `'noindex, nofollow'` bila `currentPath === '/admin' || currentPath.startsWith('/admin/')`).
-- `jsonld`: String JSON-LD skema Schema.org yang disesuaikan dengan jenis halaman (Organization pada `/` saja, Product, Article); dilewati pada rute `/admin*`.
+## 3. Routing Multi-Bahasa (`localeUrl.js`, `i18nMiddleware.js`) & Middleware SEO (`seoMiddleware.js`)
+1. **Utilitas Path & Bahasa (`utils/localeUrl.js` & `middleware/i18nMiddleware.js`):**
+   - `isBypassLocalePath()` mengecualikan `/admin*`, `/api/*`, `/uploads/*`, `/css/*`, `/js/*`, `/images/*`, `/vendor/*`, `/tinymce/*`, `/robots.txt`, `/sitemap.xml`, `/lang/*`, dan `/leads`.
+   - Untuk rute publik, URL selalu menentukan bahasa (`detectLangFromPath()`: `/en` atau `/en/*` -> `'en'`, selain itu `'id'`); permintaan `GET`/`HEAD` berparameter `?lang=en|id` di-redirect **301** ke URL path bersih target sambil mempertahankan query lain.
+   - Mengekspor ke `req` & `res.locals`: `req.lang`, `req.canonicalPath`, `res.locals.currentLang`, `res.locals.otherLang`, `res.locals.canonicalPath` (bebas prefix `/en`), `res.locals.localePath(url)` (mempertahankan URL eksternal/`mailto:`/`tel:`/`#`/bypass), dan `res.locals.langSwitchUrls` (`{ id, en }`).
+   - Seluruh view publik, AJAX filter (`public/js/products.js` via `data-products-base`, `public/js/news-filter.js` via `data-news-base`), form RFQ (`action="<%= localePath('/contact') %>"`), redirect non-AJAX `contactController.submit`, serta redirect 301 slug lama di `postController.detail` mempertahankan prefix bahasa aktif.
+2. **Resolver Meta Halaman & Injeksi `res.locals.seo` (`utils/pageSeoMeta.js`, `middleware/seoMiddleware.js`, `views/partials/head.ejs`):**
+   - `seoMiddleware.js` wajib membaca bahasa dari `req.lang || res.locals.currentLang || APP_CONFIG.DEFAULT_LANG` (bukan `req.cookies` langsung).
+   - `resolvePageSeoMeta(canonicalPath, lang, settings, baseUrl)` memetakan tepat 5 halaman publik (`home`, `products`, `about`, `news`, `contact`) ke 25 setting key (`seo_meta_<slot>_{title_id,title_en,desc_id,desc_en,og_image}`; detail di [tech/settings-seo.md](settings-seo.md)), dan mengembalikan `null` untuk `/products/:slug`, `/news/:slug`, serta path non-terdaftar termasuk `/capabilities` (HTTP 404) `[PENDING T-534, T-537]`.
+   - `title` / `ogTitle`: jika Meta Title kustom diisi di CMS halaman maupun entitas Produk/Artikel (`<= 70` char), dirender **persis apa adanya** tanpa auto-append; jika kosong, fallback ke judul controller/view (`nama/judul | PT Euodoo Plastic`) -> `settings.meta_title_*` -> fallback merek `PT Euodoo Plastic` `[PENDING T-529]`.
+   - `description` / `ogDescription`: custom CMS (`<= 160` char) -> `meta_description_*` entitas -> `short_description`/`excerpt` -> `settings.meta_description_*` -> fallback default.
+   - `ogImage`: custom `og_image` halaman/entitas (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar utama/galeri/cover entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp` `[PENDING T-529]`.
+   - `canonicalUrl` & `alternateUrls`: dibangun berbasis path bersih oleh `buildAlternateUrls(baseUrl, canonicalPath)` (`id` & `xDefault` tanpa prefix, `en` berprefix `/en`, 0 `?lang=`). `publicProductService.js` & `news-detail.ejs` menyertakan prefix `/en` pada `canonicalUrl` saat `currentLang === 'en'`.
+   - `robots`: default `'index, follow'`; otomatis `'noindex, nofollow'` pada `/admin` dan `/admin/*` (dan `'noindex, follow'` pada katalog terfilter).
+   - `jsonld`: `Organization` diinjeksi pada `canonicalPath === '/'` (mencakup `/` **dan** `/en`), dengan `description` & `url` sadar bahasa; dilewati pada `/admin*`.
+   - `resolvePublicPageKey()` pada `views/partials/head.ejs` men-strip prefix `/en` sebelum memetakan `PUBLIC_PAGE_STYLES` agar rute EN tidak jatuh ke `'404'`.
 
 ---
 
 ## 4. Generator Sitemap & Robots
 1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
-   - Mengambil seluruh rute statis publik (`/`, `/about`, `/products`, `/capabilities`, `/news`, `/contact`) tanpa URL `/admin`.
-   - Melakukan query paralel ke `products (WHERE status = 'published' AND is_active = 1)` dan `posts (WHERE status = 'published')`.
-   - Menghasilkan markup XML standar dengan `<loc>`, `<lastmod>`, `<changefreq>`, dan `<priority>`.
-2. **`robots.txt`:**
-   - Mengembalikan aturan crawling:
-     ```
-     User-agent: *
-     Allow: /
-     Disallow: /admin
-     Disallow: /admin/*
-     Disallow: /api/*
-     Sitemap: <APP_URL>/sitemap.xml
-     ```
+   - Mengambil 5 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin` dan tanpa `/capabilities` `[PENDING T-537]`.
+   - Menerbitkan pasangan 2 blok `<url>` per rute (versi ID tanpa prefix & versi EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) berbasis path bersih tanpa `?lang=`.
+2. **`robots.txt` & `sitemap.xml` (`controllers/public/seoController.js`):**
+   - Menggunakan `resolveBaseUrl(req)` (menghormati `APP_BASE_URL` & `ALLOWED_HOSTS`) serta mempertahankan aturan `Disallow: /admin`, `Disallow: /admin/*`, `Disallow: /api/*`, dan `Sitemap: <APP_BASE_URL>/sitemap.xml`.
 
 ---
 

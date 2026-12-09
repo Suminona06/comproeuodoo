@@ -21,7 +21,6 @@
   "nav": {
     "home": "Beranda",
     "products": "Katalog Produk",
-    "capabilities": "Fasilitas & Mesin",
     "about": "Tentang Kami",
     "news": "Publikasi & Berita",
     "contact": "Kontak & Lokasi",
@@ -119,16 +118,6 @@
     "hero_default_title": "Katalog Kantong Plastik HDPE & LLDPE",
     "hero_default_desc": "Jelajahi lini produk kantong belanja ramah lingkungan 100% degradable, kantong sampah heavy-duty, dan kemasan industri berkualitas tinggi bersertifikasi resmi SNI.",
     "catalog_title": "Katalog Produk"
-  },
-  "capabilities": {
-    "page_title": "Fasilitas & Kapabilitas Produksi Pabrik",
-    "page_subtitle": "Infrastruktur manufaktur berlokasi di Cigondewah Bandung dengan lini ekstrusi film plastik dan mesin converting otomatis.",
-    "section_specs": "Daftar Lini Mesin & Kapasitas",
-    "machine_type": "Tipe Mesin",
-    "production_capacity": "Kapasitas Output",
-    "specs_details": "Spesifikasi Operasional",
-    "quality_assurance_title": "Kendali Mutu & Uji Laboratorium",
-    "quality_assurance_desc": "Setiap batch produksi melalui pengujian kekuatan tarik, ketahanan jatuh (drop test), dan verifikasi kepatuhan standar ramah lingkungan sebelum pengiriman."
   },
   "about": {
     "page_title": "Profil Perusahaan & Sejarah",

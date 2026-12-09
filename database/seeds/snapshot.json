@@ -2180,80 +2180,6 @@
         "is_active": 1
       }
     ],
-    "capabilities": [
-      {
-        "id": 1,
-        "title_id": "Lini Mesin Injection Servo Elektrik",
-        "title_en": "Electric Servo Injection Machine Line",
-        "machine_type": "Injection Molding (80 Ton - 850 Ton)",
-        "capacity": "500.000 unit / bulan",
-        "description_id": "Pencetakan berkecepatan tinggi dengan toleransi dimensi mikro dan efisiensi konsumsi daya listrik.",
-        "description_en": "High-speed molding with micro dimension tolerance and optimal power efficiency.",
-        "image_url": null,
-        "sort_order": 1,
-        "is_active": 1
-      },
-      {
-        "id": 2,
-        "title_id": "Lini Mesin Extrusion Blow Molding",
-        "title_en": "Extrusion Blow Molding Machine Line",
-        "machine_type": "Blow Molding (50ml - 30 Liter)",
-        "capacity": "300.000 unit / bulan",
-        "description_id": "Produksi botol dan jerigen dengan ketebalan dinding presisi dan uji kebocoran otomatis.",
-        "description_en": "Production of bottles and jerrycans with precise wall distribution and automated leak testing.",
-        "image_url": null,
-        "sort_order": 2,
-        "is_active": 1
-      },
-      {
-        "id": 3,
-        "title_id": "Laboratorium Uji Mutu & Quality Assurance",
-        "title_en": "Quality Assurance & Testing Laboratory",
-        "machine_type": "Optical CMM & Melt Flow Indexer",
-        "capacity": "Inspeksi 100% per batch produksi",
-        "description_id": "Pengukuran dimensi digital dan uji ketahanan benturan sesuai standar sertifikasi mutu.",
-        "description_en": "Digital dimensional inspection and impact resistance testing compliant with quality standards.",
-        "image_url": null,
-        "sort_order": 3,
-        "is_active": 1
-      },
-      {
-        "id": 4,
-        "title_id": "Lini Mesin Injection Servo Elektrik",
-        "title_en": "Electric Servo Injection Machine Line",
-        "machine_type": "Injection Molding (80 Ton - 850 Ton)",
-        "capacity": "500.000 unit / bulan",
-        "description_id": "Pencetakan berkecepatan tinggi dengan toleransi dimensi mikro dan efisiensi konsumsi daya listrik.",
-        "description_en": "High-speed molding with micro dimension tolerance and optimal power efficiency.",
-        "image_url": null,
-        "sort_order": 1,
-        "is_active": 1
-      },
-      {
-        "id": 5,
-        "title_id": "Lini Mesin Extrusion Blow Molding",
-        "title_en": "Extrusion Blow Molding Machine Line",
-        "machine_type": "Blow Molding (50ml - 30 Liter)",
-        "capacity": "300.000 unit / bulan",
-        "description_id": "Produksi botol dan jerigen dengan ketebalan dinding presisi dan uji kebocoran otomatis.",
-        "description_en": "Production of bottles and jerrycans with precise wall distribution and automated leak testing.",
-        "image_url": null,
-        "sort_order": 2,
-        "is_active": 1
-      },
-      {
-        "id": 6,
-        "title_id": "Laboratorium Uji Mutu & Quality Assurance",
-        "title_en": "Quality Assurance & Testing Laboratory",
-        "machine_type": "Optical CMM & Melt Flow Indexer",
-        "capacity": "Inspeksi 100% per batch produksi",
-        "description_id": "Pengukuran dimensi digital dan uji ketahanan benturan sesuai standar sertifikasi mutu.",
-        "description_en": "Digital dimensional inspection and impact resistance testing compliant with quality standards.",
-        "image_url": null,
-        "sort_order": 3,
-        "is_active": 1
-      }
-    ],
     "settings": [
       {
         "setting_key": "about_certifications_json",
@@ -2605,7 +2531,7 @@
       },
       {
         "setting_key": "global_cta_pages_json",
-        "setting_value": "{\"404\":0,\"home\":1,\"about\":0,\"products\":0,\"product_detail\":0,\"capabilities\":0,\"news\":0,\"news_detail\":0,\"contact\":0}"
+        "setting_value": "{\"404\":0,\"home\":1,\"about\":0,\"products\":0,\"product_detail\":0,\"news\":0,\"news_detail\":0,\"contact\":0}"
       },
       {
         "setting_key": "global_cta_subtitle_en",

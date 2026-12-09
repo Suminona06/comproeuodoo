@@ -1,6 +1,9 @@
 <% 
   const lang = typeof currentLang !== 'undefined' ? currentLang : 'id';
   const productList = typeof products !== 'undefined' && Array.isArray(products) ? products : [];
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
 %>
 
 <% if (productList.length > 0) { %>
@@ -8,7 +11,7 @@
     const prodName = lang === 'en' ? (prod.name_en || prod.name_id) : prod.name_id;
     const prodSlug = prod.slug || prod.id;
     const prodImg = prod.main_image || prod.image_url || '/images/segment-retail.jpg';
-    const detailUrl = '/products/' + encodeURIComponent(prodSlug);
+    const detailUrl = toLocalePath('/products/' + encodeURIComponent(prodSlug));
     const btnLabel = lang === 'en' ? 'Product Details' : 'Detail Produk';
   %>
     <article class="plp-card" data-product-id="<%= prod.id %>">

@@ -44,6 +44,7 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 - Konten HTML disanitasi menggunakan `sanitize-html` di server sebelum disimpan.
 - Query parameter (`type`, `category`, `search`, `page`) divalidasi whitelist di server.
 - `services/postCategoryService.js` memakai `utils/slugHelper.js` untuk normalisasi slug kategori, menerapkan guard `NaN` pada `sort_order`, memvalidasi whitelist `type` (`['berita', 'blog']`) selaras `postCategoryModel` pada `index`/`store`/`update`, serta menerapkan guard `not_found` pada `destroy`.
+- Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; form `views/admin/posts/{create,edit}.ejs` memakai partial `views/partials/admin-seo-panel.ejs` + `admin-entity-seo.js` ([tech/settings-seo.md](settings-seo.md)) `[PENDING T-528, T-532, T-533]`.
 
 ---
 

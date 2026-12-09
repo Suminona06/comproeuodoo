@@ -4,7 +4,6 @@ import userController from '../controllers/admin/userController.js';
 import settingController from '../controllers/admin/settingController.js';
 import contactCmsController from '../controllers/admin/contactCmsController.js';
 import pageHeroBannerController from '../controllers/admin/pageHeroBannerController.js';
-import capabilityController from '../controllers/admin/capabilityController.js';
 import {
   createUser,
   getUserById,
@@ -19,18 +18,9 @@ import {
   isSafeActionUrl,
   updatePageHeroBanner
 } from '../services/pageHeroBannerService.js';
-import {
-  parsePositiveIntId,
-  parseSortOrder,
-  isSafeImageUrl,
-  createCapability,
-  updateCapability,
-  deleteCapability
-} from '../services/capabilityService.js';
 import userModel from '../models/userModel.js';
 import settingModel from '../models/settingModel.js';
 import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
-import capabilityModel from '../models/capabilityModel.js';
 import postCategoryModel from '../models/postCategoryModel.js';
 import postCategoryController from '../controllers/admin/postCategoryController.js';
 import { bulkDeletePostCategories } from '../services/postCategoryService.js';
@@ -323,70 +313,6 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
       }
       assert.equal(res.redirectedTo.includes('SQL'), false);
       assert.equal(decodeURIComponent(res.redirectedTo).includes('Gagal memperbarui hero banner.'), true);
-    });
-  });
-
-  describe('4. capabilityService & capabilityController (T-366)', () => {
-    it('4a. helpers validate ID, sort_order NaN fallback, and safe image_url', () => {
-      assert.equal(parsePositiveIntId('10'), 10);
-      assert.equal(parsePositiveIntId('-1'), null);
-      assert.equal(parsePositiveIntId('abc'), null);
-      assert.equal(parseSortOrder('abc', 5), 5);
-      assert.equal(parseSortOrder('12', 0), 12);
-      assert.equal(isSafeImageUrl('/uploads/m1.webp'), true);
-      assert.equal(isSafeImageUrl('javascript:alert(1)'), false);
-      assert.equal(isSafeImageUrl('//evil.com/m.png'), false);
-      assert.equal(isSafeImageUrl('/uploads/../etc/passwd'), false);
-    });
-
-    it('4b. createCapability, updateCapability, deleteCapability enforce guards and not_found', async () => {
-      const mockModel = {
-        async findById(id) { return id === 7 ? { id: 7, sort_order: 3 } : null; },
-        async create(data) { return data.sort_order === 0 ? 11 : 0; },
-        async update() { return true; },
-        async delete() { return true; }
-      };
-
-      const emptyReq = await createCapability({ title_id: '  ', machine_type: 'Extruder' }, null, { capabilityModel: mockModel });
-      assert.equal(emptyReq.status, 'validation_error');
-
-      const badUrl = await createCapability({ title_id: 'Mesin A', machine_type: 'Extruder', image_url: 'data:image/png;base64,abc' }, null, { capabilityModel: mockModel });
-      assert.equal(badUrl.status, 'validation_error');
-
-      const created = await createCapability({ title_id: 'Mesin A', machine_type: 'Extruder', sort_order: 'bad' }, null, { capabilityModel: mockModel });
-      assert.equal(created.status, 'ok');
-      assert.equal(created.id, 11);
-
-      const notFoundUpd = await updateCapability('999', { title_id: 'X', machine_type: 'Y' }, null, { capabilityModel: mockModel });
-      assert.equal(notFoundUpd.status, 'not_found');
-
-      const badUpd = await updateCapability('7', { title_id: 'X', machine_type: '  ' }, null, { capabilityModel: mockModel });
-      assert.equal(badUpd.status, 'validation_error');
-
-      const okUpd = await updateCapability('7', { title_id: 'X', machine_type: 'Y', sort_order: 'bad' }, null, { capabilityModel: mockModel });
-      assert.equal(okUpd.status, 'ok');
-
-      const notFoundDel = await deleteCapability('abc', { capabilityModel: mockModel });
-      assert.equal(notFoundDel.status, 'not_found');
-
-      const okDel = await deleteCapability('7', { capabilityModel: mockModel });
-      assert.equal(okDel.status, 'ok');
-    });
-
-    it('4c. capabilityController.destroy returns generic error on DB failure', async () => {
-      const origFind = capabilityModel.findById;
-      const origDel = capabilityModel.delete;
-      capabilityModel.findById = async () => ({ id: 1 });
-      capabilityModel.delete = async () => { throw new Error('ER_ROW_IS_REFERENCED'); };
-      const res = createMockRes();
-      try {
-        await capabilityController.destroy({ params: { id: '1' } }, res);
-      } finally {
-        capabilityModel.findById = origFind;
-        capabilityModel.delete = origDel;
-      }
-      assert.equal(res.redirectedTo.includes('ER_ROW_IS_REFERENCED'), false);
-      assert.equal(decodeURIComponent(res.redirectedTo).includes('Gagal menghapus data kapabilitas.'), true);
     });
   });
 

@@ -1,8 +1,8 @@
-<%- include('../partials/header', { pageStyle: 'product-detail' }) %>
-<%- include('../partials/navbar', { headerSolid: true }) %>
-
 <%
   const lang = typeof currentLang !== 'undefined' ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const prodName = lang === 'en' ? (product.name_en || product.name_id) : product.name_id;
   const shortDesc = lang === 'en' ? (product.short_description_en || product.short_description_id || '') : (product.short_description_id || '');
   const catName = lang === 'en' ? (product.category_name_en || product.category_name_id || '') : (product.category_name_id || '');
@@ -23,17 +23,35 @@
   const defaultCta = typeof t === 'function' ? t('product_detail.cta_whatsapp_default') : (lang === 'en' ? 'Request Quote via WhatsApp' : 'Minta Penawaran via WhatsApp');
   const ctaText = lang === 'en' ? (product.cta_text_en || defaultCta) : (product.cta_text_id || defaultCta);
   const rfqText = typeof t === 'function' ? t('product_detail.submit_rfq') : (lang === 'en' ? 'Submit RFQ Form' : 'Kirim Formulir RFQ');
+
+  const schemaCanonicalUrl = (typeof seo !== 'undefined' && seo && seo.canonicalUrl) ? seo.canonicalUrl : (typeof canonicalUrl !== 'undefined' ? canonicalUrl : toLocalePath('/products/' + encodeURIComponent(product.slug || product.id)));
+  const schemaImage = (typeof seo !== 'undefined' && seo && seo.ogImage) ? seo.ogImage : ((typeof ogImage !== 'undefined' && ogImage) ? ogImage : mainImage);
+  const schemaDescription = (shortDesc && shortDesc.trim()) || (typeof metaDescription !== 'undefined' ? metaDescription : '') || ((typeof seo !== 'undefined' && seo && seo.description) ? seo.description : '');
+  if (typeof seo !== 'undefined' && seo && typeof seo.addSchema === 'function') {
+    seo.addSchema({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: prodName || '',
+      description: schemaDescription,
+      image: schemaImage ? [schemaImage] : [],
+      url: schemaCanonicalUrl,
+      brand: { '@type': 'Brand', name: (typeof settings !== 'undefined' && settings && settings.company_name) ? settings.company_name : 'PT Euodoo Plastic' },
+      ...(catName ? { category: catName } : {})
+    });
+  }
 %>
+<%- include('../partials/header', { pageStyle: 'product-detail' }) %>
+<%- include('../partials/navbar', { headerSolid: true }) %>
 
 <main id="main-content" class="pd-wrap">
   <section class="pd-card">
     <nav class="pd-crumb" aria-label="<%= t('product_detail.breadcrumb_aria') %>">
-      <a href="/"><%= t('product_detail.breadcrumb_home') %></a>
+      <a href="<%= toLocalePath('/') %>"><%= t('product_detail.breadcrumb_home') %></a>
       <span class="pd-crumb-sep" aria-hidden="true">&rsaquo;</span>
-      <a href="/products"><%= t('product_detail.breadcrumb_products') %></a>
+      <a href="<%= toLocalePath('/products') %>"><%= t('product_detail.breadcrumb_products') %></a>
       <% if (catName) { %>
         <span class="pd-crumb-sep" aria-hidden="true">&rsaquo;</span>
-        <a href="/products?category=<%= catSlug %>"><%= catName %></a>
+        <a href="<%= toLocalePath('/products?category=' + encodeURIComponent(catSlug)) %>"><%= catName %></a>
       <% } %>
       <span class="pd-crumb-sep" aria-hidden="true">&rsaquo;</span>
       <b class="pd-crumb-current" aria-current="page"><%= prodName %></b>

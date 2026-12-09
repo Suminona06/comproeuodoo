@@ -177,59 +177,7 @@ async function runSeed() {
     }
     logger.info(`[SEED] Default categories seeded (${defaultCategories.length} categories).`);
 
-    // 4. Seed Initial Capabilities based on Manufacturing Plant
-    const defaultCapabilities = [
-      {
-        title_id: 'Lini Mesin Blowing Ekstrusi Film HDPE & LLDPE',
-        title_en: 'HDPE & LLDPE Film Blown Extrusion Line',
-        machine_type: 'Film Blowing Extruder',
-        capacity: '500 Ton / bulan',
-        description_id: 'Ekstrusi film plastik presisi tinggi dengan teknologi pencampuran aditif degradable OXIUM untuk kantong ramah lingkungan.',
-        description_en: 'High-precision plastic film extrusion integrating OXIUM degradable additives for eco-friendly bags.',
-        sort_order: 1,
-        is_active: 1
-      },
-      {
-        title_id: 'Lini Cutting, Sealing & Bag Making Otomatis',
-        title_en: 'Automated Cutting, Sealing & Bag Converting Line',
-        machine_type: 'Bag Making & Sealing Machines',
-        capacity: '10.000.000 lembar / bulan',
-        description_id: 'Pembuatan kantong soft loop, patch handle, roll bags, dan bottom seal dengan daya tahan beban teruji.',
-        description_en: 'Fabrication of soft loop, patch handle, rolls, and bottom sealed bags with verified weight endurance.',
-        sort_order: 2,
-        is_active: 1
-      },
-      {
-        title_id: 'Laboratorium Uji Mutu & Standar Ekolabel Indonesia',
-        title_en: 'Quality Testing & Indonesian Eco-Label Laboratory',
-        machine_type: 'Tensile Tester & Degradability Verification',
-        capacity: 'Inspeksi 100% per batch produksi',
-        description_id: 'Pengujian kekuatan tarik, drop test, dan kepatuhan standar mutu SNI 7188.7:2011 dan Green Label Indonesia InSWA.',
-        description_en: 'Tensile strength, drop testing, and compliance verification with SNI 7188.7:2011 and InSWA Green Label Indonesia.',
-        sort_order: 3,
-        is_active: 1
-      }
-    ];
-
-    for (const cap of defaultCapabilities) {
-      await pool.query(
-        `INSERT INTO capabilities (title_id, title_en, machine_type, capacity, description_id, description_en, sort_order, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          cap.title_id,
-          cap.title_en,
-          cap.machine_type,
-          cap.capacity,
-          cap.description_id,
-          cap.description_en,
-          cap.sort_order,
-          cap.is_active
-        ]
-      );
-    }
-    logger.info(`[SEED] Default capabilities seeded (${defaultCapabilities.length} capabilities).`);
-
-    // 5. Seed Initial Hero Banner
+    // 4. Seed Initial Hero Banner
     await pool.query(
       `INSERT INTO banners (title_id, title_en, subtitle_id, subtitle_en, media_type, file_url, link_url, sort_order, is_active)
        VALUES (?, ?, ?, ?, 'image', '/images/hero-factory-precision.webp', '/contact', 1, 1)`,

@@ -220,7 +220,7 @@ async function verifyHomeCtaTab(page, baseUrl) {
       checkboxCount: document.querySelectorAll('#tab-home-cta input[name^="cta_page_"]').length
     }));
     assert.ok(ctaTabInfo.overflow <= 1, `Home CTA tab overflow at ${vp.name}: ${ctaTabInfo.overflow}px`);
-    assert.equal(ctaTabInfo.checkboxCount, 9, 'Home CTA tab must display 9 page checkboxes');
+    assert.equal(ctaTabInfo.checkboxCount, 8, 'Home CTA tab must display 8 page checkboxes');
   }
 }
 
@@ -377,7 +377,7 @@ describe('T-509: Unit & E2E Playwright QA Regresi (Admin Reorder Buttons + Matri
   it('1. EJS unit rendering of cta-global.ejs covers 4x2 ON/OFF matrix, trailing slash/query, 404 & ID/EN', async () => {
     const combos = [[0, 0], [0, 1], [1, 0], [1, 1]];
     for (const [listOn, detailOn] of combos) {
-      const pages = { home: 0, about: 0, products: listOn, product_detail: detailOn, capabilities: 0, news: listOn, news_detail: detailOn, contact: 0, '404': 0 };
+      const pages = { home: 0, about: 0, products: listOn, product_detail: detailOn, news: listOn, news_detail: detailOn, contact: 0, '404': 0 };
       const htmlProdList = await ejs.renderFile(CTA_PARTIAL, { path: '/products/?sort=newest', currentLang: 'id', globalCta: { ...BASE_CTA_DATA, pages } });
       const htmlProdDetail = await ejs.renderFile(CTA_PARTIAL, { path: '/products/hdpe-bag/', ctaPageKey: 'product_detail', currentLang: 'en', globalCta: { ...BASE_CTA_DATA, pages } });
       const htmlNewsList = await ejs.renderFile(CTA_PARTIAL, { path: '/news/?page=2', currentLang: 'id', globalCta: { ...BASE_CTA_DATA, pages } });
@@ -409,7 +409,7 @@ describe('T-509: Unit & E2E Playwright QA Regresi (Admin Reorder Buttons + Matri
         labels: { id: 'Berita', en: 'News' }
       });
 
-      await setGlobalCtaConfig({ home: 0, about: 0, products: 1, product_detail: 0, capabilities: 0, news: 0, news_detail: 1, contact: 0, '404': 0 });
+      await setGlobalCtaConfig({ home: 0, about: 0, products: 1, product_detail: 0, news: 0, news_detail: 1, contact: 0, '404': 0 });
       await assertPublicRouteCta(page, `${baseUrl}/products/?sort=newest&lang=id`, true, '/products', 'Produk');
       await assertPublicRouteCta(page, `${baseUrl}/products/${sampleProdSlug}/?ref=qa&lang=en`, false, '/products', 'Products');
       await assertPublicRouteCta(page, `${baseUrl}/news/?page=1&lang=id`, false, '/news', 'Berita');

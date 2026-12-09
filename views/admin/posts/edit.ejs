@@ -129,29 +129,34 @@
     </div>
   </div>
 
-  <div class="form-card">
-    <div class="form-card-title">3. Pengaturan SEO &amp; Open Graph</div>
-    <div class="form-row-2">
-      <div class="form-group">
-        <label class="form-label" for="meta_title_id">Meta Title (ID)</label>
-        <input type="text" id="meta_title_id" name="meta_title_id" class="form-input" value="<%= post.meta_title_id || '' %>">
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="meta_title_en">Meta Title (EN)</label>
-        <input type="text" id="meta_title_en" name="meta_title_en" class="form-input" value="<%= post.meta_title_en || '' %>">
-      </div>
-    </div>
-    <div class="form-row-2">
-      <div class="form-group">
-        <label class="form-label" for="meta_desc_id">Meta Description (ID)</label>
-        <textarea id="meta_desc_id" name="meta_desc_id" class="form-textarea"><%= post.meta_desc_id || '' %></textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="meta_desc_en">Meta Description (EN)</label>
-        <textarea id="meta_desc_en" name="meta_desc_en" class="form-textarea"><%= post.meta_desc_en || '' %></textarea>
-      </div>
-    </div>
-  </div>
+  <%
+    const safeSettings = typeof settings !== 'undefined' && settings ? settings : {};
+    const companyName = safeSettings.company_name || 'PT Euodoo Plastic';
+    const postPath = post.slug ? `/news/${post.slug}` : '/news/<slug>';
+    const postCover = post.image_url || post.display_image || '';
+  %>
+  <%- include('../../partials/admin-seo-panel', {
+    slot: 'post',
+    heading: '3. Pengaturan SEO & Open Graph',
+    path: postPath,
+    pathPrefix: '/news/',
+    ogInputId: 'post_og_image',
+    titleSuffix: ` | ${companyName}`,
+    values: typeof seoValues !== 'undefined' ? seoValues : post,
+    fallbacks: {
+      titleId: post.title_id ? `${post.title_id} | ${companyName}` : (safeSettings.meta_title_id || `${companyName} - Manufaktur Kantong Plastik Ramah Lingkungan`),
+      titleEn: post.title_en ? `${post.title_en} | ${companyName}` : (post.title_id ? `${post.title_id} | ${companyName}` : (safeSettings.meta_title_en || `${companyName} - Eco-Friendly Degradable Plastic Bag Manufacturer`)),
+      descId: safeSettings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.',
+      descEn: safeSettings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.',
+      ogImage: postCover || '/images/hero-factory-precision.webp'
+    },
+    sources: {
+      titleId: '#title_id',
+      titleEn: '#title_en',
+      slug: '#slug',
+      ogImage: '#post_image_url'
+    }
+  }) %>
 
   <div class="form-actions-bar adm-post-actions-bar">
     <a href="/admin/posts" class="adm-btn adm-btn-neutral" aria-label="Batalkan perubahan">
@@ -168,5 +173,6 @@
 <script src="/js/admin-posts.js"></script>
 <script src="/tinymce/tinymce.min.js"></script>
 <script src="/js/admin-editor.js"></script>
+<script type="module" src="/js/admin-entity-seo.js?v=1.0"></script>
 
 <%- include('../../partials/admin-footer') %>

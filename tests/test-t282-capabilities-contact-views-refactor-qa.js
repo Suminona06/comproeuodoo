@@ -12,16 +12,13 @@ const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_in_pro
 const BRAIN_DIR = process.env.ANTIGRAVITY_BRAIN_DIR || '/home/itpc/.gemini/antigravity/brain/9f11355d-9552-45f1-9bf5-7218dad8c8aa';
 const SCREENSHOT_DIR = path.join(BRAIN_DIR, 'screenshots/t282');
 
-console.log('=== TEST SUITE T-282: QA Verifikasi Visual, Fungsional & Regresi (Capabilities & Contact Views) ===\n');
+console.log('=== TEST SUITE T-282: QA Verifikasi Visual, Fungsional & Regresi (Contact Views) ===\n');
 
 async function runQAVerification() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
   // [1] TEST 1: Strict Lint Views Verification on Batch 6
-  console.log('[1] Memverifikasi kepatuhan Lint Views pada berkas Batch 6 (capabilities, contact)...');
-  const lintOutputCap = execSync('node scripts/lint-views.js views/admin/capabilities/index.ejs', { encoding: 'utf-8' });
-  assert.ok(lintOutputCap.includes('0 error, 0 warning'), 'views/admin/capabilities/index.ejs harus 0 error & 0 warning');
-
+  console.log('[1] Memverifikasi kepatuhan Lint Views pada berkas Batch 6 (contact)...');
   const lintOutputCtc = execSync('node scripts/lint-views.js views/admin/contact/index.ejs', { encoding: 'utf-8' });
   assert.ok(lintOutputCtc.includes('0 error, 0 warning'), 'views/admin/contact/index.ejs harus 0 error & 0 warning');
 
@@ -77,69 +74,6 @@ async function runQAVerification() {
       { name: 'Laptop (1280px)', width: 1280, height: 800 },
       { name: 'Desktop (1440px)', width: 1440, height: 900 }
     ];
-
-    // [3] TEST 3: Halaman Kapabilitas Fasilitas Mesin (/admin/capabilities)
-    console.log('\n[3] Menguji Halaman Kapabilitas Mesin (/admin/capabilities)...');
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const res = await page.goto(`${baseUrl}/admin/capabilities`, { waitUntil: 'networkidle' });
-      assert.strictEqual(res.status(), 200, 'Halaman /admin/capabilities harus status 200');
-
-      // Verifikasi ketiadaan inline style
-      const inlineStyleGrid = await page.evaluate(() => {
-        return Array.from(document.querySelectorAll('.adm-cap-grid [style]'))
-          .filter(el => {
-            const attr = el.getAttribute('style');
-            return attr && attr.trim().length > 0;
-          })
-          .map(el => el.outerHTML);
-      });
-      assert.strictEqual(inlineStyleGrid.length, 0, `Tidak boleh ada inline style di form/tabel kapabilitas pada ${vp.name}`);
-
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `capabilities-${vp.width}.png`) });
-
-      const overflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth;
-      });
-      assert.strictEqual(overflow, false, `Halaman kapabilitas tidak boleh overflow horizontal pada ${vp.name}`);
-
-      const hasGrid = await page.locator('.adm-cap-grid').count();
-      assert.ok(hasGrid > 0, `Komponen .adm-cap-grid harus hadir pada ${vp.name}`);
-
-      const hasThOrder = await page.locator('.adm-cap-th-order').count();
-      assert.ok(hasThOrder > 0, `Header .adm-cap-th-order harus hadir pada ${vp.name}`);
-    }
-    console.log('  ✓ Halaman kapabilitas responsif tanpa overflow & bebas inline style di 4 viewport.');
-
-    // [4] TEST 4: Uji Operasi Tambah & Hapus Kapabilitas Mesin
-    console.log('\n[4] Menguji Tambah & Hapus Kapabilitas Mesin...');
-    await page.fill('#title_id', 'Mesin Extruder Blow Film HDPE QA');
-    await page.fill('#title_en', 'HDPE Blow Film Extruder QA Machine');
-    await page.fill('#machine_type', 'Extrusion Blow Film 65mm');
-    await page.fill('#capacity', '120 Ton / Bulan');
-    await page.fill('#sort_order', '88');
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'networkidle' }),
-      page.click('button[type="submit"]')
-    ]);
-
-    await page.goto(`${baseUrl}/admin/capabilities`, { waitUntil: 'networkidle' });
-    const createdRow = page.locator('tr:has-text("Mesin Extruder Blow Film HDPE QA")');
-    assert.ok(await createdRow.count() > 0, 'Data kapabilitas baru harus tampil di tabel');
-    console.log('  ✓ Kapabilitas baru berhasil disimpan dan tampil di tabel.');
-
-    // Hapus data uji
-    const deleteForm = createdRow.locator('form[action*="/delete"]');
-    const deleteAction = await deleteForm.getAttribute('action');
-    await page.evaluate((action) => {
-      const form = document.querySelector(`form[action="${action}"]`);
-      if (form) form.submit();
-    }, deleteAction);
-    await page.waitForNavigation({ waitUntil: 'networkidle' });
-
-    const deletedRow = page.locator('tr:has-text("Mesin Extruder Blow Film HDPE QA")');
-    assert.strictEqual(await deletedRow.count(), 0, 'Data kapabilitas yang dihapus harus tidak ada lagi');
-    console.log('  ✓ Kapabilitas uji coba berhasil dihapus.');
 
     // [5] TEST 5: Halaman CMS Konten Kontak (/admin/contact)
     console.log('\n[5] Menguji Halaman CMS Konten Kontak (/admin/contact)...');

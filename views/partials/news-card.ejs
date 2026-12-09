@@ -4,6 +4,8 @@
   const cardDate = post.published_at ? new Date(post.published_at).toLocaleDateString(cardLang === 'en' ? 'en-US' : 'id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
   const isPlaceholder = !(post.cover_image && post.cover_image.trim());
   const cardImg = isPlaceholder ? '/uploads/media/media-1792035656935-732682512.webp' : post.cover_image.trim();
+  const toLocalePath = typeof localePath === 'function' ? localePath : (u) => (cardLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+  const cardUrl = toLocalePath('/news/' + encodeURIComponent(post.slug));
 %>
 <article class="news-card-v2 nwl-card">
   <div class="news-card-v2-img nwl-card-media<%= isPlaceholder ? ' nwl-card-media-placeholder' : '' %>">
@@ -16,7 +18,7 @@
       </time>
     <% } %>
     <h3 class="news-card-v2-title nwl-card-title">
-      <a href="/news/<%= post.slug %>" class="nwl-card-title-link">
+      <a href="<%= cardUrl %>" class="nwl-card-title-link">
         <%= cardTitle %>
       </a>
     </h3>

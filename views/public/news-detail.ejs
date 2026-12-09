@@ -1,32 +1,46 @@
 <%
   const currentLangCode = currentLang || 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (currentLangCode === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const postTitle = currentLangCode === 'en' ? (post.title_en || post.title_id) : post.title_id;
   const postContent = currentLangCode === 'en' ? (post.content_en || post.content_id) : post.content_id;
   const postExcerpt = currentLangCode === 'en' ? (post.excerpt_en || post.excerpt_id) : post.excerpt_id;
   const pubDate = post.published_at ? new Date(post.published_at).toLocaleDateString(currentLangCode === 'en' ? 'en-US' : 'id-ID', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const isDetailPlaceholder = !(post.cover_image && post.cover_image.trim());
   const coverImg = isDetailPlaceholder ? '/uploads/media/media-1792035656935-732682512.webp' : post.cover_image.trim();
-  const canonicalUrl = (post.canonical_url && !post.canonical_url.includes('localhost')) ? post.canonical_url.replace('euodoo.com', 'euodoo.co.id') : `https://euodoo.co.id/news/${post.slug}`;
+  const fallbackCanonical = toLocalePath('/news/' + encodeURIComponent(post.slug));
+  const canonicalUrl = (typeof seo !== 'undefined' && seo && seo.canonicalUrl)
+    ? seo.canonicalUrl
+    : ((post.canonical_url && !post.canonical_url.includes('localhost'))
+      ? post.canonical_url.replace('euodoo.com', 'euodoo.co.id')
+      : fallbackCanonical);
+  const siteOriginMatch = /^https?:\/\/[^/]+/i.exec(canonicalUrl);
+  const siteOrigin = siteOriginMatch ? siteOriginMatch[0] : 'https://euodoo.co.id';
+  const schemaImage = (typeof seo !== 'undefined' && seo && seo.ogImage)
+    ? seo.ogImage
+    : (coverImg.startsWith('http') ? coverImg : `${siteOrigin}${coverImg}`);
 
   if (typeof seo !== 'undefined' && seo && typeof seo.addSchema === 'function') {
     seo.addSchema({
       '@context': 'https://schema.org',
       '@type': 'Article',
       headline: postTitle || '',
-      image: [coverImg.startsWith('http') ? coverImg : 'https://euodoo.co.id' + coverImg],
+      url: canonicalUrl,
+      image: [schemaImage],
       datePublished: post.published_at ? new Date(post.published_at).toISOString() : '',
       dateModified: post.updated_at ? new Date(post.updated_at).toISOString() : (post.published_at ? new Date(post.published_at).toISOString() : ''),
       author: {
         '@type': 'Organization',
-        name: 'PT Euodoo',
-        url: 'https://euodoo.co.id'
+        name: 'PT Euodoo Plastic',
+        url: currentLangCode === 'en' ? `${siteOrigin}/en` : siteOrigin
       },
       publisher: {
         '@type': 'Organization',
-        name: 'PT Euodoo',
+        name: 'PT Euodoo Plastic',
         logo: {
           '@type': 'ImageObject',
-          url: 'https://euodoo.co.id/images/logo.png'
+          url: `${siteOrigin}/images/logo.png`
         }
       },
       description: postExcerpt || ''
@@ -42,8 +56,8 @@
       <div class="nwd-article-col">
         <nav aria-label="<%= t('news_detail.breadcrumb_aria') %>">
           <ol class="nwd-breadcrumb">
-            <li class="nwd-breadcrumb-item"><a href="/"><%= t('news_detail.breadcrumb_home') %></a></li>
-            <li class="nwd-breadcrumb-item"><a href="/news"><%= t('news_detail.breadcrumb_news') %></a></li>
+            <li class="nwd-breadcrumb-item"><a href="<%= toLocalePath('/') %>"><%= t('news_detail.breadcrumb_home') %></a></li>
+            <li class="nwd-breadcrumb-item"><a href="<%= toLocalePath('/news') %>"><%= t('news_detail.breadcrumb_news') %></a></li>
             <li class="nwd-breadcrumb-item nwd-breadcrumb-current" aria-current="page"><%= postTitle %></li>
           </ol>
         </nav>

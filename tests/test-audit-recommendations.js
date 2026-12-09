@@ -181,14 +181,13 @@ describe('Audit Recommendations Verification', () => {
     assert.ok(statErr.error);
   });
 
-  it('8. Refactored shared partials and 404/capabilities views have zero inline styles/handlers/comments', () => {
+  it('8. Refactored shared partials and 404 view have zero inline styles/handlers/comments', () => {
     const cleanedViews = [
       'views/partials/whatsapp-btn.ejs',
       'views/partials/cta-global.ejs',
       'views/partials/navbar.ejs',
       'views/partials/footer.ejs',
-      'views/public/404.ejs',
-      'views/public/capabilities.ejs'
+      'views/public/404.ejs'
     ];
     for (const relPath of cleanedViews) {
       const content = fs.readFileSync(relPath, 'utf8');

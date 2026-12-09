@@ -49,7 +49,6 @@ async function resolveTargetRoutes() {
     { key: '/about', urlPath: '/about', isPublic: true, expectedStatus: 200 },
     { key: '/products', urlPath: '/products', isPublic: true, expectedStatus: 200 },
     { key: `/products/${products[0].slug}`, urlPath: `/products/${products[0].slug}`, isPublic: true, expectedStatus: 200 },
-    { key: '/capabilities', urlPath: '/capabilities', isPublic: true, expectedStatus: 200 },
     { key: '/news', urlPath: '/news', isPublic: true, expectedStatus: 200 },
     { key: `/news/${posts[0].slug}`, urlPath: `/news/${posts[0].slug}`, isPublic: true, expectedStatus: 200 },
     { key: '/contact', urlPath: '/contact', isPublic: true, expectedStatus: 200 },

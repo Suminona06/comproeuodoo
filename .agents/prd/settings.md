@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-05 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
 
 # PRD: Modul Pengaturan Situs (Site Settings)
 
@@ -33,13 +33,16 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 ### FR-23: Manajemen Konten Footer Publik (`/admin/settings`)
 - Kartu konfigurasi **Konten Footer Publik** pada `/admin/settings` (khusus Superadmin) menggunakan antarmuka Bahasa Indonesia baku:
   1. **Deskripsi Footer Dwibahasa:** Input teks deskripsi Bahasa Indonesia (`footer_desc_id`) dan Bahasa Inggris (`footer_desc_en`) dengan batas maksimal `350` karakter per bahasa dan penghitung karakter langsung, terpisah sepenuhnya dari `meta_description_*` SEO global.
-  2. **Repeater Menu Footer Kanan (`0–4` Item):** Pengelola daftar tautan dinamis (`footer_nav_links_json`) sebanyak `0` hingga maksimal `4` item dengan field **Label (ID)** (`<= 80` char), **Label (EN)** (`<= 80` char), **URL Tujuan** (`<= 255` char; mendukung path internal `/...` / `#...` maupun URL eksternal `https://...` / `http://...`), 3 tombol ikon kotak seragam **Naik, Turun, dan Hapus** (`.adm-order-btn-*` mengikuti `FR-29` di `prd/admin-ui.md`, tanpa teks tampak, disertai `aria-label` & `title` dinamis per indeks serta pemulihan fokus keyboard `[PENDING T-508]`), state kosong informatif saat `0` item, serta penonaktifan tombol **Tambah Menu** saat sudah mencapai `4` item.
+  2. **Repeater Menu Footer Kanan (`0–4` Item):** Pengelola daftar tautan dinamis (`footer_nav_links_json`) sebanyak `0` hingga maksimal `4` item dengan field **Label (ID)** (`<= 80` char), **Label (EN)** (`<= 80` char), **URL Tujuan** (`<= 255` char; mendukung path internal `/...` / `#...` maupun URL eksternal `https://...` / `http://...`), 3 tombol ikon kotak seragam **Naik, Turun, dan Hapus** (`.adm-order-btn-*` mengikuti `FR-29` di `prd/admin-ui.md`, tanpa teks tampak, disertai `aria-label` & `title` dinamis per indeks serta pemulihan fokus keyboard), state kosong informatif saat `0` item, serta penonaktifan tombol **Tambah Menu** saat sudah mencapai `4` item.
 
 ### FR-30: Kustomisasi Ikon & Label Badge Kartu Kontak pada Dual Lokasi (`/admin/settings`)
 - Di dalam kartu *"3. Alamat Kantor & Pabrik"* (`/admin/settings`, khusus Superadmin), baik **Lokasi 1: Kantor Pusat** maupun **Lokasi 2: Pabrik Manufaktur** menyediakan:
   1. **Pemilih Ikon Kartu Kontak:** Dropdown standar admin (`eu-dd-native`) dari 8 ikon bisnis/industri terkurasi (`factory` [default Pabrik], `building` [default Kantor], `warehouse`, `briefcase`, `map-pin`, `home`, `truck`, `store`) dilengkapi kotak **pratinjau SVG langsung** yang berubah seketika saat opsi diganti.
   2. **Label Badge Kartu Dwibahasa (Opsional):** Input Bahasa Indonesia (`office_badge_id`, `factory_badge_id`) dan Bahasa Inggris (`office_badge_en`, `factory_badge_en`) maks `60` karakter per bahasa dengan petunjuk fallback otomatis ke kamus sistem bila dikosongkan.
 - Validasi server menolak key ikon di luar *whitelist* (termasuk SVG mentah), menghapus tag HTML dari teks badge, serta menolak badge `> 60` karakter. Pengaturan ini khusus memengaruhi halaman `/contact` (tidak mengubah Footer global).
+
+### FR-43: Pengaturan SEO Halaman (Terpisah di `/admin/seo-settings`)
+- Konfigurasi Meta Title (ID/EN, `<= 70` char, dirender persis apa adanya), Meta Description (ID/EN, `<= 160` char), dan OG Image via Universal Media Picker untuk 6 halaman publik (`Homepage`, `Products`, `About Us`, `Capabilities`, `News`, `Contact`) dikelola pada halaman & menu sidebar khusus **`SEO Settings`** di `/admin/seo-settings` (khusus Superadmin, memakai tabel `settings` tanpa migrasi DDL baru; detail lengkap pada `prd/seo-security.md` & `tech/settings-seo.md`). Halaman `/admin/settings` hanya mengelola kartu 1–6 (branding, kontak, WhatsApp, media sosial, dan footer).
 
 ---
 
@@ -55,3 +58,4 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 | **Repeater WhatsApp Dinamis & Validasi Total 100%** | Memastikan pembagian beban rotasi kontak terdistribusi secara presisi tanpa risiko persentase parsial atau berlebih. | 2026-10-30 |
 | **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Menjaga pengaturan footer terpusat di `/admin/settings` tanpa mengubah metadata SEO `meta_description_*` dan aman lewat whitelist URL ketat. | 2026-11-13 |
 | **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** | Menjaga *Single Source of Truth* seluruh properti kartu lokasi dalam satu kartu CMS Superadmin dengan validasi whitelist SVG ketat. | 2026-12-05 |
+| **Pemisahan SEO 6 Halaman & OG Image ke `/admin/seo-settings` (FR-43)** | Menghindari halaman `/admin/settings` menjadi terlalu panjang sambil mempertahankan penyimpanan terpusat di tabel `settings` tanpa migrasi DDL baru. | 2026-12-07 |

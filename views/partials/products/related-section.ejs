@@ -1,3 +1,9 @@
+<%
+  const relLang = typeof lang !== 'undefined' ? lang : (typeof currentLang !== 'undefined' ? currentLang : 'id');
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (relLang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+%>
 <% if (typeof relatedProducts !== 'undefined' && relatedProducts && relatedProducts.length > 0) { %>
   <section class="pd-related">
     <div class="pd-related-header">
@@ -9,7 +15,7 @@
           <%= t('product_detail.related_title') %>
         </h2>
       </div>
-      <a href="/products?category=<%= catSlug %>" class="pd-btn pd-btn-outline pd-btn-sm">
+      <a href="<%= toLocalePath('/products?category=' + encodeURIComponent(catSlug)) %>" class="pd-btn pd-btn-outline pd-btn-sm">
         <%= t('product_detail.view_category') %> &rarr;
       </a>
     </div>

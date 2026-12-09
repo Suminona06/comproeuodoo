@@ -1,0 +1,46 @@
+<%
+  const defaultTitleId = settings.meta_title_id || 'PT Euodoo Plastic - Manufaktur Kantong Plastik Ramah Lingkungan';
+  const defaultTitleEn = settings.meta_title_en || 'PT Euodoo Plastic - Eco-Friendly Degradable Plastic Bag Manufacturer';
+  const defaultDescId = settings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.';
+  const defaultDescEn = settings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.';
+  const defaultOg = '/images/hero-factory-precision.webp';
+  const pathId = page.path;
+  const pathEn = page.path === '/' ? '/en' : `/en${page.path}`;
+  const previewTitle = titleIdVal || defaultTitleId;
+  const previewDesc = descIdVal || defaultDescId;
+  const previewOg = ogVal || defaultOg;
+%>
+<aside class="form-card stg-seo-preview-panel"
+       data-seo-preview-slot="<%= page.slot %>"
+       data-path-id="<%= pathId %>"
+       data-path-en="<%= pathEn %>"
+       data-default-title-id="<%= defaultTitleId %>"
+       data-default-title-en="<%= defaultTitleEn %>"
+       data-default-desc-id="<%= defaultDescId %>"
+       data-default-desc-en="<%= defaultDescEn %>"
+       data-default-og="<%= defaultOg %>">
+  <div class="stg-seo-preview-head">
+    <span class="stg-seo-preview-label">Pratinjau Langsung</span>
+    <div class="stg-seo-lang-switch" role="group" aria-label="Bahasa pratinjau">
+      <button type="button" class="stg-seo-lang-btn is-active" data-preview-lang="id">ID</button>
+      <button type="button" class="stg-seo-lang-btn" data-preview-lang="en">EN</button>
+    </div>
+  </div>
+
+  <div class="stg-seo-serp">
+    <div class="stg-seo-serp-url" data-preview-url>euodoo.co.id<%= pathId === '/' ? '' : pathId %></div>
+    <div class="stg-seo-serp-title" data-preview-title><%= previewTitle %></div>
+    <div class="stg-seo-serp-desc" data-preview-desc><%= previewDesc %></div>
+  </div>
+
+  <div class="stg-seo-og-card">
+    <div class="stg-seo-og-card-thumb">
+      <img src="<%= previewOg %>" alt="Pratinjau kartu sosial <%= page.label %>" class="stg-seo-og-card-img" data-preview-og-img>
+    </div>
+    <div class="stg-seo-og-card-body">
+      <div class="stg-seo-og-card-host">euodoo.co.id</div>
+      <div class="stg-seo-og-card-title" data-preview-og-title><%= previewTitle %></div>
+      <div class="stg-seo-og-card-desc" data-preview-og-desc><%= previewDesc %></div>
+    </div>
+  </div>
+</aside>

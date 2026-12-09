@@ -1,0 +1,58 @@
+<%- include('../../partials/admin-header') %>
+
+<div class="content-header">
+  <div class="content-title-text">
+    <h1>SEO Settings</h1>
+    <p>Atur judul, deskripsi, dan gambar pratinjau per halaman.</p>
+  </div>
+</div>
+
+<% const slots = Array.isArray(seoPageSlots) ? seoPageSlots : []; %>
+<form action="/admin/seo-settings?_csrf=<%= csrfToken %>" method="POST" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="about-tabs-nav" role="tablist" aria-label="Pilih halaman SEO">
+    <% slots.forEach((page, idx) => {
+      const hasCustom = Boolean(
+        settings[page.keys.title_id] || settings[page.keys.title_en]
+        || settings[page.keys.desc_id] || settings[page.keys.desc_en]
+        || settings[page.keys.og_image]
+      );
+    %>
+      <button type="button" id="seo-btn-<%= page.slot %>" class="about-tab-btn <%= idx === 0 ? 'active' : '' %>" data-tab="seo-tab-<%= page.slot %>" role="tab" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" aria-controls="seo-tab-<%= page.slot %>">
+        <span><%= page.label %></span>
+        <span class="stg-seo-tab-dot <%= hasCustom ? 'is-set' : '' %>" data-seo-dot="<%= page.slot %>" aria-hidden="true"></span>
+      </button>
+    <% }); %>
+  </div>
+
+  <% slots.forEach((page, idx) => { %>
+    <%- include('./partials/seo-pages-card', {
+      page,
+      isFirst: idx === 0,
+      settings,
+      SEO_META_TITLE_MAX_LEN: typeof SEO_META_TITLE_MAX_LEN !== 'undefined' ? SEO_META_TITLE_MAX_LEN : 70,
+      SEO_META_DESC_MAX_LEN: typeof SEO_META_DESC_MAX_LEN !== 'undefined' ? SEO_META_DESC_MAX_LEN : 160
+    }) %>
+  <% }); %>
+
+  <div class="settings-sticky-actions">
+    <div class="actions-left stg-actions-left">
+      <span class="stg-status-dot--live"></span>
+      <span class="stg-actions-text">Perubahan langsung aktif di halaman ID &amp; EN.</span>
+    </div>
+    <div class="actions-right stg-actions-right">
+      <a href="/admin/dashboard" class="adm-btn adm-btn-neutral" aria-label="Batalkan perubahan SEO Settings">
+        <svg class="adm-btn-icon adm-btn-icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Batal</span>
+      </a>
+      <button type="submit" class="adm-btn adm-btn-primary" aria-label="Simpan seluruh pengaturan SEO halaman">
+        <svg class="adm-btn-icon adm-btn-icon-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span>Simpan</span>
+      </button>
+    </div>
+  </div>
+</form>
+
+<script type="module" src="/js/admin-seo-settings.js?v=2.0"></script>
+<%- include('../../partials/admin-footer') %>

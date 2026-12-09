@@ -4,6 +4,8 @@ import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import mediaModel from '../models/mediaModel.js';
 import { resolveProductGallery, buildProductSpecPayload } from './publicProductDetailHelper.js';
 import { normalizeVariantGroups } from './productVariantService.js';
+import { localizePath } from '../utils/localeUrl.js';
+import { isAllowedSeoOgImageUrl } from '../utils/pageSeoMeta.js';
 
 export { resolveProductGallery, buildProductSpecPayload };
 
@@ -167,9 +169,8 @@ async function findPublishedProduct(slug, pModel) {
 }
 
 const META_DESC_KEYS_EN = [
-  'meta_description_en', 'meta_description_id',
-  'short_description_en', 'short_description_id',
-  'description_en', 'description_id'
+  'meta_description_en', 'short_description_en', 'description_en',
+  'meta_description_id', 'short_description_id', 'description_id'
 ];
 const META_DESC_KEYS_ID = ['meta_description_id', 'short_description_id', 'description_id'];
 
@@ -210,6 +211,25 @@ function pickLocalizedProductName(product, lang) {
   return product.name_id;
 }
 
+function pickValidOgImage(rawOg) {
+  const trimmed = String(rawOg || '').trim();
+  return trimmed && isAllowedSeoOgImageUrl(trimmed) ? trimmed : '';
+}
+
+function resolveDetailOgImage(product, gallery, cleanBase) {
+  const candidates = [pickValidOgImage(product.og_image), gallery[0], product.main_image, product.image_url];
+  const rawImage = candidates.map((v) => String(v || '').trim()).find(Boolean);
+  if (!rawImage) return undefined;
+  if (rawImage.startsWith('/') && !rawImage.startsWith('//') && cleanBase) return `${cleanBase}${rawImage}`;
+  return rawImage;
+}
+
+function resolveProductDetailTitle(product, prodName, lang, settings) {
+  const rawTitle = lang === 'en' ? product.meta_title_en : product.meta_title_id;
+  const customTitle = String(rawTitle || '').replace(/<[^>]*>?/gm, '').trim();
+  return customTitle || `${prodName} | ${resolveCompanyName(settings)}`;
+}
+
 function buildDetailResult(product, gallery, relatedRaw, context) {
   const lang = context.currentLang || 'id';
   const prodName = pickLocalizedProductName(product, lang);
@@ -218,7 +238,10 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
 
   const specPayload = buildProductSpecPayload(product, lang);
   const cleanMetaDesc = buildMetaDescription(product, lang);
-  const canonicalUrl = product.canonical_url || `${context.baseUrl}/products/${product.slug || product.id}`;
+  const cleanBase = String(context.baseUrl || '').trim().replace(/\/+$/, '');
+  const localizedPath = localizePath(`/products/${product.slug || product.id}`, lang);
+  const canonicalUrl = product.canonical_url || `${cleanBase}${localizedPath}`;
+  const ogImage = resolveDetailOgImage(product, gallery, cleanBase);
   const relatedProducts = (relatedRaw || [])
     .filter((p) => p.id !== product.id && p.is_active !== 0)
     .slice(0, RELATED_LIMIT);
@@ -227,8 +250,9 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
     status: 'ok',
     cleanMetaDesc,
     viewData: {
-      title: `${prodName} | ${resolveCompanyName(context.settings)}`,
+      title: resolveProductDetailTitle(product, prodName, lang, context.settings),
       metaDescription: cleanMetaDesc || undefined,
+      ogImage,
       path: `/products/${product.slug || product.id}`,
       ctaPageKey: 'product_detail',
       headerSolid: true,

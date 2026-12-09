@@ -10,6 +10,7 @@ import postCategoryController from '../controllers/admin/postCategoryController.
 import postController from '../controllers/admin/postController.js';
 import inquiryController from '../controllers/admin/inquiryController.js';
 import settingController from '../controllers/admin/settingController.js';
+import seoSettingsController from '../controllers/admin/seoSettingsController.js';
 import aboutController from '../controllers/admin/aboutController.js';
 import contactCmsController from '../controllers/admin/contactCmsController.js';
 import { requireAuth, optionalAuth } from '../middleware/authMiddleware.js';
@@ -18,7 +19,6 @@ import { loginLimiter } from '../middleware/rateLimiter.js';
 import { uploadMedia, uploadLargeMedia } from '../middleware/uploadMiddleware.js';
 import bannerController from '../controllers/admin/bannerController.js';
 import pageHeroBannerController from '../controllers/admin/pageHeroBannerController.js';
-import capabilityController from '../controllers/admin/capabilityController.js';
 import homeContentController from '../controllers/admin/homeContentController.js';
 
 const router = Router();
@@ -127,6 +127,10 @@ router.post(
   settingController.update
 );
 
+// SEO Settings per Halaman (Superadmin Only)
+router.get('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.index);
+router.post('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.update);
+
 // T-50: Banners Management (Superadmin & Admin)
 router.get('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.index);
 router.get('/banners/create', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.createView);
@@ -163,12 +167,6 @@ router.post('/contact', requireAuth, roleMiddleware(['superadmin', 'admin']), co
 // T-66: CMS Hero Banner Per Halaman (Superadmin & Admin)
 router.get('/hero-banners', requireAuth, roleMiddleware(['superadmin', 'admin']), pageHeroBannerController.index);
 router.post('/hero-banners/:pageKey', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), pageHeroBannerController.update);
-
-// Capabilities Mesin Manufaktur (Superadmin & Admin)
-router.get('/capabilities', requireAuth, roleMiddleware(['superadmin', 'admin']), capabilityController.index);
-router.post('/capabilities', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), capabilityController.store);
-router.post('/capabilities/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), capabilityController.update);
-router.post('/capabilities/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), capabilityController.destroy);
 
 // T-105: CMS Konten Homepage (Superadmin & Admin)
 router.get('/home-content', requireAuth, roleMiddleware(['superadmin', 'admin']), homeContentController.index);

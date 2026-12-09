@@ -51,7 +51,6 @@ async function runTestSuite() {
     { path: '/products', name: 'Products Catalog' },
     { path: '/news', name: 'News & Articles' },
     { path: '/contact', name: 'Contact & Inquiry' },
-    { path: '/capabilities', name: 'Capabilities' },
     { path: '/404-check-non-existent-page', name: '404 Fallback', expectedStatus: 404 }
   ];
 

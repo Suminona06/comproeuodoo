@@ -5,6 +5,7 @@ import {
   buildProductErrorData
 } from '../../services/publicProductService.js';
 import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
+import { applySeoTextFields } from '../../utils/pageSeoMeta.js';
 import logger from '../../utils/logger.js';
 
 function buildContext(req, res) {
@@ -30,11 +31,13 @@ function applyCatalogNoIndex(res, noindex) {
   }
 }
 
-function applyDetailSeo(res, cleanMetaDesc) {
-  if (cleanMetaDesc && res.locals?.seo) {
-    res.locals.seo.description = cleanMetaDesc;
-    res.locals.seo.ogDescription = cleanMetaDesc;
-  }
+function applyDetailSeo(res, result) {
+  const seo = res.locals?.seo;
+  if (!seo || !result) return;
+  const viewData = result.viewData || {};
+  applySeoTextFields(seo, viewData.title, result.cleanMetaDesc);
+  if (viewData.ogImage) seo.ogImage = viewData.ogImage;
+  if (viewData.canonicalUrl) seo.canonicalUrl = viewData.canonicalUrl;
 }
 
 function sendFragmentResponse(req, res, payload) {
@@ -77,7 +80,7 @@ export const productController = {
       if (result.status === 'not_found') {
         return res.status(404).render('public/404', result.notFoundData);
       }
-      applyDetailSeo(res, result.cleanMetaDesc);
+      applyDetailSeo(res, result);
       return res.render('public/product-detail', result.viewData);
     } catch (err) {
       logger.error('Public productController.detail error:', { message: err.message, stack: err.stack });

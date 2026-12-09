@@ -1,4 +1,4 @@
-/* Organization & contact CMS (.adm-usr-*, .adm-cap-*, .adm-ctc-*) */
+/* Organization & contact CMS (.adm-usr-*, .adm-ctc-*) */
 
 /* Form card create/edit */
 .adm-usr-form-card {
@@ -53,87 +53,6 @@
 .adm-usr-empty-cell {
   text-align: center;
   padding: 2rem;
-  color: var(--color-text-muted);
-}
-
-/* Capabilities Layout & Form */
-.adm-cap-grid {
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-}
-
-.adm-cap-status-wrapper {
-  height: 38px;
-  display: flex;
-  align-items: center;
-}
-
-.adm-cap-checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-main, var(--text-main));
-}
-
-.adm-cap-checkbox {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--r-xs, 4px);
-  accent-color: var(--color-primary);
-}
-
-.adm-cap-preview-box {
-  height: 120px;
-}
-
-.adm-cap-preview-box img {
-  max-height: 90px;
-  object-fit: contain;
-}
-
-/* Capabilities Table */
-.adm-cap-th-order {
-  width: 80px;
-  text-align: center;
-}
-
-.adm-cap-th-status {
-  width: 100px;
-}
-
-.adm-cap-th-actions {
-  text-align: right;
-  width: 100px;
-}
-
-.adm-cap-subtitle {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-.adm-cap-td-order {
-  text-align: center;
-}
-
-.adm-cap-td-actions {
-  text-align: right;
-}
-
-.adm-cap-table-actions {
-  justify-content: flex-end;
-}
-
-.adm-cap-delete-form {
-  display: inline;
-  margin: 0;
-}
-
-.adm-cap-empty-cell {
-  text-align: center;
-  padding: 2.5rem;
   color: var(--color-text-muted);
 }
 

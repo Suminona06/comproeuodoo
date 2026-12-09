@@ -49,7 +49,6 @@ async function runRegressionSuite() {
     { path: '/', title: 'Beranda' },
     { path: '/about', title: 'Tentang Kami' },
     { path: '/products', title: 'Katalog Produk' },
-    { path: '/capabilities', title: 'Kapabilitas Pabrik' },
     { path: '/news', title: 'Berita & Publikasi' },
     { path: '/contact', title: 'Kontak & RFQ' },
     { path: '/robots.txt', expectedStatus: 200 },
