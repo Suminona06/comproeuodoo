@@ -50,7 +50,7 @@ Setiap domain fitur memiliki spesifikasi teknis mandiri yang memuat skema tabel 
 | :--- | :--- | :--- | :--- | :--- |
 | **Public Home** | `GET /` | `banners`, `product_categories`, `brands`, `settings` | `.hero-slider`, `.hcat-*`, `.wcu-*`, `.sec-evidence`, `.brand-strip-*` | [tech/public-home.md](tech/public-home.md) |
 | **Public About** | `GET /about` | `about_gallery_slides`, `about_stats`, `about_timeline`, `settings` | `.sec-gallery`, `.abt-gal-*`, `.value-card` | [tech/public-about.md](tech/public-about.md) |
-| **Products & Capabilities** | `GET /products`, `GET /capabilities` | `product_categories`, `products`, `product_variants`, `capabilities` | `.prod-*`, `.cap-*` | [tech/products.md](tech/products.md) |
+| **Products Catalog & Detail** | `GET /products`, `/products/:slug` | `product_categories`, `products`, `product_variants` | `.plp-*`, `.pd-*` | [tech/products.md](tech/products.md) |
 | **News & Articles** | `GET /news`, `/news/:slug` | `posts`, `post_categories`, `slug_redirects` | `.news-*` | [tech/news.md](tech/news.md) |
 | **Contact, Footer & WA** | `GET/POST /contact`, `POST /leads` | `inquiries`, `settings` | `.cf-*`, `.site-footer`, `.wa-*` | [tech/contact-footer.md](tech/contact-footer.md) |
 | **Admin CMS & Users** | `/admin/*`, `/admin/inquiries` | `users`, `inquiries` | `.admin-*`, `.badge-*` | [tech/admin-cms.md](tech/admin-cms.md) |
