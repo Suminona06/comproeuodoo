@@ -80,9 +80,6 @@ router.get('/products/:slug', productController.detail);
 // About Us & Company Profile
 router.get('/about', pageController.about);
 
-// Machine Capabilities & Facilities
-router.get('/capabilities', pageController.capabilities);
-
 // News & Insights
 router.get('/news', postController.index);
 router.get('/news/:slug', postController.detail);

@@ -1,8 +1,6 @@
 import {
   getAboutPageData,
-  buildAboutFallbackPayload,
-  getCapabilitiesPageData,
-  buildCapabilitiesFallbackPayload
+  buildAboutFallbackPayload
 } from '../../services/publicPageService.js';
 import logger from '../../utils/logger.js';
 
@@ -23,17 +21,6 @@ export const pageController = {
     } catch (err) {
       logger.error('Public pageController.about error:', { message: err.message, stack: err.stack });
       return res.status(500).render('public/about', buildAboutFallbackPayload(context));
-    }
-  },
-
-  async capabilities(req, res) {
-    const context = buildContext(res);
-    try {
-      const viewData = await getCapabilitiesPageData(context);
-      return res.render('public/capabilities', viewData);
-    } catch (err) {
-      logger.error('Public pageController.capabilities error:', { message: err.message, stack: err.stack });
-      return res.status(500).render('public/capabilities', buildCapabilitiesFallbackPayload(context));
     }
   }
 };

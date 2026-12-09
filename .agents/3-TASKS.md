@@ -106,7 +106,7 @@
 
 ### Fase 2: Penghapusan Total Modul `[Capabilities]`
 
-- [ ] **T-534** `[Tier: Hydrogen Medium]` Hapus Rute, Controller, Service & View Publik `Capabilities`
+- [x] **T-534** `[Tier: Hydrogen Medium]` Hapus Rute, Controller, Service & View Publik `Capabilities` `[DONE]`
   - **File Terdampak (4):** `routes/publicRoutes.js`, `controllers/public/pageController.js`, `services/publicPageService.js`, hapus `views/public/capabilities.ejs`.
   - **Langkah Kerja:**
     1. Hapus rute `router.get('/capabilities', pageController.capabilities)` di `routes/publicRoutes.js` tanpa redirect (Keputusan 3a).
@@ -119,7 +119,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && npm run lint:views`
 
-- [ ] **T-535** `[Tier: Hydrogen Medium]` Hapus Rute CMS, Controller, Service & Model `Capabilities`
+- [x] **T-535** `[Tier: Hydrogen Medium]` Hapus Rute CMS, Controller, Service & Model `Capabilities` `[DONE]`
   - **File Terdampak (4):** `routes/adminRoutes.js`, hapus `controllers/admin/capabilityController.js`, hapus `services/capabilityService.js`, hapus `models/capabilityModel.js`.
   - **Langkah Kerja:**
     1. Hapus import `capabilityController` dan 4 definisi rute `/capabilities*` di `routes/adminRoutes.js`.
