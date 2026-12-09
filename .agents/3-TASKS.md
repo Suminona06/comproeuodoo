@@ -221,7 +221,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `node --test tests/test-t510-locale-url.js tests/test-t512-seo-middleware.js tests/test-t513-sitemap-bilingual.js`
 
-- [ ] **T-543** `[Tier: Argon Medium]` Sesuaikan Test Suite Head Meta, Setting SEO, Public CSS & CTA
+- [x] **T-543** `[Tier: Argon Medium]` Sesuaikan Test Suite Head Meta, Setting SEO, Public CSS & CTA `[DONE]`
   - **File Terdampak (4):** `tests/test-t514-head-page-meta.js`, `tests/test-t516-setting-seo-service.js`, `tests/test-public-css-modular.js`, `tests/test-t505-t508-admin-reorder-cta-qa.js`.
   - **Langkah Kerja:**
     1. Hapus import `capabilityModel` & sub-kasus `pageController.capabilities` di `tests/test-t514-head-page-meta.js` (pertahankan penuh uji `pageController.about` dan 5 halaman).
@@ -234,7 +234,7 @@
   - **Skill:** `test-driven-development`.
   - **Verifikasi:** `node --test tests/test-t514-head-page-meta.js tests/test-t516-setting-seo-service.js tests/test-public-css-modular.js`
 
-- [ ] **T-544** `[Tier: Argon Medium]` Sesuaikan Test SSR, Visual QA, SEO E2E & Refactor QA Lama
+- [x] **T-544** `[Tier: Argon Medium]` Sesuaikan Test SSR, Visual QA, SEO E2E & Refactor QA Lama `[DONE]`
   - **File Terdampak (4):** `tests/test-public-ssr.js`, `tests/test-public-css-visual-qa.js`, `tests/test-seo-meta-en-url-e2e.js`, `tests/test-t282-capabilities-contact-views-refactor-qa.js`.
   - **Langkah Kerja:**
     1. Perbarui `tests/test-public-ssr.js` untuk menghapus ekspektasi `200 OK` pada `/capabilities` (uji `about` saja + cek `/capabilities` mengembalikan HTTP 404 sesuai Keputusan 3a).

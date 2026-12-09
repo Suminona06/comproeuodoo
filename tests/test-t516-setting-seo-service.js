@@ -23,7 +23,7 @@ function hasAnyControlChar(value) {
 }
 
 describe('T-516: settingSeoService, settingService & settingController', () => {
-  it('validates all 30 whitelisted keys across 6 slots and accepts exact 70/160 boundaries', () => {
+  it('validates all 25 whitelisted keys across 5 slots and accepts exact 70/160 boundaries', () => {
     const title70 = 'T'.repeat(SEO_META_TITLE_MAX_LEN);
     const desc160 = 'D'.repeat(SEO_META_DESC_MAX_LEN);
     const body = {};
@@ -37,7 +37,7 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
     }
 
     const validated = validatePageSeoSettings(body);
-    assert.equal(Object.keys(validated).length, 30);
+    assert.equal(Object.keys(validated).length, 25);
     for (const slot of SEO_PAGE_SLOTS) {
       assert.equal(validated[slot.keys.title_id], title70);
       assert.equal(validated[slot.keys.title_en], title70);
@@ -105,8 +105,8 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
       'https://cdn.euodoo.co.id/assets/og-1200x630.webp'
     ];
     for (const url of validUrls) {
-      const res = validatePageSeoSettings({ seo_meta_capabilities_og_image: `  ${url}  ` });
-      assert.equal(res.seo_meta_capabilities_og_image, url.trim());
+      const res = validatePageSeoSettings({ seo_meta_about_og_image: `  ${url}  ` });
+      assert.equal(res.seo_meta_about_og_image, url.trim());
     }
 
     const dangerousUrls = [
@@ -133,9 +133,10 @@ describe('T-516: settingSeoService, settingService & settingController', () => {
     }
   });
 
-  it('ignores foreign keys outside the 30-key whitelist in validatePageSeoSettings', () => {
+  it('ignores foreign keys outside the 25-key whitelist in validatePageSeoSettings', () => {
     const validated = validatePageSeoSettings({
       seo_meta_home_title_id: 'Euodoo Plastic',
+      seo_meta_capabilities_title_id: 'Should be ignored',
       seo_meta_unknown_title_id: 'Should be ignored',
       seo_meta_home_extra: 'Should be ignored',
       admin_password_hash: 'ignored'

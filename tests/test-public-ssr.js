@@ -87,17 +87,15 @@ async function runTests() {
     assert.strictEqual(res404.status, 404);
   });
 
-  // Test 3: About Us & Capabilities Pages
-  await test('T-20: About Us and Capabilities pages render with 200 OK', async () => {
+  // Test 3: About Us Page & removed Capabilities 404
+  await test('T-20: About Us page renders with 200 OK and removed /capabilities returns 404', async () => {
     const resAbout = await fetch(`${BASE_URL}/about`);
     assert.strictEqual(resAbout.status, 200);
     const htmlAbout = await resAbout.text();
     assert.ok(htmlAbout.includes('Visi') || htmlAbout.includes('Vision'));
 
     const resCap = await fetch(`${BASE_URL}/capabilities`);
-    assert.strictEqual(resCap.status, 200);
-    const htmlCap = await resCap.text();
-    assert.ok(htmlCap.includes('Kapabilitas') || htmlCap.includes('Capabilities'));
+    assert.strictEqual(resCap.status, 404);
   });
 
   // Test 4: News Listing & Detail Page
@@ -193,7 +191,7 @@ async function runTests() {
   await test('T-344: Public routes render PT Euodoo Plastic in <title> and og:site_name', async () => {
     const [prods] = await pool.query('SELECT slug FROM products WHERE is_active = 1 AND status = "published" LIMIT 1');
     const [posts] = await pool.query('SELECT slug FROM posts WHERE status = "published" LIMIT 1');
-    const routesToCheck = ['/', '/about', '/products', '/capabilities', '/news', '/contact', '/non-existent-page-t344'];
+    const routesToCheck = ['/', '/about', '/products', '/news', '/contact', '/non-existent-page-t344'];
     if (prods.length > 0) routesToCheck.push(`/products/${prods[0].slug}`);
     if (posts.length > 0) routesToCheck.push(`/news/${posts[0].slug}`);
 

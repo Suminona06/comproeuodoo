@@ -724,17 +724,16 @@ async function runE2eSuite() {
       { slot: 'products', idPath: '/products', enPath: '/en/products', jsonLdType: null },
       { slot: null, idPath: `/products/${productSlug}`, enPath: `/en/products/${productSlug}`, jsonLdType: 'Product' },
       { slot: 'about', idPath: '/about', enPath: '/en/about', jsonLdType: null },
-      { slot: 'capabilities', idPath: '/capabilities', enPath: '/en/capabilities', jsonLdType: null },
       { slot: 'news', idPath: '/news', enPath: '/en/news', jsonLdType: null },
       { slot: null, idPath: `/news/${postSlug}`, enPath: `/en/news/${postSlug}`, jsonLdType: 'Article' },
       { slot: 'contact', idPath: '/contact', enPath: '/en/contact', jsonLdType: null }
     ];
 
     await verifyRoutesMultiViewportAndSwitcher(browser, baseUrl, routes, state);
-    console.log('  [PASS] 8 public routes x [320, 768, 1024, 1440] x [id, en] SEO, JSON-LD, switcher & 0 overflow');
+    console.log('  [PASS] 7 public routes x [320, 768, 1024, 1440] x [id, en] SEO, JSON-LD, switcher & 0 overflow');
 
     await verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superuser, productSlug, postSlug, state);
-    console.log('  [PASS] /admin/seo-settings (sidebar nav, live counter, >70/>160 rejection, Media Picker OG, 6-page reflection)');
+    console.log('  [PASS] /admin/seo-settings (sidebar nav, live counter, >70/>160 rejection, Media Picker OG, 5-page reflection)');
 
     await verifyEnAjaxFilters(browser, baseUrl, state);
     console.log('  [PASS] AJAX filters on /en/products & /en/news preserve /en prefix');

@@ -17,7 +17,6 @@ import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import aboutGalleryModel from '../models/aboutGalleryModel.js';
 import aboutStatsModel from '../models/aboutStatsModel.js';
 import aboutTimelineModel from '../models/aboutTimelineModel.js';
-import capabilityModel from '../models/capabilityModel.js';
 
 const HEAD_TEMPLATE_PATH = path.resolve('views/partials/head.ejs');
 
@@ -79,7 +78,7 @@ describe('T-514: head.ejs resolvePublicPageKey() & alternateUrls without ?lang='
       ['', '/en/products', 'products'],
       ['', '/en/products/x', 'product-detail'],
       ['', '/en/about', 'about'],
-      ['', '/en/capabilities', 'capabilities'],
+      ['', '/en/capabilities', '404'],
       ['', '/en/news', 'news'],
       ['', '/en/news/x', 'news-detail'],
       ['', '/en/contact', 'contact'],
@@ -88,7 +87,7 @@ describe('T-514: head.ejs resolvePublicPageKey() & alternateUrls without ?lang='
       ['', '/products', 'products'],
       ['', '/products/x', 'product-detail'],
       ['', '/about', 'about'],
-      ['', '/capabilities', 'capabilities'],
+      ['', '/capabilities', '404'],
       ['', '/news', 'news'],
       ['', '/news/x', 'news-detail'],
       ['', '/contact', 'contact'],
@@ -250,7 +249,6 @@ describe('T-514: homeController & pageController integration with seoMiddleware'
     originals.getStoryHeader = aboutModel.getStoryHeader;
     originals.getTimelineHeader = aboutModel.getTimelineHeader;
     originals.getVisionMissionImages = aboutModel.getVisionMissionImages;
-    originals.capabilityFindAll = capabilityModel.findAll;
 
     bannerModel.findAll = async () => [];
     brandModel.findAll = async () => [];
@@ -266,7 +264,6 @@ describe('T-514: homeController & pageController integration with seoMiddleware'
     aboutModel.getStoryHeader = async () => ({});
     aboutModel.getTimelineHeader = async () => ({});
     aboutModel.getVisionMissionImages = async () => ({});
-    capabilityModel.findAll = async () => [];
   });
 
   afterEach(() => {
@@ -287,7 +284,6 @@ describe('T-514: homeController & pageController integration with seoMiddleware'
     aboutModel.getStoryHeader = originals.getStoryHeader;
     aboutModel.getTimelineHeader = originals.getTimelineHeader;
     aboutModel.getVisionMissionImages = originals.getVisionMissionImages;
-    capabilityModel.findAll = originals.capabilityFindAll;
   });
 
   it('homeController.index preserves custom CMS seo.title & seo.ogImage while supplying system fallback title when CMS is empty', async () => {
@@ -335,14 +331,12 @@ describe('T-514: homeController & pageController integration with seoMiddleware'
     assert.equal(extractTagContent(fallbackHeadHtml, /<title>(.*?)<\/title>/), 'PT Euodoo Plastic | home.meta_title_suffix');
   });
 
-  it('pageController.about and pageController.capabilities preserve custom CMS seo.title & seo.ogImage and fallback cleanly', async () => {
+  it('pageController.about preserves custom CMS seo.title & seo.ogImage and falls back cleanly', async () => {
     const settings = {
       company_name: 'PT Euodoo Plastic',
       seo_meta_about_title_en: 'Custom About EN',
       seo_meta_about_desc_en: 'Custom About Desc EN',
-      seo_meta_about_og_image: '/uploads/settings/og-about.webp',
-      seo_meta_capabilities_title_id: 'Custom Kapabilitas ID',
-      seo_meta_capabilities_og_image: 'https://cdn.euodoo.co.id/og-cap.png'
+      seo_meta_about_og_image: '/uploads/settings/og-about.webp'
     };
 
     const aboutCtx = runSeoMiddleware({
@@ -366,20 +360,24 @@ describe('T-514: homeController & pageController integration with seoMiddleware'
     assert.equal(extractTagContent(aboutHeadHtml, /<meta name="description" content="([^"]*)">/), 'Custom About Desc EN');
     assert.equal(extractTagContent(aboutHeadHtml, /<meta property="og:image" content="([^"]*)">/), 'https://euodoo.co.id/uploads/settings/og-about.webp');
 
-    const capCtx = runSeoMiddleware({
-      originalUrl: '/capabilities',
+    const aboutFallbackCtx = runSeoMiddleware({
+      originalUrl: '/about',
       lang: 'id',
-      canonicalPath: '/capabilities',
+      canonicalPath: '/about',
       settings: { company_name: 'PT Euodoo Plastic' }
     });
-    let capRendered = null;
-    capCtx.res.render = (view, locals) => {
-      capRendered = { view, locals };
+    let aboutFallbackRendered = null;
+    aboutFallbackCtx.res.render = (view, locals) => {
+      aboutFallbackRendered = { view, locals };
     };
-    await pageController.capabilities(capCtx.req, capCtx.res);
+    await pageController.about(aboutFallbackCtx.req, aboutFallbackCtx.res);
 
-    assert.equal(capRendered.view, 'public/capabilities');
-    const capHeadHtml = await renderHead({ ...capCtx.res.locals, ...capRendered.locals, pageStyle: 'capabilities' });
-    assert.equal(extractTagContent(capHeadHtml, /<title>(.*?)<\/title>/), 'capabilities.page_title | PT Euodoo Plastic');
+    assert.equal(aboutFallbackRendered.view, 'public/about');
+    const aboutFallbackHeadHtml = await renderHead({
+      ...aboutFallbackCtx.res.locals,
+      ...aboutFallbackRendered.locals,
+      pageStyle: 'about'
+    });
+    assert.equal(extractTagContent(aboutFallbackHeadHtml, /<title>(.*?)<\/title>/), 'about.meta_title | PT Euodoo Plastic');
   });
 });

@@ -306,7 +306,7 @@ describe('Public CSS Modular Architecture (T-449)', () => {
       ['', '/en/about', 'about'],
       ['', '/en/products', 'products'],
       ['', '/en/products/soft-loop-handle-shopping-bag', 'product-detail'],
-      ['', '/en/capabilities', 'capabilities'],
+      ['', '/en/capabilities', '404'],
       ['', '/en/news', 'news'],
       ['', '/en/news/mengenal-teknologi-oxium-plastik-biodegradable', 'news-detail'],
       ['', '/en/contact', 'contact'],
