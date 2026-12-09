@@ -5,6 +5,7 @@ import mediaModel from '../models/mediaModel.js';
 import { resolveProductGallery, buildProductSpecPayload } from './publicProductDetailHelper.js';
 import { normalizeVariantGroups } from './productVariantService.js';
 import { localizePath } from '../utils/localeUrl.js';
+import { isAllowedSeoOgImageUrl } from '../utils/pageSeoMeta.js';
 
 export { resolveProductGallery, buildProductSpecPayload };
 
@@ -211,11 +212,23 @@ function pickLocalizedProductName(product, lang) {
   return product.name_id;
 }
 
+function pickValidOgImage(rawOg) {
+  const trimmed = String(rawOg || '').trim();
+  return trimmed && isAllowedSeoOgImageUrl(trimmed) ? trimmed : '';
+}
+
 function resolveDetailOgImage(product, gallery, cleanBase) {
-  const rawImage = String(product.og_image || gallery[0] || product.main_image || product.image_url || '').trim();
+  const candidates = [pickValidOgImage(product.og_image), gallery[0], product.main_image, product.image_url];
+  const rawImage = candidates.map((v) => String(v || '').trim()).find(Boolean);
   if (!rawImage) return undefined;
-  if (rawImage.startsWith('/') && cleanBase) return `${cleanBase}${rawImage}`;
+  if (rawImage.startsWith('/') && !rawImage.startsWith('//') && cleanBase) return `${cleanBase}${rawImage}`;
   return rawImage;
+}
+
+function resolveProductDetailTitle(product, prodName, lang, settings) {
+  const rawTitle = lang === 'en' ? product.meta_title_en : product.meta_title_id;
+  const customTitle = String(rawTitle || '').replace(/<[^>]*>?/gm, '').trim();
+  return customTitle || `${prodName} | ${resolveCompanyName(settings)}`;
 }
 
 function buildDetailResult(product, gallery, relatedRaw, context) {
@@ -238,7 +251,7 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
     status: 'ok',
     cleanMetaDesc,
     viewData: {
-      title: `${prodName} | ${resolveCompanyName(context.settings)}`,
+      title: resolveProductDetailTitle(product, prodName, lang, context.settings),
       metaDescription: cleanMetaDesc || undefined,
       ogImage,
       path: `/products/${product.slug || product.id}`,

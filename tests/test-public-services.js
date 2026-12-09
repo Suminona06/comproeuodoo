@@ -715,4 +715,199 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       }
     });
   });
+
+  describe('6. T-529: Custom meta_title_* & og_image Priority on Public Detail', () => {
+    it('6a. product detail renders custom meta_title_* verbatim, falls back to Name | Company, and prioritizes valid og_image', async () => {
+      const mockMedia = {
+        async findUrlsByIds() {
+          return [{ id: 10, file_url: '/uploads/10.webp' }];
+        }
+      };
+      const baseProduct = {
+        id: 21,
+        slug: 'oxium-bag',
+        category_id: 2,
+        name_id: 'Tas Oxium',
+        name_en: 'Oxium Bag',
+        main_image: '/uploads/products/main.webp',
+        gallery_images: '[10]',
+        status: 'published',
+        is_active: 1
+      };
+      const ctx = {
+        currentLang: 'en',
+        baseUrl: 'https://euodoo.co.id/',
+        settings: { company_name: 'PT Euodoo Plastic' },
+        t: (k) => k
+      };
+
+      const customEn = await getProductDetailData(
+        'oxium-bag',
+        ctx,
+        {
+          mediaModel: mockMedia,
+          productModel: {
+            async findBySlug() {
+              return {
+                ...baseProduct,
+                meta_title_id: 'Judul SEO ID',
+                meta_title_en: '  <b>Custom Oxium EN</b>  ',
+                og_image: '/uploads/seo/oxium-og.webp'
+              };
+            },
+            async findAll() { return []; }
+          }
+        }
+      );
+      assert.equal(customEn.viewData.title, 'Custom Oxium EN');
+      assert.equal(customEn.viewData.ogImage, 'https://euodoo.co.id/uploads/seo/oxium-og.webp');
+
+      const customId = await getProductDetailData(
+        'oxium-bag',
+        { ...ctx, currentLang: 'id' },
+        {
+          mediaModel: mockMedia,
+          productModel: {
+            async findBySlug() {
+              return {
+                ...baseProduct,
+                meta_title_id: 'Judul SEO Tas Oxium',
+                og_image: 'https://cdn.euodoo.co.id/seo/oxium.png'
+              };
+            },
+            async findAll() { return []; }
+          }
+        }
+      );
+      assert.equal(customId.viewData.title, 'Judul SEO Tas Oxium');
+      assert.equal(customId.viewData.ogImage, 'https://cdn.euodoo.co.id/seo/oxium.png');
+
+      const fallbackRes = await getProductDetailData(
+        'oxium-bag',
+        ctx,
+        {
+          mediaModel: mockMedia,
+          productModel: {
+            async findBySlug() {
+              return {
+                ...baseProduct,
+                meta_title_id: 'Judul SEO ID',
+                meta_title_en: '   ',
+                og_image: 'javascript:alert(1)'
+              };
+            },
+            async findAll() { return []; }
+          }
+        }
+      );
+      assert.equal(fallbackRes.viewData.title, 'Oxium Bag | PT Euodoo Plastic');
+      assert.equal(fallbackRes.viewData.ogImage, 'https://euodoo.co.id/uploads/products/main.webp');
+
+      const galleryFallback = await getProductDetailData(
+        'oxium-bag',
+        ctx,
+        {
+          mediaModel: mockMedia,
+          productModel: {
+            async findBySlug() {
+              return {
+                ...baseProduct,
+                main_image: null,
+                og_image: 'http://insecure.example/og.jpg'
+              };
+            },
+            async findAll() { return []; }
+          }
+        }
+      );
+      assert.equal(galleryFallback.viewData.ogImage, 'https://euodoo.co.id/uploads/10.webp');
+    });
+
+    it('6b. article detail renders custom meta_title_* verbatim and prioritizes valid post.og_image over cover_image', async () => {
+      const prevBase = process.env.APP_BASE_URL;
+      const origFindBySlug = postModel.findBySlug;
+      const origFindAll = postModel.findAll;
+      process.env.APP_BASE_URL = 'https://euodoo.co.id';
+
+      const basePost = {
+        id: 55,
+        slug: 'eco-packaging-trend',
+        type: 'berita',
+        status: 'published',
+        title_id: 'Tren Kemasan Ramah Lingkungan',
+        title_en: 'Eco Packaging Trend',
+        meta_title_id: 'Judul Artikel SEO ID',
+        meta_title_en: 'Custom Article EN Title',
+        meta_description_id: 'Ringkasan SEO ID',
+        meta_description_en: 'English SEO Summary',
+        cover_image: '/uploads/news/cover.webp',
+        og_image: '/uploads/seo/post-og.webp'
+      };
+
+      const makeRes = (lang) => ({
+        locals: {
+          currentLang: lang,
+          settings: { company_name: 'PT Euodoo Plastic' },
+          t: (k) => k,
+          seo: {
+            title: '',
+            ogTitle: '',
+            description: '',
+            ogDescription: '',
+            ogImage: 'https://euodoo.co.id/images/hero-factory-precision.webp',
+            canonicalUrl: 'https://euodoo.co.id/news/eco-packaging-trend'
+          }
+        },
+        render() {}
+      });
+
+      try {
+        postModel.findAll = async () => [];
+
+        postModel.findBySlug = async () => ({ ...basePost });
+        const resEn = makeRes('en');
+        await postController.detail({ params: { slug: 'eco-packaging-trend' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' }, resEn);
+        assert.equal(resEn.locals.seo.title, 'Custom Article EN Title');
+        assert.equal(resEn.locals.seo.ogTitle, 'Custom Article EN Title');
+        assert.equal(resEn.locals.seo.ogImage, 'https://euodoo.co.id/uploads/seo/post-og.webp');
+
+        const resId = makeRes('id');
+        await postController.detail({ params: { slug: 'eco-packaging-trend' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' }, resId);
+        assert.equal(resId.locals.seo.title, 'Judul Artikel SEO ID');
+        assert.equal(resId.locals.seo.ogTitle, 'Judul Artikel SEO ID');
+
+        postModel.findBySlug = async () => ({
+          ...basePost,
+          meta_title_en: '   ',
+          og_image: 'https://cdn.euodoo.co.id/seo/article.png'
+        });
+        const resHttpsOg = makeRes('en');
+        await postController.detail({ params: { slug: 'eco-packaging-trend' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' }, resHttpsOg);
+        assert.equal(resHttpsOg.locals.seo.title, 'Eco Packaging Trend | PT Euodoo Plastic');
+        assert.equal(resHttpsOg.locals.seo.ogImage, 'https://cdn.euodoo.co.id/seo/article.png');
+
+        postModel.findBySlug = async () => ({
+          ...basePost,
+          og_image: 'javascript:alert(1)'
+        });
+        const resInvalidOg = makeRes('en');
+        await postController.detail({ params: { slug: 'eco-packaging-trend' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' }, resInvalidOg);
+        assert.equal(resInvalidOg.locals.seo.ogImage, 'https://euodoo.co.id/uploads/news/cover.webp');
+
+        postModel.findBySlug = async () => ({
+          ...basePost,
+          og_image: 'http://insecure.example/bad.jpg',
+          cover_image: ''
+        });
+        const resGlobalFallback = makeRes('en');
+        await postController.detail({ params: { slug: 'eco-packaging-trend' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' }, resGlobalFallback);
+        assert.equal(resGlobalFallback.locals.seo.ogImage, 'https://euodoo.co.id/images/hero-factory-precision.webp');
+      } finally {
+        postModel.findBySlug = origFindBySlug;
+        postModel.findAll = origFindAll;
+        if (prevBase === undefined) delete process.env.APP_BASE_URL;
+        else process.env.APP_BASE_URL = prevBase;
+      }
+    });
+  });
 });

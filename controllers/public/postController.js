@@ -6,6 +6,7 @@ import {
 } from '../../services/publicPostService.js';
 import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
 import { localizePath } from '../../utils/localeUrl.js';
+import { isAllowedSeoOgImageUrl } from '../../utils/pageSeoMeta.js';
 import logger from '../../utils/logger.js';
 
 const MAX_META_DESC_LENGTH = 160;
@@ -33,10 +34,19 @@ function resolveArticleMetaDesc(post, lang) {
   return stripMetaText(raw);
 }
 
+function pickValidArticleOgImage(rawOg) {
+  const trimmed = String(rawOg || '').trim();
+  return trimmed && isAllowedSeoOgImageUrl(trimmed) ? trimmed : '';
+}
+
 function resolveArticleOgImage(req, post) {
-  const rawImg = String(post.og_image || post.cover_image || '').trim();
+  const rawImg = pickValidArticleOgImage(post.og_image) || String(post.cover_image || '').trim();
   if (!rawImg) return '';
-  return rawImg.startsWith('/') ? `${resolveBaseUrl(req)}${rawImg}` : rawImg;
+  if (rawImg.startsWith('/') && !rawImg.startsWith('//')) {
+    const cleanBase = String(resolveBaseUrl(req) || '').trim().replace(/\/+$/, '');
+    return cleanBase ? `${cleanBase}${rawImg}` : rawImg;
+  }
+  return rawImg;
 }
 
 function applySeoTextFields(seo, title, description) {

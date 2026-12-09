@@ -42,7 +42,7 @@
   - **Skill:** `debugging-and-error-recovery`, `security-and-hardening`.
   - **Verifikasi:** `npm run lint && node --test tests/test-entity-seo-validation.js tests/test-admin-batch2-services.js tests/test-t356-t360-admin-services.js`
 
-- [ ] **T-529** `[Tier: Argon Medium]` Sinkronkan Render SEO Publik (`meta_title_*` & `og_image`) pada Detail Produk & Artikel
+- [x] **T-529** `[Tier: Argon Medium]` Sinkronkan Render SEO Publik (`meta_title_*` & `og_image`) pada Detail Produk & Artikel `[DONE]`
   - **File Terdampak (4):** `services/publicProductService.js`, `services/publicPostService.js`, `controllers/public/postController.js`, `tests/test-public-services.js`.
   - **Langkah Kerja:**
     1. Pada `services/publicProductService.js` (`buildDetailResult`), terapkan Keputusan 1a: jika `meta_title_en` (saat `en`) atau `meta_title_id` (saat `id`) terisi, render persis apa adanya tanpa auto-append; jika kosong, fallback `${prodName} | ${companyName}`. Pastikan `ogImage` memprioritaskan `product.og_image` valid (absolut via `baseUrl`) -> `gallery[0]` -> `main_image`.
