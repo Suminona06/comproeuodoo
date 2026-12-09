@@ -455,15 +455,24 @@ async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superus
     await verifyAdminSeoLiveCounterAndValidation(page, baseUrl, `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}`);
 
     await page.goto(`${baseUrl}/admin/seo-settings`, { waitUntil: 'load' });
+    await page.locator('#seo-btn-home').click();
     const pickedOgPath = await pickOgImageViaMediaPicker(page, 'seo_meta_home_og_image');
     const fixtures = buildCustomSeoFixtures(pickedOgPath);
 
     for (const item of SEO_PAGE_SLOTS) {
       const fx = fixtures[item.slot];
+      await page.locator(`#seo-btn-${item.slot}`).click();
+      await page.locator(`#seo-tab-${item.slot}.active`).waitFor({ state: 'visible' });
       await page.locator(`#${item.keys.title_id}`).fill(fx.titleId);
       await page.locator(`#${item.keys.title_en}`).fill(fx.titleEn);
       await page.locator(`#${item.keys.desc_id}`).fill(fx.descId);
       await page.locator(`#${item.keys.desc_en}`).fill(fx.descEn);
+
+      const previewPanel = page.locator(`[data-seo-preview-slot="${item.slot}"]`);
+      assert.strictEqual(await previewPanel.locator('[data-preview-title]').textContent(), fx.titleId);
+      await previewPanel.locator('.stg-seo-lang-btn[data-preview-lang="en"]').click();
+      assert.strictEqual(await previewPanel.locator('[data-preview-title]').textContent(), fx.titleEn);
+      assert.ok((await previewPanel.locator('[data-preview-url]').textContent()).includes(fx.pathEn));
     }
 
     await Promise.all([
