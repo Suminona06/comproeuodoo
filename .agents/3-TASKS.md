@@ -181,7 +181,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && npm run lint:i18n`
 
-- [ ] **T-540** `[Tier: Argon Medium]` Migrasi SQL Pembersihan DB, Seed & Snapshot `Capabilities`
+- [x] **T-540** `[Tier: Argon Medium]` Migrasi SQL Pembersihan DB, Seed & Snapshot `Capabilities` `[DONE]`
   - **File Terdampak (4):** `database/migrations/027_remove_capabilities_module.sql` (baru, Keputusan 4a), `database/seeds/snapshotSchema.js`, `database/seeds/snapshot.json`, `database/seeds/initial_seed.js`.
   - **Langkah Kerja:**
     1. Buat `database/migrations/027_remove_capabilities_module.sql` idempoten: `DROP TABLE IF EXISTS capabilities;`, `DELETE FROM settings WHERE setting_key LIKE 'seo_meta_capabilities_%';`, dan `UPDATE settings SET setting_value = JSON_REMOVE(setting_value, '$.capabilities') WHERE setting_key = 'global_cta_pages_json' AND JSON_VALID(setting_value);`.

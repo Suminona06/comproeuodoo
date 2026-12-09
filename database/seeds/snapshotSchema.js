@@ -101,11 +101,6 @@ export const SNAPSHOT_TABLES = [
     columns: ['id', 'year_label_id', 'year_label_en', 'title_id', 'title_en', 'description_id', 'description_en', 'sort_order', 'is_active']
   },
   {
-    name: 'capabilities',
-    orderBy: 'id ASC',
-    columns: ['id', 'title_id', 'title_en', 'machine_type', 'capacity', 'description_id', 'description_en', 'image_url', 'sort_order', 'is_active']
-  },
-  {
     name: 'settings',
     orderBy: 'setting_key ASC',
     columns: ['setting_key', 'setting_value'],
