@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 526 task terarsip T-01..T-526).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (20 Task Open: T-527..T-546; 526 task terarsip T-01..T-526).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -25,7 +25,7 @@
 | **Products Detail** | ACTIVE | 2026-11-21 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-detail.md](tech/products-detail.md) | `views/public/product-detail.ejs`, `views/partials/products/spec-tabs.ejs`, `views/partials/products/size-table.ejs`, `controllers/public/productController.js`, `services/publicProductService.js` |
 | **Products Detail Gallery** | ACTIVE | 2026-11-21 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-detail-gallery.md](tech/products-detail-gallery.md) | `views/partials/products/gallery.ejs`, `services/publicProductService.js`, `public/js/product-detail.js`, `public/js/lightbox.js`, `public/css/lightbox.css` |
 | **Products Variants (PDP, WA & RFQ)** | ACTIVE | 2026-12-07 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-variants.md](tech/products-variants.md) | `services/productVariantService.js`, `public/js/product-variants.js`, `public/js/admin-product-variants.js`, `views/admin/products/partials/variants.ejs` |
-| **Manufacturing Capabilities** | ACTIVE | 2026-11-20 | [prd/capabilities.md](prd/capabilities.md) | [tech/capabilities.md](tech/capabilities.md) | `views/public/capabilities.ejs`, `controllers/public/pageController.js`, `services/publicPageService.js`, `controllers/admin/capabilityController.js`, `services/capabilityService.js` |
+| **Manufacturing Capabilities** | PENDING ARCHIVE (`T-534..T-540`) | 2026-11-20 | [prd/capabilities.md](prd/capabilities.md) | [tech/capabilities.md](tech/capabilities.md) | `views/public/capabilities.ejs`, `controllers/public/pageController.js`, `services/publicPageService.js`, `controllers/admin/capabilityController.js`, `services/capabilityService.js` |
 | **News & Articles** | ACTIVE | 2026-11-24 | [prd/news.md](prd/news.md) | [tech/news.md](tech/news.md) | `views/public/news.ejs`, `controllers/public/postController.js`, `services/publicPostService.js` |
 | **News Card & Arrows** | ACTIVE | 2026-11-27 | [prd/news.md](prd/news.md) | [tech/news-card.md](tech/news-card.md) | `views/partials/news-card.ejs`, `views/partials/news/headline-section.ejs`, `public/js/news-filter.js` |
 | **News Detail** | ACTIVE | 2026-12-04 | [prd/news-detail.md](prd/news-detail.md) | [tech/news-detail.md](tech/news-detail.md) | `views/public/news-detail.ejs`, `public/js/news-detail.js`, `controllers/public/postController.js`, `services/publicPostService.js` |
@@ -45,7 +45,7 @@
 | **Site Settings** | ACTIVE | 2026-12-09 | [prd/settings.md](prd/settings.md) | [tech/settings.md](tech/settings.md) | `controllers/admin/settingController.js`, `controllers/admin/contactCmsController.js`, `services/settingService.js`, `utils/contactIcons.js` |
 | **Site Settings Footer** | ACTIVE | 2026-12-07 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
 | **Site Settings Branding Assets** | ACTIVE | 2026-11-03 | [prd/settings.md](prd/settings.md) | [tech/settings-assets.md](tech/settings-assets.md) | `middleware/uploadMiddleware.js`, `views/admin/settings/partials/visual-identity-card.ejs` |
-| **Site Settings SEO (6 Halaman)** | ACTIVE | 2026-12-09 | [prd/seo-security.md](prd/seo-security.md) | [tech/settings-seo.md](tech/settings-seo.md) | `utils/pageSeoMeta.js`, `services/settingSeoService.js`, `controllers/admin/seoSettingsController.js`, `views/admin/seo-settings/`, `public/js/admin-seo-settings.js` |
+| **Site Settings SEO (5 Halaman & Entitas)** | ACTIVE | 2026-12-09 | [prd/seo-security.md](prd/seo-security.md) | [tech/settings-seo.md](tech/settings-seo.md) | `utils/pageSeoMeta.js`, `utils/entitySeoHelper.js`, `services/settingSeoService.js`, `controllers/admin/seoSettingsController.js`, `views/admin/seo-settings/`, `views/partials/admin-seo-panel.ejs`, `public/css/admin/seo-panel.css`, `public/js/admin-seo-preview.js` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |
 | **Code Conventions — Linting & Strict** | ACTIVE | 2026-12-04 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-11-16 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |

@@ -5,7 +5,7 @@ Status: ACTIVE | Terakhir diverifikasi: 2026-11-19 | Kode: routes/adminRoutes.js
 ## 1. Arsitektur & Keamanan Autentikasi
 Modul Admin CMS mengamankan akses backoffice melalui JWT (JSON Web Token) yang disimpan dalam Cookie HttpOnly, validasi peran RBAC, pembatasan serangan brute-force, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ).
 
-- **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1–3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `lead`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`, `capability`) mengikuti `Route -> Controller -> Service -> Model` dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)).
+- **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1-3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `lead`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`) mengikuti `Route -> Controller -> Service -> Model` dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)) `[PENDING T-535]`.
 
 ---
 

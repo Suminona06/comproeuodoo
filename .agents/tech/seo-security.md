@@ -26,10 +26,10 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
    - Seluruh view publik, AJAX filter (`public/js/products.js` via `data-products-base`, `public/js/news-filter.js` via `data-news-base`), form RFQ (`action="<%= localePath('/contact') %>"`), redirect non-AJAX `contactController.submit`, serta redirect 301 slug lama di `postController.detail` mempertahankan prefix bahasa aktif.
 2. **Resolver Meta Halaman & Injeksi `res.locals.seo` (`utils/pageSeoMeta.js`, `middleware/seoMiddleware.js`, `views/partials/head.ejs`):**
    - `seoMiddleware.js` wajib membaca bahasa dari `req.lang || res.locals.currentLang || APP_CONFIG.DEFAULT_LANG` (bukan `req.cookies` langsung).
-   - `resolvePageSeoMeta(canonicalPath, lang, settings, baseUrl)` memetakan tepat 6 halaman publik (`home`, `products`, `about`, `capabilities`, `news`, `contact`) ke 30 setting key (`seo_meta_<slot>_{title_id,title_en,desc_id,desc_en,og_image}`; detail di [tech/settings-seo.md](settings-seo.md)), dan mengembalikan `null` untuk `/products/:slug` & `/news/:slug` agar metadata entitas tidak tertimpa.
-   - `title` / `ogTitle`: jika Meta Title kustom diisi di CMS (`<= 70` char), dirender **persis apa adanya** tanpa auto-append; jika kosong, fallback ke judul controller/view (`nama/judul | PT Euodoo Plastic`) -> `settings.meta_title_*` -> fallback merek `PT Euodoo Plastic`.
-   - `description` / `ogDescription`: custom CMS (`<= 160` char) -> `metaDescription` entitas -> `settings.meta_description_*` -> fallback default.
-   - `ogImage`: custom OG Image halaman (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp`.
+   - `resolvePageSeoMeta(canonicalPath, lang, settings, baseUrl)` memetakan tepat 5 halaman publik (`home`, `products`, `about`, `news`, `contact`) ke 25 setting key (`seo_meta_<slot>_{title_id,title_en,desc_id,desc_en,og_image}`; detail di [tech/settings-seo.md](settings-seo.md)), dan mengembalikan `null` untuk `/products/:slug`, `/news/:slug`, serta path non-terdaftar termasuk `/capabilities` (HTTP 404) `[PENDING T-534, T-537]`.
+   - `title` / `ogTitle`: jika Meta Title kustom diisi di CMS halaman maupun entitas Produk/Artikel (`<= 70` char), dirender **persis apa adanya** tanpa auto-append; jika kosong, fallback ke judul controller/view (`nama/judul | PT Euodoo Plastic`) -> `settings.meta_title_*` -> fallback merek `PT Euodoo Plastic` `[PENDING T-529]`.
+   - `description` / `ogDescription`: custom CMS (`<= 160` char) -> `meta_description_*` entitas -> `short_description`/`excerpt` -> `settings.meta_description_*` -> fallback default.
+   - `ogImage`: custom `og_image` halaman/entitas (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar utama/galeri/cover entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp` `[PENDING T-529]`.
    - `canonicalUrl` & `alternateUrls`: dibangun berbasis path bersih oleh `buildAlternateUrls(baseUrl, canonicalPath)` (`id` & `xDefault` tanpa prefix, `en` berprefix `/en`, 0 `?lang=`). `publicProductService.js` & `news-detail.ejs` menyertakan prefix `/en` pada `canonicalUrl` saat `currentLang === 'en'`.
    - `robots`: default `'index, follow'`; otomatis `'noindex, nofollow'` pada `/admin` dan `/admin/*` (dan `'noindex, follow'` pada katalog terfilter).
    - `jsonld`: `Organization` diinjeksi pada `canonicalPath === '/'` (mencakup `/` **dan** `/en`), dengan `description` & `url` sadar bahasa; dilewati pada `/admin*`.
@@ -39,7 +39,7 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 
 ## 4. Generator Sitemap & Robots
 1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
-   - Mengambil 6 rute statis publik (`/`, `/about`, `/products`, `/capabilities`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin`.
+   - Mengambil 5 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin` dan tanpa `/capabilities` `[PENDING T-537]`.
    - Menerbitkan pasangan 2 blok `<url>` per rute (versi ID tanpa prefix & versi EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) berbasis path bersih tanpa `?lang=`.
 2. **`robots.txt` & `sitemap.xml` (`controllers/public/seoController.js`):**
    - Menggunakan `resolveBaseUrl(req)` (menghormati `APP_BASE_URL` & `ALLOWED_HOSTS`) serta mempertahankan aturan `Disallow: /admin`, `Disallow: /admin/*`, `Disallow: /api/*`, dan `Sitemap: <APP_BASE_URL>/sitemap.xml`.
