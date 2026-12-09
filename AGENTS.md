@@ -35,6 +35,7 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 - **Stop pada Ambiguitas:** Jika ditemukan konflik dengan spek atau kontrak data tidak jelas, berhenti dan tanyakan ke Azis — jangan berasumsi.
 - **MCP Tool Rules:**
 - Selalu gunakan tools dari server MCP `agy-fast` secara otomatis sebelum melakukan pencarian manual, membaca file atau eksekusi tugas terkait.
+- Jangan Gunakan mode sandbox karena error langsung perintah terminal saja, gunakan live terminal.
 
 ## Konteks Stack, Perintah & Batasan Aset (Context Engineering)
 

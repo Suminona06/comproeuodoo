@@ -130,7 +130,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint`
 
-- [ ] **T-536** `[Tier: Hydrogen Medium]` Hapus View CMS, CSS Mati `.adm-cap-*`, Mapping Header & Entri ESLint `Capabilities`
+- [x] **T-536** `[Tier: Hydrogen Medium]` Hapus View CMS, CSS Mati `.adm-cap-*`, Mapping Header & Entri ESLint `Capabilities` `[DONE]`
   - **File Terdampak (4):** `views/partials/admin-header.ejs`, `public/css/admin/page-org-contact.css`, `eslint.config.js`, hapus `views/admin/capabilities/index.ejs` (dan folder kosong `views/admin/capabilities/`).
   - **Langkah Kerja:**
     1. Hapus `views/admin/capabilities/index.ejs` dan direktori kosongnya.
@@ -143,7 +143,7 @@
   - **Skill:** `code-simplification`.
   - **Verifikasi:** `npm run lint && npm run lint:views && node --test tests/test-admin-css-modular.js`
 
-- [ ] **T-537** `[Tier: Hydrogen Medium]` Hapus Slot `Capabilities` dari SEO Settings, Sitemap, Head & Perbarui Media Usage
+- [x] **T-537** `[Tier: Hydrogen Medium]` Hapus Slot `Capabilities` dari SEO Settings, Sitemap, Head & Perbarui Media Usage `[DONE]`
   - **File Terdampak (4):** `utils/pageSeoMeta.js`, `utils/sitemapGenerator.js`, `views/partials/head.ejs`, `models/mediaModel.js`.
   - **Langkah Kerja:**
     1. Hapus `createSeoSlot('capabilities', '/capabilities', 'Capabilities')` dari `SEO_PAGE_SLOTS` di `utils/pageSeoMeta.js` (6 -> 5 halaman, 30 -> 25 key).

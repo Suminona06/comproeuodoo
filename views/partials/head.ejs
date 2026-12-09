@@ -118,7 +118,6 @@
     ],
     products: ['page-hero.css', 'dropdown.css', 'product-cards.css', 'products-catalog.css'],
     'product-detail': ['product-cards.css', 'product-detail-core.css', 'product-detail-specs.css'],
-    capabilities: [],
     news: ['page-hero.css', 'pagination.css', 'news-cards.css', 'news-listing.css'],
     'news-detail': ['news-cards.css', 'news-detail.css'],
     contact: ['page-hero.css', 'dropdown.css', 'contact-page.css', 'contact-variants.css'],
@@ -134,7 +133,6 @@
     if (cleanPath === '/about') return 'about';
     if (cleanPath === '/products') return 'products';
     if (cleanPath.startsWith('/products/')) return 'product-detail';
-    if (cleanPath === '/capabilities') return 'capabilities';
     if (cleanPath === '/news') return 'news';
     if (cleanPath.startsWith('/news/')) return 'news-detail';
     if (cleanPath === '/contact') return 'contact';

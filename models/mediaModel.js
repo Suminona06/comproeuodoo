@@ -175,16 +175,15 @@ export const mediaModel = {
       UNION ALL
       SELECT 'Katalog Produk' as source, name_id as label FROM products
       WHERE main_image = ?
+         OR og_image = ?
          OR (gallery_images IS NOT NULL AND JSON_VALID(gallery_images) AND (
               JSON_CONTAINS(gallery_images, CAST(? AS JSON))
               OR (? = 1 AND JSON_CONTAINS(gallery_images, CAST(? AS JSON)))
             ))
       UNION ALL
-      SELECT 'Artikel Berita' as source, title_id as label FROM posts WHERE cover_image = ?
+      SELECT 'Artikel Berita' as source, title_id as label FROM posts WHERE cover_image = ? OR og_image = ?
       UNION ALL
       SELECT 'Merek' as source, name as label FROM brands WHERE logo_url = ?
-      UNION ALL
-      SELECT 'Kapabilitas' as source, title_id as label FROM capabilities WHERE image_url = ?
       UNION ALL
       SELECT 'Galeri Tentang Kami' as source, title_id as label FROM about_gallery_slides WHERE image_url = ?
       UNION ALL
@@ -193,9 +192,8 @@ export const mediaModel = {
     const params = [
       urlTarget, urlTarget,
       urlTarget,
-      urlTarget, jsonUrlParam, hasId ? 1 : 0, idJsonParam,
-      urlTarget,
-      urlTarget,
+      urlTarget, urlTarget, jsonUrlParam, hasId ? 1 : 0, idJsonParam,
+      urlTarget, urlTarget,
       urlTarget,
       urlTarget,
       urlTarget

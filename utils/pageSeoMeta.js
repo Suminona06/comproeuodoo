@@ -25,7 +25,6 @@ export const SEO_PAGE_SLOTS = Object.freeze([
   createSeoSlot('home', '/', 'Homepage'),
   createSeoSlot('products', '/products', 'Products'),
   createSeoSlot('about', '/about', 'About Us'),
-  createSeoSlot('capabilities', '/capabilities', 'Capabilities'),
   createSeoSlot('news', '/news', 'News'),
   createSeoSlot('contact', '/contact', 'Contact')
 ]);
