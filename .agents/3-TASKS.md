@@ -30,7 +30,7 @@
 - **Skill Relevan:** `incremental-implementation`, `source-driven-development`.
 - **Verifikasi Deterministik:** `npm run lint && node -e "import('./utils/pageSeoMeta.js').then((m) => console.log(m.SEO_PAGE_SLOTS.length, Object.keys(m.SEO_PAGE_SLOTS[0].keys).length))" && npm run test:seed`.
 
-### [TODO] `T-548` `[Tier: Hydrogen Medium]` Migrasi DDL Kolom Keywords (`products` & `posts`) + Validasi & Persistensi Entitas
+### [DONE] `T-548` `[Tier: Hydrogen Medium]` Migrasi DDL Kolom Keywords (`products` & `posts`) + Validasi & Persistensi Entitas
 - **File Terdampak (4 file):** `database/migrations/028_add_seo_keywords_to_products_posts.sql` (baru), `utils/entitySeoHelper.js`, `models/productModel.js`, `models/postModel.js`.
 - **Langkah Implementasi:**
   1. Buat migrasi idempoten `database/migrations/028_add_seo_keywords_to_products_posts.sql` untuk menambahkan 4 kolom nullable (`focus_keyphrase_id VARCHAR(100)`, `focus_keyphrase_en VARCHAR(100)`, `secondary_keywords_id VARCHAR(255)`, `secondary_keywords_en VARCHAR(255)`) pada tabel `products` dan `posts` (cek `INFORMATION_SCHEMA.COLUMNS` sebelum `ALTER TABLE`).
@@ -45,7 +45,7 @@
 - **Skill Relevan:** `deprecation-and-migration`, `incremental-implementation`.
 - **Verifikasi Deterministik:** `npm run lint && npm run migrate && npm run test:seed`.
 
-### [TODO] `T-549` `[Tier: Argon Medium]` Layanan Ekstraksi & Parsing HTML Konten (Internal SSR 5 Halaman + Parser Entitas `cheerio`)
+### [DONE] `T-549` `[Tier: Argon Medium]` Layanan Ekstraksi & Parsing HTML Konten (Internal SSR 5 Halaman + Parser Entitas `cheerio`)
 - **File Terdampak (2 file):** `services/seoPageContentService.js` (baru), `tests/test-seo-page-content.js` (baru).
 - **Langkah Implementasi:**
   1. Buat `services/seoPageContentService.js` dengan fungsi `extractStaticPageContent(slot, lang, deps)` untuk 5 slot whitelist (`home|products|about|news|contact`) menggunakan Internal SSR (`ejs.renderFile` + 5 loader data publik, 0 HTTP loopback/SSRF) + cache memori TTL `60000ms` (maks 10 entri) + `clearSeoPageContentCache()`.

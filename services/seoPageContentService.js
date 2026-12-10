@@ -1,0 +1,348 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ejs from 'ejs';
+import * as cheerio from 'cheerio';
+import { APP_CONFIG } from '../config/constants.js';
+import settingModel from '../models/settingModel.js';
+import { getHomePageData, buildHomeFallbackData, resolveHomePageTitle } from './homeService.js';
+import { getCatalogPageData, buildCatalogFallbackPayload } from './publicProductService.js';
+import { getAboutPageData, buildAboutFallbackPayload } from './publicPageService.js';
+import { getNewsListData, buildNewsFallbackPayload } from './publicPostService.js';
+import { getContactPageData, buildContactFallbackPayload } from './publicContactService.js';
+import { buildAlternateUrls, buildLocaleSwitchUrls, localizePath } from '../utils/localeUrl.js';
+import { safeJsonForHtml } from '../utils/sanitizer.js';
+import logger from '../utils/logger.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+export const SEO_CONTENT_CACHE_TTL_MS = 60000;
+export const SEO_CONTENT_CACHE_MAX_ENTRIES = 10;
+export const MAX_RAW_HTML_BYTES = 200 * 1024;
+export const ALLOWED_STATIC_SLOTS = new Set(['home', 'products', 'about', 'news', 'contact']);
+
+const NOISE_SELECTOR = 'header, nav, footer, script, style, noscript';
+const BLOCK_SELECTOR = 'p, div, section, article, main, aside, h1, h2, h3, h4, h5, h6, li, ul, ol, tr, td, th, dt, dd, blockquote, figcaption, br, hr';
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+const DEFAULT_LOCALES = {
+  id: JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'locales', 'id.json'), 'utf8')),
+  en: JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'locales', 'en.json'), 'utf8'))
+};
+
+const STATIC_SLOTS = {
+  home: {
+    view: 'views/public/index.ejs',
+    path: '/',
+    load: async (ctx) => ({ homeView: await getHomePageData(ctx), title: resolveHomePageTitle(ctx.settings, ctx.t), path: '/' }),
+    fallback: (ctx) => ({ homeView: buildHomeFallbackData(ctx), title: resolveHomePageTitle(ctx.settings, ctx.t, true), path: '/' })
+  },
+  products: {
+    view: 'views/public/products.ejs',
+    path: '/products',
+    load: async (ctx) => (await getCatalogPageData({}, ctx)).viewData,
+    fallback: (ctx) => buildCatalogFallbackPayload(ctx)
+  },
+  about: {
+    view: 'views/public/about.ejs',
+    path: '/about',
+    load: (ctx) => getAboutPageData(ctx),
+    fallback: (ctx) => buildAboutFallbackPayload(ctx)
+  },
+  news: {
+    view: 'views/public/news.ejs',
+    path: '/news',
+    load: async (ctx) => (await getNewsListData({}, ctx)).viewData,
+    fallback: (ctx) => buildNewsFallbackPayload(ctx)
+  },
+  contact: {
+    view: 'views/public/contact.ejs',
+    path: '/contact',
+    load: (ctx) => getContactPageData(ctx),
+    fallback: (ctx) => buildContactFallbackPayload(ctx)
+  }
+};
+
+const pageContentCache = new Map();
+
+function createServiceError(message, code, statusCode = 400) {
+  const err = new Error(message);
+  err.code = code;
+  err.statusCode = statusCode;
+  return err;
+}
+
+function normalizeText(raw) {
+  if (raw === undefined || raw === null) return '';
+  return String(raw).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function escapeHtml(raw) {
+  return String(raw || '').replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
+}
+
+function countWords(text) {
+  return text ? text.split(/\s+/).filter(Boolean).length : 0;
+}
+
+function getNestedValue(obj, keyPath) {
+  if (!obj || !keyPath) return null;
+  let current = obj;
+  for (const part of keyPath.split('.')) {
+    if (!current || typeof current !== 'object' || !(part in current)) return null;
+    current = current[part];
+  }
+  return typeof current === 'string' ? current : null;
+}
+
+function applyParams(text, params) {
+  if (!params || typeof params !== 'object') return text;
+  let result = text;
+  for (const [key, val] of Object.entries(params)) {
+    result = result.replace(new RegExp(`\\{\\{?\\s*${key}\\s*\\}?}`, 'g'), val);
+  }
+  return result;
+}
+
+function createTranslator(lang, locales) {
+  if (typeof locales === 'function') return locales;
+  const primary = locales?.[lang] || DEFAULT_LOCALES[lang];
+  const fallback = locales?.id || DEFAULT_LOCALES.id;
+  return (key, params = {}) => {
+    const text = getNestedValue(primary, key) || getNestedValue(fallback, key);
+    return text ? applyParams(text, params) : key;
+  };
+}
+
+function selectParseScope($, scopeMode) {
+  if (scopeMode === 'fragment') return $('body').length ? $('body') : $.root();
+  const mainEl = $('main').first();
+  if (mainEl.length) return mainEl;
+  return $('body').length ? $('body') : $.root();
+}
+
+function extractFirstParagraph($, $scope) {
+  for (const el of $scope.find('p').toArray()) {
+    const text = normalizeText($(el).text());
+    if (text) return text;
+  }
+  return '';
+}
+
+function extractImages($, $scope) {
+  return $scope.find('img').toArray()
+    .map((el) => ({ src: normalizeText($(el).attr('src')), alt: normalizeText($(el).attr('alt')) }))
+    .filter((img) => Boolean(img.src));
+}
+
+function extractBodyText($, $scope) {
+  const $clone = $scope.clone();
+  $clone.find(BLOCK_SELECTOR).after(' ');
+  return normalizeText($clone.text());
+}
+
+/**
+ * Parse raw HTML (full SSR document or entity body fragment) into structured SEO metrics.
+ */
+export function parseHtmlForSeo(rawHtml, options = {}) {
+  if (typeof rawHtml !== 'string' || !rawHtml.trim()) {
+    return { htmlContent: '', cleanHtml: '', h1: [], h2h3: [], firstParagraph: '', bodyText: '', wordCount: 0, images: [] };
+  }
+  const $ = cheerio.load(rawHtml);
+  const $scope = selectParseScope($, options.scope === 'fragment' ? 'fragment' : 'main');
+  $scope.find(NOISE_SELECTOR).remove();
+
+  const cleanHtml = ($scope.html() || '').trim();
+  const bodyText = extractBodyText($, $scope);
+  const extractTexts = (sel) => $scope.find(sel).toArray().map((el) => normalizeText($(el).text())).filter(Boolean);
+
+  return {
+    htmlContent: cleanHtml,
+    cleanHtml,
+    h1: extractTexts('h1'),
+    h2h3: extractTexts('h2, h3'),
+    firstParagraph: extractFirstParagraph($, $scope),
+    bodyText,
+    wordCount: countWords(bodyText),
+    images: extractImages($, $scope)
+  };
+}
+
+function mergeCoverImage(parsedImages, coverImage, coverAlt) {
+  if (!coverImage || parsedImages.some((img) => img.src === coverImage)) return parsedImages;
+  return [{ src: coverImage, alt: coverAlt }, ...parsedImages];
+}
+
+function buildEntityHtmlContent(injectedHeading, shortDescription, cleanHtml) {
+  return [
+    injectedHeading ? `<h1>${escapeHtml(injectedHeading)}</h1>` : '',
+    shortDescription ? `<p>${escapeHtml(shortDescription)}</p>` : '',
+    cleanHtml
+  ].filter(Boolean).join('\n');
+}
+
+function normalizeEntityInput(input) {
+  const safe = input && typeof input === 'object' ? input : {};
+  const rawHtml = typeof safe.rawHtml === 'string' ? safe.rawHtml : '';
+  if (Buffer.byteLength(rawHtml, 'utf8') > MAX_RAW_HTML_BYTES) {
+    throw createServiceError('Konten HTML melebihi batas maksimal 200KB.', 'RAW_HTML_TOO_LARGE', 400);
+  }
+  return {
+    rawHtml,
+    heading: normalizeText(safe.heading),
+    shortDescription: normalizeText(safe.shortDescription),
+    coverImage: normalizeText(safe.coverImage),
+    coverAlt: normalizeText(safe.coverAlt)
+  };
+}
+
+/**
+ * Extract structured SEO content from entity form fields (Product / Post TinyMCE payload).
+ */
+export function extractEntityFormContent(input = {}) {
+  const fields = normalizeEntityInput(input);
+  const parsed = parseHtmlForSeo(fields.rawHtml, { scope: 'fragment' });
+  const needsInjectedH1 = parsed.h1.length === 0 && Boolean(fields.heading);
+  const injectedHeading = needsInjectedH1 ? fields.heading : '';
+  const bodyText = normalizeText([injectedHeading, fields.shortDescription, parsed.bodyText].filter(Boolean).join(' '));
+
+  return {
+    htmlContent: buildEntityHtmlContent(injectedHeading, fields.shortDescription, parsed.cleanHtml),
+    h1: needsInjectedH1 ? [fields.heading] : parsed.h1,
+    h2h3: parsed.h2h3,
+    firstParagraph: parsed.firstParagraph || fields.shortDescription || '',
+    bodyText,
+    wordCount: countWords(bodyText),
+    images: mergeCoverImage(parsed.images, fields.coverImage, fields.coverAlt),
+    cachedAt: null,
+    degraded: false
+  };
+}
+
+function readCacheEntry(cacheKey, now) {
+  const entry = pageContentCache.get(cacheKey);
+  if (!entry) return null;
+  if ((now - entry.cachedAt) >= SEO_CONTENT_CACHE_TTL_MS) {
+    pageContentCache.delete(cacheKey);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeCacheEntry(cacheKey, value, now) {
+  if (pageContentCache.has(cacheKey)) {
+    pageContentCache.delete(cacheKey);
+  } else if (pageContentCache.size >= SEO_CONTENT_CACHE_MAX_ENTRIES) {
+    pageContentCache.delete(pageContentCache.keys().next().value);
+  }
+  pageContentCache.set(cacheKey, { cachedAt: now, value });
+}
+
+async function resolveEffectiveSettings(deps) {
+  if (deps.settings && typeof deps.settings === 'object') return { settings: deps.settings, degraded: false };
+  try {
+    const settings = await (deps.settingModel || settingModel).getAll();
+    return { settings: settings || {}, degraded: false };
+  } catch (err) {
+    logger.warn(`seoPageContentService settings fallback: ${err.message}`);
+    return { settings: {}, degraded: true };
+  }
+}
+
+async function loadStaticSlotViewData(slot, context, deps) {
+  const customLoader = deps.loaders?.[slot];
+  const loader = typeof customLoader === 'function' ? customLoader : STATIC_SLOTS[slot].load;
+  try {
+    return { pageData: (await loader(context)) || {}, degraded: false };
+  } catch (err) {
+    logger.warn(`seoPageContentService loader fallback (${slot}): ${err.message}`);
+    return { pageData: STATIC_SLOTS[slot].fallback(context), degraded: true };
+  }
+}
+
+function buildSsrLocals(slot, lang, context, pageData) {
+  const slotPath = STATIC_SLOTS[slot].path;
+  return {
+    appName: APP_CONFIG.NAME,
+    currentYear: new Date().getFullYear(),
+    currentLang: lang,
+    otherLang: lang === 'id' ? 'en' : 'id',
+    canonicalPath: slotPath,
+    path: slotPath,
+    localePath: (u) => localizePath(u, lang),
+    langSwitchUrls: buildLocaleSwitchUrls(slotPath),
+    t: context.t,
+    __: context.t,
+    settings: context.settings,
+    globalCta: context.settings?.globalCta,
+    footerNavLinks: context.settings?.footer_nav_links,
+    seo: { alternateUrls: buildAlternateUrls('', slotPath), renderJsonLd: () => '' },
+    user: null,
+    csrfToken: '',
+    safeJson: safeJsonForHtml,
+    ...pageData
+  };
+}
+
+function validateStaticSlot(slot) {
+  const normalized = typeof slot === 'string' ? slot.trim().toLowerCase() : '';
+  if (!ALLOWED_STATIC_SLOTS.has(normalized)) {
+    throw createServiceError(`Slot halaman SEO tidak valid: ${String(slot)}`, 'INVALID_SEO_SLOT', 400);
+  }
+  return normalized;
+}
+
+async function renderFreshStaticContent(slot, lang, cacheKey, now, deps) {
+  const { settings, degraded: settingsDegraded } = await resolveEffectiveSettings(deps);
+  const t = typeof deps.t === 'function' ? deps.t : createTranslator(lang, deps.locales);
+  const context = { currentLang: lang, settings, t };
+  const { pageData, degraded: loaderDegraded } = await loadStaticSlotViewData(slot, context, deps);
+
+  try {
+    const renderFn = typeof deps.renderFile === 'function' ? deps.renderFile : ejs.renderFile;
+    const rawHtml = await renderFn(path.join(ROOT_DIR, STATIC_SLOTS[slot].view), buildSsrLocals(slot, lang, context, pageData));
+    const parsed = parseHtmlForSeo(rawHtml, { scope: 'main' });
+    const degraded = settingsDegraded || loaderDegraded;
+    const result = {
+      htmlContent: parsed.cleanHtml,
+      h1: parsed.h1,
+      h2h3: parsed.h2h3,
+      firstParagraph: parsed.firstParagraph,
+      bodyText: parsed.bodyText,
+      wordCount: parsed.wordCount,
+      images: parsed.images,
+      cachedAt: degraded ? null : now,
+      degraded
+    };
+    if (!degraded && !deps.bypassCache) writeCacheEntry(cacheKey, result, now);
+    return result;
+  } catch (err) {
+    logger.warn(`seoPageContentService SSR render fallback (${slot}): ${err.message}`);
+    return { htmlContent: '', h1: [], h2h3: [], firstParagraph: '', bodyText: '', wordCount: 0, images: [], cachedAt: null, degraded: true };
+  }
+}
+
+/**
+ * Render and parse one of the 5 whitelisted static public pages via internal SSR.
+ */
+export async function extractStaticPageContent(slot, lang = 'id', deps = {}) {
+  const normalizedSlot = validateStaticSlot(slot);
+  const normalizedLang = String(lang || '').toLowerCase() === 'en' ? 'en' : 'id';
+  const now = typeof deps.now === 'function' ? deps.now() : Date.now();
+  const cacheKey = `${normalizedSlot}:${normalizedLang}`;
+
+  if (!deps.bypassCache) {
+    const cached = readCacheEntry(cacheKey, now);
+    if (cached) return cached;
+  }
+  return renderFreshStaticContent(normalizedSlot, normalizedLang, cacheKey, now, deps);
+}
+
+/**
+ * Clear the in-memory SSR page content cache.
+ */
+export function clearSeoPageContentCache() {
+  pageContentCache.clear();
+}
