@@ -39,8 +39,10 @@
   "author": "PT Euodoo",
   "license": "ISC",
   "dependencies": {
+    "@power-seo/content-analysis": "^1.0.19",
     "animejs": "^3.2.2",
     "bcryptjs": "^2.4.3",
+    "cheerio": "^1.2.0",
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.6",
     "dotenv": "^16.4.5",
@@ -54,6 +56,7 @@
     "mysql2": "^3.10.1",
     "nodemailer": "^6.9.14",
     "sanitize-html": "^2.18.0",
+    "sastrawijs": "^1.1.0",
     "sharp": "^0.33.4",
     "sweetalert2": "^11.26.25",
     "tinymce": "^8.9.3"

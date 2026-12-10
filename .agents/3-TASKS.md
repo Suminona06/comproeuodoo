@@ -14,7 +14,7 @@
 
 > Referensi Proposal: [changes/2026-12-09_seo-content-analysis-fase-1.md](../changes/2026-12-09_seo-content-analysis-fase-1.md) | Spesifikasi: [prd/seo-analyzer.md](prd/seo-analyzer.md), [tech/seo-analyzer.md](tech/seo-analyzer.md), [tech/settings-seo.md](tech/settings-seo.md).
 
-### [TODO] `T-547` `[Tier: Hydrogen Medium]` Instalasi Dependensi SEO, Verifikasi Kontrak ESM, & Perluasan Key + Resolver Default 5 Halaman
+### [DONE] `T-547` `[Tier: Hydrogen Medium]` Instalasi Dependensi SEO, Verifikasi Kontrak ESM, & Perluasan Key + Resolver Default 5 Halaman
 - **File Terdampak (4 file):** `package.json`, `utils/pageSeoMeta.js`, `utils/seoDefaultResolver.js` (baru), `services/settingSeoService.js`.
 - **Langkah Implementasi:**
   1. Pasang `@power-seo/content-analysis`, `sastrawijs`, dan `cheerio` ke `dependencies` di `package.json`, lalu jalankan verifikasi `node -e` (ESM Node.js >=20) untuk memastikan nama ekspor, tanda tangan fungsi, dan kompatibilitas CJS/ESM kedua pustaka analisis.

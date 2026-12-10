@@ -3,6 +3,9 @@ import { stripLocalePrefix } from './localeUrl.js';
 export const SEO_META_TITLE_MAX_LEN = 70;
 export const SEO_META_DESC_MAX_LEN = 160;
 export const SEO_OG_IMAGE_MAX_LEN = 255;
+export const SEO_FOCUS_KW_MAX_LEN = 100;
+export const SEO_SECONDARY_KW_MAX_LEN = 255;
+export const SEO_SECONDARY_KW_MAX_ITEMS = 5;
 
 const SAFE_LOCAL_OG_PATH_RE = /^\/(?:uploads|images)\/[a-zA-Z0-9_.\-/]+\.(?:webp|jpe?g|png|avif)$/i;
 
@@ -16,7 +19,11 @@ function createSeoSlot(slot, path, label) {
       title_en: `seo_meta_${slot}_title_en`,
       desc_id: `seo_meta_${slot}_desc_id`,
       desc_en: `seo_meta_${slot}_desc_en`,
-      og_image: `seo_meta_${slot}_og_image`
+      og_image: `seo_meta_${slot}_og_image`,
+      focus_kw_id: `seo_meta_${slot}_focus_kw_id`,
+      focus_kw_en: `seo_meta_${slot}_focus_kw_en`,
+      secondary_kw_id: `seo_meta_${slot}_secondary_kw_id`,
+      secondary_kw_en: `seo_meta_${slot}_secondary_kw_en`
     })
   });
 }
@@ -55,6 +62,57 @@ function cleanMetaText(value) {
   if (value === undefined || value === null) return '';
   const withoutTags = String(value).replace(/<[^>]*>?/gm, '');
   return stripControlChars(withoutTags).trim();
+}
+
+function isValidScalarInput(raw) {
+  return typeof raw === 'string' || typeof raw === 'number';
+}
+
+function dedupeKeywordItems(cleaned) {
+  const seen = new Set();
+  const items = [];
+  for (const part of cleaned.split(',')) {
+    const item = part.replace(/\s+/g, ' ').trim();
+    const key = item.toLowerCase();
+    if (!item || seen.has(key)) continue;
+    seen.add(key);
+    items.push(item);
+  }
+  return items;
+}
+
+/**
+ * Normalize and validate a focus keyphrase string.
+ */
+export function normalizeFocusKeyphrase(raw, label = 'Focus Keyphrase') {
+  if (raw === undefined || raw === null) return { error: null, value: '' };
+  if (!isValidScalarInput(raw)) return { error: `Format ${label} tidak valid.`, value: '' };
+  const value = cleanMetaText(raw).replace(/\s+/g, ' ').trim();
+  if (value.length > SEO_FOCUS_KW_MAX_LEN) {
+    return { error: `${label} maksimal ${SEO_FOCUS_KW_MAX_LEN} karakter.`, value: '' };
+  }
+  return { error: null, value };
+}
+
+/**
+ * Normalize, deduplicate (case-insensitive), and validate comma-separated secondary keywords.
+ */
+export function normalizeSecondaryKeywords(raw, label = 'Secondary Keywords') {
+  if (raw === undefined || raw === null) return { error: null, value: '', items: [] };
+  if (!isValidScalarInput(raw)) {
+    return { error: `Format ${label} tidak valid.`, value: '', items: [] };
+  }
+  const cleaned = cleanMetaText(raw);
+  if (!cleaned) return { error: null, value: '', items: [] };
+  const items = dedupeKeywordItems(cleaned);
+  if (items.length > SEO_SECONDARY_KW_MAX_ITEMS) {
+    return { error: `${label} maksimal ${SEO_SECONDARY_KW_MAX_ITEMS} frasa kata kunci.`, value: '', items: [] };
+  }
+  const value = items.join(', ');
+  if (value.length > SEO_SECONDARY_KW_MAX_LEN) {
+    return { error: `${label} maksimal ${SEO_SECONDARY_KW_MAX_LEN} karakter.`, value: '', items: [] };
+  }
+  return { error: null, value, items };
 }
 
 function isSafeLocalOgPath(trimmed) {
