@@ -1,0 +1,332 @@
+import { getSlotInputs } from './admin-seo-preview.js';
+
+const ANALYZE_ENDPOINT = '/admin/seo-analyzer/analyze';
+const DUPLICATE_ENDPOINT = '/admin/seo-analyzer/check-duplicate';
+const ANALYZE_DEBOUNCE_MS = 450;
+const DUP_DEBOUNCE_MS = 500;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const GRADE_LABELS = Object.freeze({ idle: 'Menunggu analisis', poor: 'Perlu Perbaikan', ok: 'Cukup', good: 'Baik' });
+const STATUS_LABELS = Object.freeze({ good: 'Baik', ok: 'Cukup', poor: 'Perlu Perbaikan' });
+const CHECK_LABELS = Object.freeze({
+  title_length: 'Panjang & Lebar Piksel Judul SEO', meta_desc_length: 'Panjang Deskripsi SEO',
+  h1_presence: 'Keberadaan Heading H1', word_count: 'Jumlah Kata Konten', image_alt: 'Atribut Alt Gambar',
+  focus_keyphrase: 'Focus Keyphrase Target', title_keyphrase: 'Focus Keyphrase di Judul SEO',
+  meta_desc_keyphrase: 'Focus Keyphrase di Deskripsi SEO', h1_keyphrase: 'Focus Keyphrase di Heading H1',
+  heading_keyphrase: 'Focus Keyphrase di Subjudul H2/H3', keyphrase_intro: 'Focus Keyphrase di Paragraf Pembuka',
+  keyphrase_density: 'Kepadatan Kata Kunci', image_keyphrase: 'Focus Keyphrase di Alt Gambar',
+  secondary_keyphrases: 'Cakupan Secondary Keywords'
+});
+const ICON_SHAPES = Object.freeze({
+  good: [['circle', { cx: 12, cy: 12, r: 9 }], ['polyline', { points: '9 12 11.2 14.2 15.5 9.8' }]],
+  poor: [['circle', { cx: 12, cy: 12, r: 9 }], ['line', { x1: 15, y1: 9, x2: 9, y2: 15 }], ['line', { x1: 9, y1: 9, x2: 15, y2: 15 }]],
+  ok: [['circle', { cx: 12, cy: 12, r: 9 }], ['line', { x1: 12, y1: 8, x2: 12, y2: 12 }], ['circle', { cx: 12, cy: 16, r: 0.9 }]]
+});
+const SOURCE_ATTRS = ['data-source-title-id', 'data-source-title-en', 'data-source-desc-id', 'data-source-desc-en', 'data-source-content-id', 'data-source-content-en', 'data-source-slug', 'data-source-og'];
+const SWAL_CLASSES = Object.freeze({ popup: 'swal2-custom-popup', title: 'swal2-custom-title', htmlContainer: 'swal2-custom-html', confirmButton: 'adm-btn adm-btn-primary', cancelButton: 'adm-btn adm-btn-neutral', actions: 'swal2-custom-actions' });
+const panelStates = new WeakMap();
+
+function getPanelState(panel) {
+  if (!panelStates.has(panel)) panelStates.set(panel, { analyzeTimer: null, dupTimer: null, analyzeController: null, dupController: null, options: {} });
+  return panelStates.get(panel);
+}
+
+function getCsrfToken() {
+  return document.querySelector('input[name="_csrf"]')?.value || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
+async function postJson(url, payload, signal) {
+  const res = await fetch(url, {
+    method: 'POST', credentials: 'same-origin', signal,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': getCsrfToken() },
+    body: JSON.stringify(payload)
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body || body.success === false) throw new Error(body?.error || 'Gagal memproses permintaan analisis SEO.');
+  return body.data;
+}
+
+const getPanelLang = (panel) => (panel.querySelector('.stg-seo-lang-btn.is-active')?.getAttribute('data-preview-lang') === 'en' ? 'en' : 'id');
+const readFieldVal = (inputs, key) => (inputs[key] ? inputs[key].value : '');
+const mkEl = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+function readSelectorVal(panel, attr) {
+  const el = panel.getAttribute(attr) ? document.querySelector(panel.getAttribute(attr)) : null;
+  return el ? el.value : '';
+}
+
+function readFallbackSelector(panel, prefix, lang) {
+  const primary = readSelectorVal(panel, `${prefix}-${lang}`);
+  return primary.trim() || lang !== 'en' ? primary : readSelectorVal(panel, `${prefix}-id`);
+}
+
+function getTinyMceContent(id) {
+  if (!id || typeof window.tinymce === 'undefined') return null;
+  const ed = window.tinymce.get(id);
+  return ed && typeof ed.getContent === 'function' ? ed.getContent() : null;
+}
+
+function readContentHtml(panel, lang, options) {
+  const selector = panel.getAttribute(`data-source-content-${lang}`) || '';
+  if (typeof options.getContent === 'function') return options.getContent(panel, lang, selector) || '';
+  const el = selector ? document.querySelector(selector) : null;
+  if (!el) return '';
+  const tinyVal = getTinyMceContent(el.id);
+  return tinyVal !== null ? tinyVal : el.value;
+}
+
+function collectDraftPages(lang) {
+  const pagePanels = document.querySelectorAll('[data-seo-preview-slot][data-seo-source-type="page"]');
+  if (pagePanels.length <= 1) return undefined;
+  const drafts = {};
+  pagePanels.forEach((p) => {
+    const slot = p.getAttribute('data-seo-preview-slot');
+    if (!slot) return;
+    const inputs = getSlotInputs(slot);
+    drafts[slot] = { title: readFieldVal(inputs, `title_${lang}`), focusKeyphrase: readFieldVal(inputs, `focus_kw_${lang}`) };
+  });
+  return drafts;
+}
+
+function resolveDraftPages(sourceType, lang, options) {
+  if (typeof options.getDraftPages === 'function') return options.getDraftPages(lang);
+  return sourceType === 'page' ? collectDraftPages(lang) : undefined;
+}
+
+function buildPayload(panel, lang, options, isDuplicate) {
+  const slot = panel.getAttribute('data-seo-preview-slot') || '';
+  const sourceType = panel.getAttribute('data-seo-source-type') || 'page';
+  const inputs = getSlotInputs(slot);
+  const base = {
+    sourceType, slot: sourceType === 'page' ? slot : undefined, entityId: panel.getAttribute('data-seo-entity-id') || undefined,
+    lang, title: readFieldVal(inputs, `title_${lang}`), focusKeyphrase: readFieldVal(inputs, `focus_kw_${lang}`),
+    heading: readFallbackSelector(panel, 'data-source-title', lang)
+  };
+  if (isDuplicate) { base.draftPages = resolveDraftPages(sourceType, lang, options); return base; }
+  return {
+    ...base, description: readFieldVal(inputs, `desc_${lang}`), secondaryKeywords: readFieldVal(inputs, `secondary_kw_${lang}`),
+    ogImage: readFieldVal(inputs, 'og_image'), shortDescription: readFallbackSelector(panel, 'data-source-desc', lang),
+    rawHtml: sourceType === 'page' ? undefined : readContentHtml(panel, lang, options), coverImage: readSelectorVal(panel, 'data-source-og')
+  };
+}
+
+function createStatusIcon(status, className) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const attrs = { class: className, width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  Object.entries(attrs).forEach(([k, v]) => svg.setAttribute(k, String(v)));
+  (ICON_SHAPES[status] || ICON_SHAPES.ok).forEach(([tag, shapeAttrs]) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(shapeAttrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    svg.appendChild(node);
+  });
+  return svg;
+}
+
+function setGradeBadge(root, grade) {
+  const gradeEl = root.querySelector('[data-seo-audit-grade]');
+  const gradeText = root.querySelector('[data-seo-audit-grade-text]');
+  if (!gradeEl) return;
+  const safeGrade = GRADE_LABELS[grade] ? grade : 'idle';
+  gradeEl.setAttribute('data-grade', safeGrade);
+  gradeEl.querySelector('svg')?.replaceWith(createStatusIcon(safeGrade, 'stg-seo-audit-grade-icon'));
+  if (gradeText) gradeText.textContent = GRADE_LABELS[safeGrade];
+}
+
+function setAuditState(root, state, message, retryLabel = 'Muat Ulang') {
+  root.querySelector('[data-seo-audit-state]')?.setAttribute('data-state', state);
+  const textEl = root.querySelector('[data-seo-audit-state-text]');
+  if (textEl) textEl.textContent = message;
+  const retryBtn = root.querySelector('[data-seo-audit-retry]');
+  if (!retryBtn) return;
+  retryBtn.disabled = state === 'loading';
+  const span = retryBtn.querySelector('span');
+  if (span) span.textContent = retryLabel;
+}
+
+function createCheckItemNode(check) {
+  const status = STATUS_LABELS[check.status] ? check.status : 'ok';
+  const li = mkEl('li', `stg-seo-audit-item stg-seo-audit-item--${status}`);
+  const iconWrap = mkEl('span', 'stg-seo-audit-item-status');
+  iconWrap.append(createStatusIcon(status, 'stg-seo-audit-item-icon'), mkEl('span', 'stg-seo-audit-item-badge', STATUS_LABELS[status]));
+  const body = mkEl('div', 'stg-seo-audit-item-body');
+  const labelKey = String(check.labelKey || '').replace('admin_seo_analyzer.check_', '');
+  body.append(mkEl('strong', 'stg-seo-audit-item-label', CHECK_LABELS[labelKey] || check.id || 'Pemeriksaan SEO'), mkEl('span', 'stg-seo-audit-item-detail', check.detail || ''));
+  li.append(iconWrap, body);
+  return li;
+}
+
+function resolveReadyStateSummary(result) {
+  const eff = result.effectiveMeta;
+  if (eff) {
+    if (eff.usingDefaultTitle && eff.usingDefaultDescription) return 'Menggunakan judul & deskripsi bawaan sistem.';
+    if (eff.usingDefaultTitle) return 'Menggunakan judul bawaan sistem.';
+    if (eff.usingDefaultDescription) return 'Menggunakan deskripsi bawaan sistem.';
+  }
+  const sum = result.summary;
+  return sum ? `Ringkasan: ${sum.good} baik, ${sum.ok} cukup, ${sum.poor} perlu perbaikan.` : 'Analisis selesai.';
+}
+
+function updateScoreMeter(root, score, grade) {
+  const scoreEl = root.querySelector('[data-seo-audit-score]');
+  const meterEl = root.querySelector('[data-seo-audit-meter]');
+  const fillEl = root.querySelector('[data-seo-audit-meter-fill]');
+  if (scoreEl) scoreEl.textContent = `${score} / 100`;
+  if (meterEl) meterEl.setAttribute('aria-valuenow', String(score));
+  if (fillEl) { fillEl.style.width = `${score}%`; fillEl.setAttribute('data-grade', grade || 'idle'); }
+}
+
+function renderAnalysisResult(panel, data) {
+  const root = panel.querySelector('[data-seo-audit-root]');
+  if (!root || !data) return;
+  updateScoreMeter(root, Math.max(0, Math.min(100, Number(data.score) || 0)), data.grade);
+  setGradeBadge(root, data.grade);
+  setAuditState(root, 'ready', resolveReadyStateSummary(data), 'Muat Ulang');
+  const listEl = root.querySelector('[data-seo-audit-list]');
+  if (listEl) listEl.replaceChildren(...(data.checks || []).map(createCheckItemNode));
+}
+
+function findDuplicateBox(panel) {
+  const slot = panel.getAttribute('data-seo-preview-slot');
+  return panel.closest('.stg-seo-workspace')?.querySelector('[data-seo-dup-box]') || (slot ? document.querySelector(`[data-seo-dup-box][data-seo-slot="${slot}"]`) : null);
+}
+
+function createConflictNode(conflict) {
+  const li = mkEl('li', 'stg-seo-audit-dup-item');
+  const fieldText = conflict.matchedField === 'focusKeyphrase' ? 'Focus Keyphrase sama' : 'Judul SEO sama';
+  li.appendChild(mkEl('span', '', `${fieldText}: ${conflict.label || '-'} (${conflict.publicPath || '/'})`));
+  const url = conflict.adminEditUrl;
+  if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+    const link = mkEl('a', 'stg-seo-audit-dup-link', 'Buka editor');
+    Object.assign(link, { href: url, target: '_blank', rel: 'noopener noreferrer' });
+    li.appendChild(link);
+  }
+  return li;
+}
+
+function renderDuplicateBanner(panel, data) {
+  const box = findDuplicateBox(panel);
+  if (!box) return;
+  const conflicts = Array.isArray(data?.conflicts) ? data.conflicts : [];
+  if (!data?.hasConflict || conflicts.length === 0) { box.replaceChildren(); box.classList.add('adm-d-none'); return; }
+  const head = mkEl('div', 'stg-seo-audit-dup-head');
+  head.append(createStatusIcon('ok', 'stg-seo-audit-dup-icon'), mkEl('strong', '', 'Terdeteksi potensi duplikasi metadata SEO:'));
+  const list = mkEl('ul', 'stg-seo-audit-dup-list');
+  list.append(...conflicts.map(createConflictNode));
+  box.replaceChildren(head, list);
+  box.classList.remove('adm-d-none');
+}
+
+function swapController(state, key) {
+  if (state[key]) state[key].abort();
+  return (state[key] = new AbortController());
+}
+
+async function runAnalysis(panel) {
+  const root = panel.querySelector('[data-seo-audit-root]');
+  if (!root) return;
+  const state = getPanelState(panel);
+  const controller = swapController(state, 'analyzeController');
+  setAuditState(root, 'loading', 'Memproses analisis konten SEO...');
+  try {
+    const data = await postJson(ANALYZE_ENDPOINT, buildPayload(panel, getPanelLang(panel), state.options, false), controller.signal);
+    if (state.analyzeController === controller) renderAnalysisResult(panel, data);
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    setGradeBadge(root, 'idle');
+    setAuditState(root, 'error', err.message || 'Gagal memuat analisis konten SEO. Silakan coba lagi.', 'Coba Lagi');
+  }
+}
+
+async function runDuplicateCheck(panel) {
+  const state = getPanelState(panel);
+  const controller = swapController(state, 'dupController');
+  try {
+    const data = await postJson(DUPLICATE_ENDPOINT, buildPayload(panel, getPanelLang(panel), state.options, true), controller.signal);
+    if (state.dupController === controller) renderDuplicateBanner(panel, data);
+    return data;
+  } catch (err) {
+    if (err.name !== 'AbortError') renderDuplicateBanner(panel, { hasConflict: false, conflicts: [] });
+    return { hasConflict: false, conflicts: [] };
+  }
+}
+
+function bindPanelListeners(panel) {
+  const slot = panel.getAttribute('data-seo-preview-slot');
+  if (!slot) return;
+  const state = getPanelState(panel);
+  const onInput = () => {
+    clearTimeout(state.analyzeTimer); clearTimeout(state.dupTimer);
+    state.analyzeTimer = setTimeout(() => runAnalysis(panel), ANALYZE_DEBOUNCE_MS);
+    state.dupTimer = setTimeout(() => runDuplicateCheck(panel), DUP_DEBOUNCE_MS);
+  };
+  document.querySelectorAll(`[data-seo-slot="${slot}"][data-seo-field]`).forEach((el) => el.addEventListener(el.type === 'hidden' ? 'change' : 'input', onInput));
+  SOURCE_ATTRS.forEach((attr) => {
+    const el = panel.getAttribute(attr) ? document.querySelector(panel.getAttribute(attr)) : null;
+    if (el) el.addEventListener(attr === 'data-source-og' ? 'change' : 'input', onInput);
+  });
+  panel.addEventListener('seo-preview:lang-change', () => triggerSlotAnalysis(panel));
+  panel.querySelector('[data-seo-audit-retry]')?.addEventListener('click', () => triggerSlotAnalysis(panel));
+}
+
+export function triggerSlotAnalysis(panel, options) {
+  if (!panel) return Promise.resolve();
+  const state = getPanelState(panel);
+  if (options && typeof options === 'object') state.options = { ...state.options, ...options };
+  clearTimeout(state.analyzeTimer); clearTimeout(state.dupTimer);
+  return Promise.all([runAnalysis(panel), runDuplicateCheck(panel)]);
+}
+
+export function initSeoAnalyzer(options = {}) {
+  const panels = [...(options.root || document).querySelectorAll('[data-seo-preview-slot]')];
+  panels.forEach((panel) => {
+    getPanelState(panel).options = options;
+    if (panel.dataset.seoAnalyzerBound !== '1') { panel.dataset.seoAnalyzerBound = '1'; bindPanelListeners(panel); }
+    if (!panel.closest('.about-tab-pane:not(.active)')) triggerSlotAnalysis(panel);
+  });
+  return panels;
+}
+
+export async function checkFormDuplicatesBeforeSubmit(panels, options = {}) {
+  const list = panels ? [...panels] : [...document.querySelectorAll('[data-seo-preview-slot]')];
+  const tasks = list.flatMap((panel) => ['id', 'en'].map((lang) => postJson(DUPLICATE_ENDPOINT, buildPayload(panel, lang, { ...getPanelState(panel).options, ...options }, true)).then((res) => ({ panel, lang, res })).catch(() => ({ panel, lang, res: { hasConflict: false, conflicts: [] } }))));
+  const results = await Promise.all(tasks);
+  const seen = new Set();
+  const conflicts = [];
+  results.forEach(({ panel, lang, res }) => {
+    if (lang === getPanelLang(panel)) renderDuplicateBanner(panel, res);
+    (res?.conflicts || []).forEach((item) => {
+      const key = `${item.sourceType}:${item.publicPath}:${item.matchedField}`;
+      if (!seen.has(key)) { seen.add(key); conflicts.push(item); }
+    });
+  });
+  return { hasConflict: conflicts.length > 0, conflicts };
+}
+
+function buildDuplicateModalConfig(conflicts) {
+  const wrap = mkEl('div');
+  const ul = mkEl('ul', 'stg-seo-audit-dup-list');
+  conflicts.slice(0, 5).forEach((item) => ul.appendChild(createConflictNode(item)));
+  wrap.append(mkEl('p', '', 'Judul SEO atau Focus Keyphrase sama dengan halaman publik lain. Anda tetap bisa menyimpan atau memperbaikinya terlebih dahulu.'), ul);
+  return { title: 'Potensi Duplikasi SEO Terdeteksi', html: wrap, icon: 'warning', showCancelButton: true, confirmButtonText: 'Tetap Simpan', cancelButtonText: 'Perbaiki', reverseButtons: true, focusCancel: true, buttonsStyling: false, customClass: SWAL_CLASSES };
+}
+
+function extractModalConflicts(dupResult) {
+  if (typeof Swal === 'undefined' || !dupResult || !dupResult.hasConflict) return null;
+  return Array.isArray(dupResult.conflicts) && dupResult.conflicts.length > 0 ? dupResult.conflicts : null;
+}
+
+export async function confirmSaveWithDuplicates(form, checkFn) {
+  if (!form || form.dataset.seoDupConfirmed === '1' || typeof checkFn !== 'function') return true;
+  const conflicts = extractModalConflicts(await checkFn().catch(() => null));
+  if (!conflicts) return true;
+  const swalRes = await Swal.fire(buildDuplicateModalConfig(conflicts));
+  if (swalRes.isConfirmed) { form.dataset.seoDupConfirmed = '1'; form.submit(); return true; }
+  delete form.dataset.seoDupConfirmed;
+  document.querySelector('[data-seo-dup-box]:not(.adm-d-none)')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return false;
+}

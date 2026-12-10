@@ -1,4 +1,69 @@
 const DEFAULT_OG_FALLBACK = '/images/hero-factory-precision.webp';
+export const SERP_TITLE_WARN_PX = 580;
+const SEO_FOCUS_KW_MAX_LEN = 100;
+const SEO_SECONDARY_KW_MAX_LEN = 255;
+const SEO_SECONDARY_KW_MAX_ITEMS = 5;
+
+const NARROW_CHARS = new Set('ijlI1|!.,:;\'"`()[] ');
+const WIDE_CHARS = new Set('WMQGOm@#%&');
+let cachedMeasureCtx = null;
+
+function getMeasureContext() {
+  if (cachedMeasureCtx !== null) return cachedMeasureCtx || null;
+  if (typeof document === 'undefined') {
+    cachedMeasureCtx = false;
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!ctx || typeof ctx.measureText !== 'function') {
+    cachedMeasureCtx = false;
+    return null;
+  }
+  ctx.font = '20px Arial, sans-serif';
+  cachedMeasureCtx = ctx;
+  return ctx;
+}
+
+function estimateFallbackPixels(clean) {
+  let width = 0;
+  for (const ch of clean) {
+    if (NARROW_CHARS.has(ch)) width += 5.5;
+    else if (WIDE_CHARS.has(ch)) width += 16.5;
+    else if (/[A-Z]/.test(ch)) width += 12.5;
+    else width += 9.8;
+  }
+  return Math.round(width);
+}
+
+export function estimateSerpTitlePixels(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 0;
+  const ctx = getMeasureContext();
+  if (ctx) {
+    const measured = Math.round(ctx.measureText(clean).width);
+    if (measured > 0) return measured;
+  }
+  return estimateFallbackPixels(clean);
+}
+
+export function updateTitlePixelWarning(field, effectiveTitle) {
+  const targetId = field?.getAttribute('data-seo-px-target');
+  const pxEl = targetId ? document.getElementById(targetId) : null;
+  if (!pxEl) return 0;
+  const rawTitle = effectiveTitle !== undefined ? effectiveTitle : field.value;
+  const px = estimateSerpTitlePixels(rawTitle);
+  const isWarn = px > SERP_TITLE_WARN_PX;
+  pxEl.classList.toggle('stg-seo-audit-px--warn', isWarn);
+  if (isWarn) {
+    pxEl.textContent = `Lebar SERP: ${px} / ${SERP_TITLE_WARN_PX} px (berisiko terpotong di Google)`;
+  } else if (px > 0) {
+    pxEl.textContent = `Lebar SERP: ${px} / ${SERP_TITLE_WARN_PX} px`;
+  } else {
+    pxEl.textContent = `Lebar SERP disarankan maks ${SERP_TITLE_WARN_PX} px`;
+  }
+  return px;
+}
 
 export function updateSeoFieldCounter(field) {
   const targetId = field.getAttribute('data-seo-counter-target');
@@ -73,23 +138,46 @@ function resolvePreviewOg(panel, inputs) {
   return sourceOg || panel.getAttribute('data-default-og') || DEFAULT_OG_FALLBACK;
 }
 
+export function resolveEffectivePreviewMeta(panel, inputs, lang = 'id') {
+  const safeInputs = inputs || getSlotInputs(panel?.getAttribute('data-seo-preview-slot'));
+  const customTitle = safeInputs[`title_${lang}`]?.value.trim() || '';
+  const customDesc = safeInputs[`desc_${lang}`]?.value.trim() || '';
+  return {
+    title: resolvePreviewTitle(panel, safeInputs, lang),
+    description: resolvePreviewDesc(panel, safeInputs, lang),
+    ogImage: resolvePreviewOg(panel, safeInputs),
+    path: resolvePreviewPath(panel, lang),
+    usingDefaultTitle: !customTitle,
+    usingDefaultDescription: !customDesc
+  };
+}
+
+function syncTitlePixelHints(panel, inputs, lang, activeTitle) {
+  if (inputs.title_id) {
+    const titleId = lang === 'id' ? activeTitle : resolvePreviewTitle(panel, inputs, 'id');
+    updateTitlePixelWarning(inputs.title_id, titleId);
+  }
+  if (inputs.title_en) {
+    const titleEn = lang === 'en' ? activeTitle : resolvePreviewTitle(panel, inputs, 'en');
+    updateTitlePixelWarning(inputs.title_en, titleEn);
+  }
+}
+
 export function syncSlotPreview(panel) {
   if (!panel) return;
   const slot = panel.getAttribute('data-seo-preview-slot');
   const activeBtn = panel.querySelector('.stg-seo-lang-btn.is-active');
   const lang = activeBtn ? activeBtn.getAttribute('data-preview-lang') : 'id';
   const inputs = getSlotInputs(slot);
-  const rawPath = resolvePreviewPath(panel, lang);
-  const titleVal = resolvePreviewTitle(panel, inputs, lang);
-  const descVal = resolvePreviewDesc(panel, inputs, lang);
-  const ogVal = resolvePreviewOg(panel, inputs);
-  setNodeText(panel, '[data-preview-url]', `euodoo.co.id${rawPath === '/' ? '' : rawPath}`);
-  setNodeText(panel, '[data-preview-title]', titleVal);
-  setNodeText(panel, '[data-preview-desc]', descVal);
-  setNodeText(panel, '[data-preview-og-title]', titleVal);
-  setNodeText(panel, '[data-preview-og-desc]', descVal);
+  const meta = resolveEffectivePreviewMeta(panel, inputs, lang);
+  setNodeText(panel, '[data-preview-url]', `euodoo.co.id${meta.path === '/' ? '' : meta.path}`);
+  setNodeText(panel, '[data-preview-title]', meta.title);
+  setNodeText(panel, '[data-preview-desc]', meta.description);
+  setNodeText(panel, '[data-preview-og-title]', meta.title);
+  setNodeText(panel, '[data-preview-og-desc]', meta.description);
   const ogImgEl = panel.querySelector('[data-preview-og-img]');
-  if (ogImgEl && ogVal) ogImgEl.src = ogVal;
+  if (ogImgEl && meta.ogImage) ogImgEl.src = meta.ogImage;
+  syncTitlePixelHints(panel, inputs, lang, meta.title);
 }
 
 function togglePreviewLang(panel, activeBtn) {
@@ -99,6 +187,9 @@ function togglePreviewLang(panel, activeBtn) {
     btn.setAttribute('aria-pressed', String(isCurrent));
   });
   syncSlotPreview(panel);
+  const lang = activeBtn?.getAttribute('data-preview-lang') || 'id';
+  const slot = panel.getAttribute('data-seo-preview-slot') || '';
+  panel.dispatchEvent(new CustomEvent('seo-preview:lang-change', { bubbles: true, detail: { slot, lang } }));
 }
 
 export function bindPreviewSwitches(root = document) {
@@ -122,6 +213,7 @@ export function initSeoCounters(options = {}) {
   const fields = [...root.querySelectorAll('[data-seo-counter-target]')];
   fields.forEach((field) => {
     updateSeoFieldCounter(field);
+    if (field.hasAttribute('data-seo-px-target')) updateTitlePixelWarning(field);
     field.addEventListener('input', () => {
       field.classList.remove('is-invalid');
       field.removeAttribute('aria-invalid');
@@ -135,14 +227,48 @@ export function initSeoCounters(options = {}) {
   return fields;
 }
 
-function showSeoValidationError(field, maxLen, onInvalid) {
+function dedupeSecondaryItems(raw) {
+  const seen = new Set();
+  const items = [];
+  for (const part of String(raw || '').split(',')) {
+    const item = part.replace(/\s+/g, ' ').trim();
+    const key = item.toLowerCase();
+    if (!item || seen.has(key)) continue;
+    seen.add(key);
+    items.push(item);
+  }
+  return items;
+}
+
+function resolveDefaultFieldMax(fieldType) {
+  if (fieldType === 'focus_kw_id' || fieldType === 'focus_kw_en') return SEO_FOCUS_KW_MAX_LEN;
+  if (fieldType === 'secondary_kw_id' || fieldType === 'secondary_kw_en') return SEO_SECONDARY_KW_MAX_LEN;
+  return 70;
+}
+
+function getFieldValidationError(field) {
+  const fieldType = field.getAttribute('data-seo-field') || '';
+  const maxLen = parseInt(field.getAttribute('data-seo-max'), 10) || resolveDefaultFieldMax(fieldType);
+  const trimmed = field.value.trim();
+  if (trimmed.length > maxLen) {
+    if (fieldType.startsWith('focus_kw_')) return `Focus Keyphrase maksimal ${maxLen} karakter.`;
+    if (fieldType.startsWith('secondary_kw_')) return `Secondary Keywords maksimal ${maxLen} karakter.`;
+    return `Maksimal ${maxLen} karakter.`;
+  }
+  if (fieldType.startsWith('secondary_kw_') && dedupeSecondaryItems(trimmed).length > SEO_SECONDARY_KW_MAX_ITEMS) {
+    return `Secondary Keywords maksimal ${SEO_SECONDARY_KW_MAX_ITEMS} frasa kata kunci.`;
+  }
+  return '';
+}
+
+function showSeoValidationError(field, message, onInvalid) {
   if (typeof onInvalid === 'function') onInvalid(field);
   field.classList.add('is-invalid');
   field.setAttribute('aria-invalid', 'true');
   if (typeof field.scrollIntoView === 'function') field.scrollIntoView({ behavior: 'smooth', block: 'center' });
   field.focus();
-  if (typeof window.showAdminAlert === 'function') {
-    window.showAdminAlert({ title: 'Validasi SEO', text: `Maksimal ${maxLen} karakter.`, icon: 'warning' });
+  if (typeof window !== 'undefined' && typeof window.showAdminAlert === 'function') {
+    window.showAdminAlert({ title: 'Validasi SEO', text: message, icon: 'warning' });
   }
   return false;
 }
@@ -152,8 +278,8 @@ export function validateSeoFields(fields, options = {}) {
   for (const field of targetFields) {
     field.classList.remove('is-invalid');
     field.removeAttribute('aria-invalid');
-    const maxLen = parseInt(field.getAttribute('data-seo-max'), 10) || 70;
-    if (field.value.trim().length > maxLen) return showSeoValidationError(field, maxLen, options.onInvalid);
+    const errorMsg = getFieldValidationError(field);
+    if (errorMsg) return showSeoValidationError(field, errorMsg, options.onInvalid);
   }
   return true;
 }

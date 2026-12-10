@@ -118,7 +118,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-human`.
 - **Verifikasi Deterministik:** `npm run lint:views && npm run lint:i18n`.
 
-### [TODO] `T-554` `[Tier: Argon Medium]` JS Klien Inti: Lebar Piksel SERP (`~580px`), Engine Live Analysis, Toggle ID/EN, & Cannibalization Guard
+### [DONE] `T-554` `[Tier: Argon Medium]` JS Klien Inti: Lebar Piksel SERP (`~580px`), Engine Live Analysis, Toggle ID/EN, & Cannibalization Guard
 - **File Terdampak (2 file):** `public/js/admin-seo-preview.js`, `public/js/admin-seo-analyzer.js` (baru).
 - **Langkah Implementasi:**
   1. Perluas `public/js/admin-seo-preview.js` dengan `estimateSerpTitlePixels(text)` (Canvas `20px Arial, sans-serif` + fallback deterministik), `updateTitlePixelWarning(field, effectiveTitle)` (status kuning `.stg-seo-audit-px--warn` saat `> 580px`, counter `0 / 70` tetap utuh), `resolveEffectivePreviewMeta(panel, inputs, lang)`, serta `CustomEvent('seo-preview:lang-change')` saat toggle `ID`/`EN` diklik.
@@ -136,7 +136,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `security-and-hardening`.
 - **Verifikasi Deterministik:** `npm run lint`.
 
-### [TODO] `T-555` `[Tier: Hydrogen Medium]` Integrasi JS Klien pada `/admin/seo-settings` & Form Produk/Artikel (TinyMCE + Konfirmasi Simpan)
+### [DONE] `T-555` `[Tier: Hydrogen Medium]` Integrasi JS Klien pada `/admin/seo-settings` & Form Produk/Artikel (TinyMCE + Konfirmasi Simpan)
 - **File Terdampak (2 file):** `public/js/admin-seo-settings.js`, `public/js/admin-entity-seo.js`.
 - **Langkah Implementasi:**
   1. Perbarui `public/js/admin-seo-settings.js` untuk menginisialisasi `initSeoAnalyzer()` pada 5 tab halaman statis, memicu analisis otomatis saat tab berganti atau toggle `ID`/`EN` berubah, memperbarui dot `.stg-seo-tab-dot.is-set` termasuk field keywords baru, serta menjalankan konfirmasi SweetAlert2 non-blocking saat submit bila terdeteksi konflik duplikasi.
