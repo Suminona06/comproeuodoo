@@ -163,7 +163,7 @@
 - **Skill Relevan:** `antislop-ui`, `antislop-layoutmobile`.
 - **Verifikasi Deterministik:** `npm run lint && node -e "const fs=require('fs');const c=fs.readFileSync('public/css/admin/seo-panel.css','utf8');if(/#[0-9a-f]{3,8}/i.test(c))process.exit(1);console.log('0 hex ok')"`.
 
-### [TODO] `T-557` `[Tier: Argon Medium]` Pengujian Integrasi API, Persistensi Entitas, & E2E Playwright Multi-Viewport (`320px-1440px`)
+### [DONE] `T-557` `[Tier: Argon Medium]` Pengujian Integrasi API, Persistensi Entitas, & E2E Playwright Multi-Viewport (`320px-1440px`)
 - **File Terdampak (2 file):** `tests/test-seo-analyzer-api.js` (baru), `tests/e2e/seo-content-analysis.spec.js` (baru).
 - **Langkah Implementasi:**
   1. Tulis `tests/test-seo-analyzer-api.js`: uji validasi 45 key di `settingSeoService`, validasi/persistensi 4 kolom baru `entitySeoHelper` + `productModel`/`postModel`, proteksi RBAC per `sourceType` (`superadmin`/`admin`/`editor`), CSRF, `X-Robots-Tag`, serta deteksi cannibalization lintas 5 halaman + produk + artikel.
