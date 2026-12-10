@@ -89,7 +89,7 @@
 - **Skill Relevan:** `security-and-hardening`, `api-and-interface-design`.
 - **Verifikasi Deterministik:** `npm run lint && node -e "import('./controllers/admin/seoAnalyzerController.js').then(() => console.log('ok'))"`.
 
-### [TODO] `T-552` `[Tier: Hydrogen Medium]` Template EJS `/admin/seo-settings` (Keywords, Kartu Skor, Default Preview) & Kunci i18n
+### [DONE] `T-552` `[Tier: Hydrogen Medium]` Template EJS `/admin/seo-settings` (Keywords, Kartu Skor, Default Preview) & Kunci i18n
 - **File Terdampak (4 file):** `views/admin/seo-settings/partials/seo-pages-card.ejs`, `views/admin/seo-settings/partials/seo-live-preview.ejs`, `locales/id.json`, `locales/en.json`.
 - **Langkah Implementasi:**
   1. Pada `seo-pages-card.ejs`, tambahkan input `Focus Keyphrase (ID/EN)` (`maxlength="100"`) dan `Secondary Keywords (ID/EN)` (`maxlength="255"`, helper maks 5 frasa dipisah koma), hint lebar piksel SERP (`.stg-seo-audit-px`) pada Judul SEO (ID & EN) tanpa mengubah counter `0 / 70` & `0 / 160`, serta kontainer alert duplikasi `.stg-seo-audit-dup-alert` (`aria-live="polite"`).
@@ -103,7 +103,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `antislop-human`.
 - **Verifikasi Deterministik:** `npm run lint:views && npm run lint:i18n`.
 
-### [TODO] `T-553` `[Tier: Hydrogen Medium]` Template EJS Panel SEO Produk & Artikel (Keywords, Kartu Skor, Sumber Konten Form/TinyMCE)
+### [DONE] `T-553` `[Tier: Hydrogen Medium]` Template EJS Panel SEO Produk & Artikel (Keywords, Kartu Skor, Sumber Konten Form/TinyMCE)
 - **File Terdampak (4 file):** `views/partials/admin-seo-panel.ejs`, `views/admin/products/partials/seo.ejs`, `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`.
 - **Langkah Implementasi:**
   1. Perluas `views/partials/admin-seo-panel.ejs` agar memiliki input `focus_keyphrase_id`, `focus_keyphrase_en` (`maxlength="100"`), `secondary_keywords_id`, `secondary_keywords_en` (`maxlength="255"`), hint lebar piksel SERP pada `meta_title_id/en`, slot alert duplikasi `.stg-seo-audit-dup-alert`, serta kartu **Analisis Konten SEO** (`.stg-seo-audit-card`) tepat di bawah kartu OG pada kolom kanan.

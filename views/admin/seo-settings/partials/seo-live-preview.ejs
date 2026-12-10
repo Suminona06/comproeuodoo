@@ -1,17 +1,21 @@
 <%
-  const defaultTitleId = settings.meta_title_id || 'PT Euodoo Plastic - Manufaktur Kantong Plastik Ramah Lingkungan';
-  const defaultTitleEn = settings.meta_title_en || 'PT Euodoo Plastic - Eco-Friendly Degradable Plastic Bag Manufacturer';
-  const defaultDescId = settings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.';
-  const defaultDescEn = settings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.';
-  const defaultOg = '/images/hero-factory-precision.webp';
-  const pathId = page.path;
-  const pathEn = page.path === '/' ? '/en' : `/en${page.path}`;
+  const slotDefaults = (typeof defaultPageSeoMap !== 'undefined' && defaultPageSeoMap && defaultPageSeoMap[page.slot]) ? defaultPageSeoMap[page.slot] : {};
+  const defId = slotDefaults.id || {};
+  const defEn = slotDefaults.en || {};
+  const defaultTitleId = defId.title || settings.meta_title_id || 'PT Euodoo Plastic | Manufaktur Kantong Plastik';
+  const defaultTitleEn = defEn.title || settings.meta_title_en || 'PT Euodoo Plastic | Eco-Friendly Plastic Bag Manufacturer';
+  const defaultDescId = defId.description || settings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail modern, supermarket, dan sektor industri.';
+  const defaultDescEn = defEn.description || settings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.';
+  const defaultOg = defId.ogImage || '/images/hero-factory-precision.webp';
+  const pathId = defId.path || page.path;
+  const pathEn = defEn.path || (page.path === '/' ? '/en' : `/en${page.path}`);
   const previewTitle = titleIdVal || defaultTitleId;
   const previewDesc = descIdVal || defaultDescId;
   const previewOg = ogVal || defaultOg;
 %>
 <aside class="form-card stg-seo-preview-panel"
        data-seo-preview-slot="<%= page.slot %>"
+       data-seo-source-type="page"
        data-path-id="<%= pathId %>"
        data-path-en="<%= pathEn %>"
        data-default-title-id="<%= defaultTitleId %>"
@@ -43,4 +47,31 @@
       <div class="stg-seo-og-card-desc" data-preview-og-desc><%= previewDesc %></div>
     </div>
   </div>
+
+  <section class="stg-seo-audit-card" data-seo-audit-root aria-labelledby="seo-audit-heading-<%= page.slot %>">
+    <div class="stg-seo-audit-head">
+      <h3 class="stg-seo-audit-title" id="seo-audit-heading-<%= page.slot %>">Analisis Konten SEO</h3>
+      <div class="stg-seo-audit-meta">
+        <span class="stg-seo-audit-score" data-seo-audit-score>-- / 100</span>
+        <span class="stg-seo-audit-grade" data-seo-audit-grade data-grade="idle">
+          <svg class="stg-seo-audit-grade-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="1"></circle></svg>
+          <span data-seo-audit-grade-text>Menunggu analisis</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="stg-seo-audit-meter" role="progressbar" aria-label="Skor analisis SEO" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-seo-audit-meter>
+      <span class="stg-seo-audit-meter-fill" data-seo-audit-meter-fill></span>
+    </div>
+
+    <div class="stg-seo-audit-state" data-seo-audit-state data-state="empty" role="status" aria-live="polite">
+      <span data-seo-audit-state-text>Isi Focus Keyphrase atau muat analisis untuk melihat skor konten SEO halaman ini.</span>
+      <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm stg-seo-audit-retry" data-seo-audit-retry aria-label="Muat ulang analisis konten SEO <%= page.label %>">
+        <svg class="adm-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        <span>Muat Ulang</span>
+      </button>
+    </div>
+
+    <ul class="stg-seo-audit-list" data-seo-audit-list aria-live="polite"></ul>
+  </section>
 </aside>
