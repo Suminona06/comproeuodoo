@@ -11,6 +11,7 @@ import postController from '../controllers/admin/postController.js';
 import inquiryController from '../controllers/admin/inquiryController.js';
 import settingController from '../controllers/admin/settingController.js';
 import seoSettingsController from '../controllers/admin/seoSettingsController.js';
+import seoAnalyzerController from '../controllers/admin/seoAnalyzerController.js';
 import aboutController from '../controllers/admin/aboutController.js';
 import contactCmsController from '../controllers/admin/contactCmsController.js';
 import { requireAuth, optionalAuth } from '../middleware/authMiddleware.js';
@@ -130,6 +131,10 @@ router.post(
 // SEO Settings per Halaman (Superadmin Only)
 router.get('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.index);
 router.post('/seo-settings', requireAuth, roleMiddleware(['superadmin']), seoSettingsController.update);
+
+// SEO Content Analyzer & Cannibalization Guard API (RBAC per sourceType enforced in controller)
+router.post('/seo-analyzer/analyze', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), seoAnalyzerController.analyze);
+router.post('/seo-analyzer/check-duplicate', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), seoAnalyzerController.checkDuplicate);
 
 // T-50: Banners Management (Superadmin & Admin)
 router.get('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.index);

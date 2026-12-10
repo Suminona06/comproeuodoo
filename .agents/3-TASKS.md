@@ -74,7 +74,7 @@
 - **Skill Relevan:** `test-driven-development`, `api-and-interface-design`.
 - **Verifikasi Deterministik:** `npm run lint && node --test tests/test-seo-content-analyzer.js`.
 
-### [TODO] `T-551` `[Tier: Hydrogen Medium]` Layanan Cannibalization Guard Lintas Entitas & Endpoint API Admin Terpadu
+### [DONE] `T-551` `[Tier: Hydrogen Medium]` Layanan Cannibalization Guard Lintas Entitas & Endpoint API Admin Terpadu
 - **File Terdampak (4 file):** `services/seoCannibalizationService.js` (baru), `controllers/admin/seoAnalyzerController.js` (baru), `controllers/admin/seoSettingsController.js`, `routes/adminRoutes.js`.
 - **Langkah Implementasi:**
   1. Buat `services/seoCannibalizationService.js` untuk memeriksa kesamaan persis (*case-insensitive* + `trim()`) pada `title` efektif dan `focusKeyphrase` pada bahasa yang sama lintas: 5 halaman statis (`settings`), `products (WHERE is_active = 1)`, dan `posts (WHERE status = 'published')`, mengecualikan item sendiri (`sourceType` + `slot`/`entityId`) serta memfilter `adminEditUrl` sesuai peran user.
