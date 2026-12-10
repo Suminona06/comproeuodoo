@@ -17,10 +17,16 @@ const CHECK_LABELS = Object.freeze({
   keyphrase_density: 'Kepadatan Kata Kunci', image_keyphrase: 'Focus Keyphrase di Alt Gambar',
   secondary_keyphrases: 'Cakupan Secondary Keywords'
 });
-const ICON_SHAPES = Object.freeze({
-  good: [['circle', { cx: 12, cy: 12, r: 9 }], ['polyline', { points: '9 12 11.2 14.2 15.5 9.8' }]],
-  poor: [['circle', { cx: 12, cy: 12, r: 9 }], ['line', { x1: 15, y1: 9, x2: 9, y2: 15 }], ['line', { x1: 9, y1: 9, x2: 15, y2: 15 }]],
-  ok: [['circle', { cx: 12, cy: 12, r: 9 }], ['line', { x1: 12, y1: 8, x2: 12, y2: 12 }], ['circle', { cx: 12, cy: 16, r: 0.9 }]]
+const GLYPH_PATHS = Object.freeze({
+  good: 'M13.2 4.3a1 1 0 0 1 .1 1.4l-6 6.8a1 1 0 0 1-1.46.04L2.7 9.4a1 1 0 1 1 1.4-1.42l2.37 2.34 5.3-6.02a1 1 0 0 1 1.42-.08z',
+  ok: 'M8 2.2c.36 0 .7.2.88.52l5.45 9.6c.38.67-.1 1.5-.88 1.5H2.55c-.78 0-1.26-.83-.88-1.5l5.45-9.6A1 1 0 0 1 8 2.2zM7.3 6.1v3.7h1.4V6.1H7.3zm-.05 4.8v1.5h1.5v-1.5h-1.5z',
+  poor: 'M4.22 4.22a.9.9 0 0 1 1.27 0L8 6.73l2.51-2.51a.9.9 0 1 1 1.27 1.27L9.27 8l2.51 2.51a.9.9 0 1 1-1.27 1.27L8 9.27l-2.51 2.51a.9.9 0 1 1-1.27-1.27L6.73 8 4.22 5.49a.9.9 0 0 1 0-1.27z'
+});
+const BADGE_PATHS = Object.freeze({
+  idle: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.65 3.25h1.3v3.1l2.1 1.25-.66 1.12-2.74-1.64V5.25z',
+  good: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm3.22 4.97-3.9 4.4a.75.75 0 0 1-1.09.03L4.28 8.95a.75.75 0 1 1 1.06-1.06l1.39 1.38 3.37-3.8a.75.75 0 1 1 1.12 1z',
+  ok: GLYPH_PATHS.ok,
+  poor: 'M5.3 1.75h5.4l3.55 3.55v5.4l-3.55 3.55H5.3L1.75 10.7V5.3L5.3 1.75zm.17 2.66L4.41 5.47 6.94 8 4.41 10.53l1.06 1.06L8 9.06l2.53 2.53 1.06-1.06L9.06 8l2.53-2.53-1.06-1.06L8 6.94 5.47 4.41z'
 });
 const SOURCE_ATTRS = ['data-source-title-id', 'data-source-title-en', 'data-source-desc-id', 'data-source-desc-en', 'data-source-content-id', 'data-source-content-en', 'data-source-slug', 'data-source-og'];
 const SWAL_CLASSES = Object.freeze({ popup: 'swal2-custom-popup', title: 'swal2-custom-title', htmlContainer: 'swal2-custom-html', confirmButton: 'adm-btn adm-btn-primary', cancelButton: 'adm-btn adm-btn-neutral', actions: 'swal2-custom-actions' });
@@ -115,15 +121,16 @@ function buildPayload(panel, lang, options, isDuplicate) {
   };
 }
 
-function createStatusIcon(status, className) {
+function createStatusIcon(status, className, isBadge = false) {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  const attrs = { class: className, width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  const map = isBadge ? BADGE_PATHS : GLYPH_PATHS;
+  const attrs = { class: className, width: 14, height: 14, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true' };
   Object.entries(attrs).forEach(([k, v]) => svg.setAttribute(k, String(v)));
-  (ICON_SHAPES[status] || ICON_SHAPES.ok).forEach(([tag, shapeAttrs]) => {
-    const node = document.createElementNS(SVG_NS, tag);
-    Object.entries(shapeAttrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
-    svg.appendChild(node);
-  });
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('fill-rule', 'evenodd');
+  path.setAttribute('clip-rule', 'evenodd');
+  path.setAttribute('d', map[status] || map.ok);
+  svg.appendChild(path);
   return svg;
 }
 
@@ -133,7 +140,7 @@ function setGradeBadge(root, grade) {
   if (!gradeEl) return;
   const safeGrade = GRADE_LABELS[grade] ? grade : 'idle';
   gradeEl.setAttribute('data-grade', safeGrade);
-  gradeEl.querySelector('svg')?.replaceWith(createStatusIcon(safeGrade, 'stg-seo-audit-grade-icon'));
+  gradeEl.querySelector('svg')?.replaceWith(createStatusIcon(safeGrade, 'stg-seo-audit-grade-icon', true));
   if (gradeText) gradeText.textContent = GRADE_LABELS[safeGrade];
 }
 
@@ -152,10 +159,13 @@ function createCheckItemNode(check) {
   const status = STATUS_LABELS[check.status] ? check.status : 'ok';
   const li = mkEl('li', `stg-seo-audit-item stg-seo-audit-item--${status}`);
   const iconWrap = mkEl('span', 'stg-seo-audit-item-status');
-  iconWrap.append(createStatusIcon(status, 'stg-seo-audit-item-icon'), mkEl('span', 'stg-seo-audit-item-badge', STATUS_LABELS[status]));
+  iconWrap.setAttribute('aria-hidden', 'true');
+  iconWrap.appendChild(createStatusIcon(status, 'stg-seo-audit-item-icon'));
   const body = mkEl('div', 'stg-seo-audit-item-body');
+  const topRow = mkEl('div', 'stg-seo-audit-item-top');
   const labelKey = String(check.labelKey || '').replace('admin_seo_analyzer.check_', '');
-  body.append(mkEl('strong', 'stg-seo-audit-item-label', CHECK_LABELS[labelKey] || check.id || 'Pemeriksaan SEO'), mkEl('span', 'stg-seo-audit-item-detail', check.detail || ''));
+  topRow.append(mkEl('strong', 'stg-seo-audit-item-label', CHECK_LABELS[labelKey] || check.id || 'Pemeriksaan SEO'), mkEl('span', 'stg-seo-audit-item-badge', STATUS_LABELS[status]));
+  body.append(topRow, mkEl('span', 'stg-seo-audit-item-detail', check.detail || ''));
   li.append(iconWrap, body);
   return li;
 }
@@ -214,7 +224,7 @@ function renderDuplicateBanner(panel, data) {
   const conflicts = Array.isArray(data?.conflicts) ? data.conflicts : [];
   if (!data?.hasConflict || conflicts.length === 0) { box.replaceChildren(); box.classList.add('adm-d-none'); return; }
   const head = mkEl('div', 'stg-seo-audit-dup-head');
-  head.append(createStatusIcon('ok', 'stg-seo-audit-dup-icon'), mkEl('strong', '', 'Terdeteksi potensi duplikasi metadata SEO:'));
+  head.append(createStatusIcon('ok', 'stg-seo-audit-dup-icon', true), mkEl('strong', '', 'Terdeteksi potensi duplikasi metadata SEO:'));
   const list = mkEl('ul', 'stg-seo-audit-dup-list');
   list.append(...conflicts.map(createConflictNode));
   box.replaceChildren(head, list);
@@ -225,7 +235,6 @@ function swapController(state, key) {
   if (state[key]) state[key].abort();
   return (state[key] = new AbortController());
 }
-
 async function runAnalysis(panel) {
   const root = panel.querySelector('[data-seo-audit-root]');
   if (!root) return;

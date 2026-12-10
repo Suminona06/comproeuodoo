@@ -47,21 +47,22 @@ export function estimateSerpTitlePixels(text) {
   return estimateFallbackPixels(clean);
 }
 
+function formatPixelHintText(px, hasCustom, isWarn) {
+  if (!hasCustom) {
+    return px > 0 ? `Bawaan sistem: ${px} px (idealnya maks ${SERP_TITLE_WARN_PX} px)` : `Lebar SERP disarankan maks ${SERP_TITLE_WARN_PX} px`;
+  }
+  return isWarn ? `Terlalu lebar: ${px} / ${SERP_TITLE_WARN_PX} px (berisiko terpotong)` : `Lebar judul: ${px} / ${SERP_TITLE_WARN_PX} px`;
+}
+
 export function updateTitlePixelWarning(field, effectiveTitle) {
   const targetId = field?.getAttribute('data-seo-px-target');
   const pxEl = targetId ? document.getElementById(targetId) : null;
   if (!pxEl) return 0;
-  const rawTitle = effectiveTitle !== undefined ? effectiveTitle : field.value;
-  const px = estimateSerpTitlePixels(rawTitle);
-  const isWarn = px > SERP_TITLE_WARN_PX;
+  const hasCustom = field.value.trim().length > 0;
+  const px = estimateSerpTitlePixels(effectiveTitle !== undefined ? effectiveTitle : field.value);
+  const isWarn = hasCustom && px > SERP_TITLE_WARN_PX;
   pxEl.classList.toggle('stg-seo-audit-px--warn', isWarn);
-  if (isWarn) {
-    pxEl.textContent = `Lebar SERP: ${px} / ${SERP_TITLE_WARN_PX} px (berisiko terpotong di Google)`;
-  } else if (px > 0) {
-    pxEl.textContent = `Lebar SERP: ${px} / ${SERP_TITLE_WARN_PX} px`;
-  } else {
-    pxEl.textContent = `Lebar SERP disarankan maks ${SERP_TITLE_WARN_PX} px`;
-  }
+  pxEl.textContent = formatPixelHintText(px, hasCustom, isWarn);
   return px;
 }
 
