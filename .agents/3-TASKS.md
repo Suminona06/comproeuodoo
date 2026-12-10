@@ -150,7 +150,7 @@
 - **Skill Relevan:** `frontend-ui-engineering`, `incremental-implementation`.
 - **Verifikasi Deterministik:** `npm run lint`.
 
-### [TODO] `T-556` `[Tier: Hydrogen Medium]` Styling CSS Terisolasi `.stg-seo-audit-*` Berbasis Token, WCAG AA, & Responsif Mobile
+### [DONE] `T-556` `[Tier: Hydrogen Medium]` Styling CSS Terisolasi `.stg-seo-audit-*` Berbasis Token, WCAG AA, & Responsif Mobile
 - **File Terdampak (1 file):** `public/css/admin/seo-panel.css`.
 - **Langkah Implementasi:**
   1. Tambahkan blok terisolasi `.stg-seo-audit-*` pada `public/css/admin/seo-panel.css` untuk kartu skor SEO, badge `0-100`, progress meter, daftar checklist lampu merah/kuning/hijau, hint lebar piksel SERP (`.stg-seo-audit-px*`), state loading/empty/error, dan banner konflik duplikasi.
