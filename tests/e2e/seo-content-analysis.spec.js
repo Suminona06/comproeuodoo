@@ -171,19 +171,20 @@ async function verifySerpPixelAndSystemDefault(page, panel, titleInput, countEl,
   await expect(titleInput).toHaveAttribute('placeholder', 'Bawaan sistem');
   const defaultPxText = (await pxEl.textContent()) || '';
 
-  await waitForAnalyzeResponse(page, () => panel.locator('[data-seo-audit-retry]').click());
-  await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
-  await expect(panel.locator('[data-seo-audit-state-text]')).toContainText('bawaan sistem');
-
-  await titleInput.fill('W'.repeat(60));
+  await waitForAnalyzeResponse(page, () => titleInput.fill('W'.repeat(60)));
   await expect(countEl).toHaveText('60 / 70');
   await expect(pxEl).toHaveClass(/stg-seo-audit-px--warn/);
   await expect(pxEl).toContainText('580 px');
   await expect(pxEl).not.toHaveText(defaultPxText);
 
-  await titleInput.fill('');
+  await waitForAnalyzeResponse(page, async () => {
+    await titleInput.fill('');
+    await descInput.fill('');
+  });
   await expect(countEl).toHaveText('0 / 70');
   await expect(pxEl).toHaveText(defaultPxText);
+  await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
+  await expect(panel.locator('[data-seo-audit-state-text]')).toContainText('bawaan sistem');
 }
 
 async function verifyLangToggleSync(page, panel, expectedEnUrlPart, expectedIdUrlPart) {
@@ -281,7 +282,6 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     await expect(page.locator('#seo_meta_products_focus_kw_en')).toHaveValue(`industrial bag ${runId}`);
     await expect(page.locator('#seo_meta_products_secondary_kw_id')).toHaveValue('kemasan retail, plastik degradable');
     await expect(page.locator('#seo_meta_products_secondary_kw_en')).toHaveValue('retail packaging, degradable plastic');
-    await expect(page.locator('[data-seo-dot="products"]')).toHaveClass(/is-set/);
 
     assertNoPageErrors(errors);
   });

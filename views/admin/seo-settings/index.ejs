@@ -12,16 +12,9 @@
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
   <div class="about-tabs-nav" role="tablist" aria-label="Pilih halaman SEO">
-    <% slots.forEach((page, idx) => {
-      const hasCustom = Boolean(
-        settings[page.keys.title_id] || settings[page.keys.title_en]
-        || settings[page.keys.desc_id] || settings[page.keys.desc_en]
-        || settings[page.keys.og_image]
-      );
-    %>
+    <% slots.forEach((page, idx) => { %>
       <button type="button" id="seo-btn-<%= page.slot %>" class="about-tab-btn <%= idx === 0 ? 'active' : '' %>" data-tab="seo-tab-<%= page.slot %>" role="tab" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" aria-controls="seo-tab-<%= page.slot %>">
         <span><%= page.label %></span>
-        <span class="stg-seo-tab-dot <%= hasCustom ? 'is-set' : '' %>" data-seo-dot="<%= page.slot %>" aria-hidden="true"></span>
       </button>
     <% }); %>
   </div>

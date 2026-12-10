@@ -9,13 +9,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const GRADE_LABELS = Object.freeze({ idle: 'Menunggu analisis', poor: 'Perlu Perbaikan', ok: 'Cukup', good: 'Baik' });
 const STATUS_LABELS = Object.freeze({ good: 'Baik', ok: 'Cukup', poor: 'Perlu Perbaikan' });
 const CHECK_LABELS = Object.freeze({
-  title_length: 'Panjang & Lebar Piksel Judul SEO', meta_desc_length: 'Panjang Deskripsi SEO',
-  h1_presence: 'Keberadaan Heading H1', word_count: 'Jumlah Kata Konten', image_alt: 'Atribut Alt Gambar',
-  focus_keyphrase: 'Focus Keyphrase Target', title_keyphrase: 'Focus Keyphrase di Judul SEO',
-  meta_desc_keyphrase: 'Focus Keyphrase di Deskripsi SEO', h1_keyphrase: 'Focus Keyphrase di Heading H1',
-  heading_keyphrase: 'Focus Keyphrase di Subjudul H2/H3', keyphrase_intro: 'Focus Keyphrase di Paragraf Pembuka',
-  keyphrase_density: 'Kepadatan Kata Kunci', image_keyphrase: 'Focus Keyphrase di Alt Gambar',
-  secondary_keyphrases: 'Cakupan Secondary Keywords'
+  title_length: 'Panjang & Lebar Piksel Judul SEO', meta_desc_length: 'Panjang Deskripsi SEO', h1_presence: 'Keberadaan Heading H1',
+  word_count: 'Jumlah Kata Konten', image_alt: 'Atribut Alt Gambar', focus_keyphrase: 'Focus Keyphrase Target',
+  title_keyphrase: 'Focus Keyphrase di Judul SEO', meta_desc_keyphrase: 'Focus Keyphrase di Deskripsi SEO', h1_keyphrase: 'Focus Keyphrase di Heading H1',
+  heading_keyphrase: 'Focus Keyphrase di Subjudul H2/H3', keyphrase_intro: 'Focus Keyphrase di Paragraf Pembuka', keyphrase_density: 'Kepadatan Kata Kunci',
+  image_keyphrase: 'Focus Keyphrase di Alt Gambar', secondary_keyphrases: 'Cakupan Secondary Keywords'
 });
 const GLYPH_PATHS = Object.freeze({
   good: 'M13.2 4.3a1 1 0 0 1 .1 1.4l-6 6.8a1 1 0 0 1-1.46.04L2.7 9.4a1 1 0 1 1 1.4-1.42l2.37 2.34 5.3-6.02a1 1 0 0 1 1.42-.08z',
@@ -33,7 +31,7 @@ const SWAL_CLASSES = Object.freeze({ popup: 'swal2-custom-popup', title: 'swal2-
 const panelStates = new WeakMap();
 
 function getPanelState(panel) {
-  if (!panelStates.has(panel)) panelStates.set(panel, { analyzeTimer: null, dupTimer: null, analyzeController: null, dupController: null, options: {} });
+  if (!panelStates.has(panel)) panelStates.set(panel, { analyzeTimer: null, dupTimer: null, analyzeController: null, dupController: null, scoreRaf: null, options: {} });
   return panelStates.get(panel);
 }
 
@@ -144,48 +142,84 @@ function setGradeBadge(root, grade) {
   if (gradeText) gradeText.textContent = GRADE_LABELS[safeGrade];
 }
 
-function setAuditState(root, state, message, retryLabel = 'Muat Ulang') {
+const setSelText = (el, sel, txt) => { const n = el.querySelector(sel); if (n) n.textContent = txt; };
+
+function setAuditState(root, state, message) {
   root.querySelector('[data-seo-audit-state]')?.setAttribute('data-state', state);
-  const textEl = root.querySelector('[data-seo-audit-state-text]');
-  if (textEl) textEl.textContent = message;
+  setSelText(root, '[data-seo-audit-state-text]', message);
   const retryBtn = root.querySelector('[data-seo-audit-retry]');
-  if (!retryBtn) return;
-  retryBtn.disabled = state === 'loading';
-  const span = retryBtn.querySelector('span');
-  if (span) span.textContent = retryLabel;
+  if (retryBtn) retryBtn.disabled = state === 'loading';
 }
 
-function createCheckItemNode(check) {
+function updateCheckItemNode(li, check) {
   const status = STATUS_LABELS[check.status] ? check.status : 'ok';
-  const li = mkEl('li', `stg-seo-audit-item stg-seo-audit-item--${status}`);
-  const iconWrap = mkEl('span', 'stg-seo-audit-item-status');
-  iconWrap.setAttribute('aria-hidden', 'true');
-  iconWrap.appendChild(createStatusIcon(status, 'stg-seo-audit-item-icon'));
-  const body = mkEl('div', 'stg-seo-audit-item-body');
-  const topRow = mkEl('div', 'stg-seo-audit-item-top');
+  const prevStatus = li.dataset.checkStatus || '';
+  li.className = `stg-seo-audit-item stg-seo-audit-item--${status}`;
+  li.dataset.checkId = check.id || '';
+  li.dataset.checkStatus = status;
+  if (prevStatus && prevStatus !== status) {
+    li.classList.add('stg-seo-audit-item--changed');
+    setTimeout(() => li.classList.remove('stg-seo-audit-item--changed'), 450);
+  }
+  if (prevStatus !== status) li.querySelector('.stg-seo-audit-item-status')?.replaceChildren(createStatusIcon(status, 'stg-seo-audit-item-icon'));
   const labelKey = String(check.labelKey || '').replace('admin_seo_analyzer.check_', '');
-  topRow.append(mkEl('strong', 'stg-seo-audit-item-label', CHECK_LABELS[labelKey] || check.id || 'Pemeriksaan SEO'), mkEl('span', 'stg-seo-audit-item-badge', STATUS_LABELS[status]));
-  body.append(topRow, mkEl('span', 'stg-seo-audit-item-detail', check.detail || ''));
-  li.append(iconWrap, body);
+  setSelText(li, '.stg-seo-audit-item-label', CHECK_LABELS[labelKey] || check.id || 'Pemeriksaan SEO');
+  setSelText(li, '.stg-seo-audit-item-badge', STATUS_LABELS[status]);
+  setSelText(li, '.stg-seo-audit-item-detail', check.detail || '');
   return li;
 }
 
+function createCheckItemNode(check) {
+  const li = mkEl('li', 'stg-seo-audit-item');
+  const iconWrap = mkEl('span', 'stg-seo-audit-item-status');
+  iconWrap.setAttribute('aria-hidden', 'true');
+  const body = mkEl('div', 'stg-seo-audit-item-body');
+  const topRow = mkEl('div', 'stg-seo-audit-item-top');
+  topRow.append(mkEl('strong', 'stg-seo-audit-item-label'), mkEl('span', 'stg-seo-audit-item-badge'));
+  body.append(topRow, mkEl('span', 'stg-seo-audit-item-detail'));
+  li.append(iconWrap, body);
+  return updateCheckItemNode(li, check);
+}
+
+function syncCheckList(listEl, checks) {
+  const items = Array.isArray(checks) ? checks : [];
+  const existing = new Map([...listEl.children].filter((el) => el.dataset.checkId).map((el) => [el.dataset.checkId, el]));
+  listEl.replaceChildren(...items.map((c) => (c.id && existing.has(c.id) ? updateCheckItemNode(existing.get(c.id), c) : createCheckItemNode(c))));
+}
+
 function resolveReadyStateSummary(result) {
-  const eff = result.effectiveMeta;
-  if (eff) {
-    if (eff.usingDefaultTitle && eff.usingDefaultDescription) return 'Menggunakan judul & deskripsi bawaan sistem.';
-    if (eff.usingDefaultTitle) return 'Menggunakan judul bawaan sistem.';
-    if (eff.usingDefaultDescription) return 'Menggunakan deskripsi bawaan sistem.';
-  }
+  const eff = result.effectiveMeta || {};
+  if (eff.usingDefaultTitle && eff.usingDefaultDescription) return 'Menggunakan judul & deskripsi bawaan sistem.';
+  if (eff.usingDefaultTitle) return 'Menggunakan judul bawaan sistem.';
+  if (eff.usingDefaultDescription) return 'Menggunakan deskripsi bawaan sistem.';
   const sum = result.summary;
   return sum ? `Ringkasan: ${sum.good} baik, ${sum.ok} cukup, ${sum.poor} perlu perbaikan.` : 'Analisis selesai.';
 }
 
-function updateScoreMeter(root, score, grade) {
+function animateScoreText(state, scoreEl, targetScore) {
+  const parsed = Number.parseInt(scoreEl.dataset.scoreVal || '', 10);
+  const start = Number.isFinite(parsed) ? parsed : 0;
+  scoreEl.dataset.scoreVal = String(targetScore);
+  if (state.scoreRaf) cancelAnimationFrame(state.scoreRaf);
+  const skip = start === targetScore || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || typeof requestAnimationFrame !== 'function';
+  if (skip) { scoreEl.textContent = `${targetScore} / 100`; return; }
+  scoreEl.classList.toggle('stg-seo-audit-score--up', targetScore > start && start > 0);
+  const startTs = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - startTs) / 380);
+    scoreEl.textContent = `${Math.round(start + ((targetScore - start) * (1 - ((1 - p) ** 3))))} / 100`;
+    if (p < 1) { state.scoreRaf = requestAnimationFrame(step); return; }
+    state.scoreRaf = null;
+    setTimeout(() => scoreEl.classList.remove('stg-seo-audit-score--up'), 220);
+  };
+  state.scoreRaf = requestAnimationFrame(step);
+}
+
+function updateScoreMeter(panel, root, score, grade) {
   const scoreEl = root.querySelector('[data-seo-audit-score]');
   const meterEl = root.querySelector('[data-seo-audit-meter]');
   const fillEl = root.querySelector('[data-seo-audit-meter-fill]');
-  if (scoreEl) scoreEl.textContent = `${score} / 100`;
+  if (scoreEl) animateScoreText(getPanelState(panel), scoreEl, score);
   if (meterEl) meterEl.setAttribute('aria-valuenow', String(score));
   if (fillEl) { fillEl.style.width = `${score}%`; fillEl.setAttribute('data-grade', grade || 'idle'); }
 }
@@ -193,11 +227,12 @@ function updateScoreMeter(root, score, grade) {
 function renderAnalysisResult(panel, data) {
   const root = panel.querySelector('[data-seo-audit-root]');
   if (!root || !data) return;
-  updateScoreMeter(root, Math.max(0, Math.min(100, Number(data.score) || 0)), data.grade);
+  root.removeAttribute('data-busy');
+  updateScoreMeter(panel, root, Math.max(0, Math.min(100, Number(data.score) || 0)), data.grade);
   setGradeBadge(root, data.grade);
-  setAuditState(root, 'ready', resolveReadyStateSummary(data), 'Muat Ulang');
+  setAuditState(root, 'ready', resolveReadyStateSummary(data));
   const listEl = root.querySelector('[data-seo-audit-list]');
-  if (listEl) listEl.replaceChildren(...(data.checks || []).map(createCheckItemNode));
+  if (listEl) syncCheckList(listEl, data.checks);
 }
 
 function findDuplicateBox(panel) {
@@ -235,19 +270,23 @@ function swapController(state, key) {
   if (state[key]) state[key].abort();
   return (state[key] = new AbortController());
 }
+const loadingLabel = (root) => (root.querySelector('[data-seo-audit-list]')?.children.length ? 'Memperbarui analisis...' : 'Memproses analisis konten SEO...');
+
 async function runAnalysis(panel) {
   const root = panel.querySelector('[data-seo-audit-root]');
   if (!root) return;
   const state = getPanelState(panel);
   const controller = swapController(state, 'analyzeController');
-  setAuditState(root, 'loading', 'Memproses analisis konten SEO...');
+  root.setAttribute('data-busy', '1');
+  setAuditState(root, 'loading', loadingLabel(root));
   try {
     const data = await postJson(ANALYZE_ENDPOINT, buildPayload(panel, getPanelLang(panel), state.options, false), controller.signal);
     if (state.analyzeController === controller) renderAnalysisResult(panel, data);
   } catch (err) {
     if (err.name === 'AbortError') return;
+    root.removeAttribute('data-busy');
     setGradeBadge(root, 'idle');
-    setAuditState(root, 'error', err.message || 'Gagal memuat analisis konten SEO. Silakan coba lagi.', 'Coba Lagi');
+    setAuditState(root, 'error', err.message || 'Gagal memuat analisis konten SEO. Silakan coba lagi.');
   }
 }
 
