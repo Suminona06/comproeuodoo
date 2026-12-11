@@ -12,6 +12,12 @@ import {
   TITLE_MAX_RECOMMENDED_PX,
   analyzeSeoContent
 } from '../services/seoContentAnalyzerService.js';
+import {
+  SCORE_CAP_INVALID_KEYPHRASE,
+  SCORE_CAP_ZERO_OCCURRENCES,
+  hasPhraseMatch,
+  validateFocusKeyphrase
+} from '../utils/seoKeyphraseMatcher.js';
 
 function createStubContentDeps(overrides = {}) {
   return {
@@ -181,5 +187,132 @@ describe('T-550: indonesianStemmer & seoContentAnalyzerService', () => {
 
     assert.equal(poorResult.grade, 'poor');
     assert.ok(poorResult.score < 50);
+  });
+
+  it('Bug 1: enforces strict whole-word boundary matching across all placement checks and density without substring contradiction', async () => {
+    assert.equal(hasPhraseMatch('PT Euodoo Plastic memproduksi kantong plastik', 'pl', 'id'), false);
+    assert.equal(hasPhraseMatch('PT Euodoo Plastic memproduksi kantong plastik', 'plas', 'id'), false);
+    assert.equal(hasPhraseMatch('Eco Friendly Plastic Bags', 'pl', 'en'), false);
+    assert.equal(hasPhraseMatch('Eco Friendly Plastic Bags', 'plas', 'en'), false);
+    assert.equal(hasPhraseMatch('PT Euodoo Plastic memproduksi kantong plastik', 'plastik', 'id'), true);
+
+    const deps = createStubContentDeps();
+    const res = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Produsen Kantong Plastik Terbaik | PT Euodoo Plastic',
+      description: 'PT Euodoo memproduksi kantong plastik ramah lingkungan berkualitas tinggi untuk kebutuhan supermarket dan industri modern Indonesia.',
+      focusKeyphrase: 'plas',
+      secondaryKeywords: 'plas'
+    }, deps);
+
+    const byId = new Map(res.checks.map((c) => [c.id, c]));
+    assert.equal(byId.get('title-keyphrase')?.status, 'poor');
+    assert.equal(byId.get('meta-description-keyphrase')?.status, 'poor');
+    assert.equal(byId.get('h1-keyphrase')?.status, 'poor');
+    assert.equal(byId.get('heading-keyphrase')?.status, 'poor');
+    assert.equal(byId.get('keyphrase-introduction')?.status, 'poor');
+    assert.equal(byId.get('keyphrase-density')?.status, 'poor');
+    assert.match(byId.get('keyphrase-density')?.detail || '', /0% \(0 kemunculan\)/);
+    assert.equal(byId.get('image-keyphrase')?.status, 'ok');
+    assert.equal(byId.get('secondary-keyphrases')?.status, 'poor');
+    assert.ok(res.score <= SCORE_CAP_ZERO_OCCURRENCES, `Expected score <= 48, got ${res.score}`);
+    assert.equal(res.grade, 'poor');
+  });
+
+  it('Bug 2: rejects <3-char or stop-word keyphrases (cap <= 35) and caps valid 0-occurrence keyphrases at <= 48', async () => {
+    assert.deepEqual(validateFocusKeyphrase('pl', 'id'), { valid: false, reason: 'too_short' });
+    assert.deepEqual(validateFocusKeyphrase('a b', 'id'), { valid: false, reason: 'too_short' });
+    assert.deepEqual(validateFocusKeyphrase('---', 'id'), { valid: false, reason: 'too_short' });
+    assert.deepEqual(validateFocusKeyphrase('dan', 'id'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('yang', 'id'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('untuk', 'id'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('dan atau', 'id'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('and', 'en'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('the', 'en'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('for the', 'en'), { valid: false, reason: 'stopword' });
+    assert.deepEqual(validateFocusKeyphrase('kantong plastik untuk retail', 'id'), { valid: true, reason: null });
+
+    const deps = createStubContentDeps();
+    const shortRes = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Produsen Kantong Plastik Terbaik | PT Euodoo Plastic',
+      description: 'PT Euodoo memproduksi kantong plastik ramah lingkungan berkualitas tinggi untuk kebutuhan supermarket dan industri modern Indonesia.',
+      focusKeyphrase: 'pl',
+      secondaryKeywords: 'kantong plastik'
+    }, deps);
+    assert.ok(shortRes.score <= SCORE_CAP_INVALID_KEYPHRASE, `Expected score <= 35 for 'pl', got ${shortRes.score}`);
+    assert.equal(shortRes.grade, 'poor');
+    assert.equal(shortRes.checks.find((c) => c.id === 'focus-keyphrase')?.status, 'poor');
+    assert.equal(shortRes.checks.find((c) => c.id === 'title-keyphrase'), undefined);
+
+    const stopwordRes = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Produsen Kantong Plastik Terbaik | PT Euodoo Plastic',
+      description: 'PT Euodoo memproduksi kantong plastik ramah lingkungan berkualitas tinggi untuk kebutuhan supermarket dan industri modern Indonesia.',
+      focusKeyphrase: 'dan',
+      secondaryKeywords: 'kantong plastik'
+    }, deps);
+    assert.ok(stopwordRes.score <= SCORE_CAP_INVALID_KEYPHRASE, `Expected score <= 35 for 'dan', got ${stopwordRes.score}`);
+    assert.equal(stopwordRes.grade, 'poor');
+    assert.equal(stopwordRes.checks.find((c) => c.id === 'focus-keyphrase')?.status, 'poor');
+
+    const zeroOccurrenceRes = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Sepatu Olahraga Terbaik | PT Euodoo Plastic Indonesia',
+      description: 'Temukan sepatu olahraga berkualitas tinggi dengan bahan pilihan terbaik untuk kebutuhan retail modern dan industri nasional masa kini.',
+      focusKeyphrase: 'sepatu olahraga',
+      secondaryKeywords: 'kantong plastik'
+    }, deps);
+    assert.ok(zeroOccurrenceRes.score <= SCORE_CAP_ZERO_OCCURRENCES, `Expected score <= 48 for 0 body occurrences, got ${zeroOccurrenceRes.score}`);
+    assert.equal(zeroOccurrenceRes.grade, 'poor');
+    assert.match(zeroOccurrenceRes.checks.find((c) => c.id === 'keyphrase-density')?.detail || '', /0% \(0 kemunculan\)/);
+  });
+
+  it('Bug 3: recognizes Indonesian affixed words via sastrawijs including K/S nasal assimilation and ter- prefixes', async () => {
+    assert.equal(stemIndonesianText('mengemas pengemasan terkemas kemasan'), 'kemas kemas kemas kemas');
+    assert.equal(stemIndonesianText('mengenal pengenalan terkenal dikenal'), 'kenal kenal kenal kenal');
+    assert.equal(stemIndonesianText('mengendalikan pengendalian terkendali dikendalikan'), 'kendali kendali kendali kendali');
+    assert.equal(stemIndonesianText('menyambut penyambutan tersambut'), 'sambut sambut sambut');
+    assert.equal(stemIndonesianText('terpenuhi memenuhi pemenuhan'), 'penuh penuh penuh');
+    assert.equal(stemIndonesianText('mengisi pengisian menguji mengelola'), 'isi isi uji kelola');
+
+    const affixedDeps = createStubContentDeps({
+      htmlContent: '<h1>Solusi Mengemas Produk Modern</h1><p>Layanan pengemasan ramah lingkungan untuk bisnis Anda.</p><h2>Standar Terkemas Higienis</h2><p>Setiap kemasan dikemas rapi.</p>',
+      h1: ['Solusi Mengemas Produk Modern'],
+      h2h3: ['Standar Terkemas Higienis'],
+      firstParagraph: 'Layanan pengemasan ramah lingkungan untuk bisnis Anda.',
+      bodyText: 'Solusi Mengemas Produk Modern Layanan pengemasan ramah lingkungan untuk bisnis Anda. Standar Terkemas Higienis Setiap kemasan dikemas rapi.',
+      wordCount: 320,
+      images: [{ src: '/images/pack.webp', alt: 'Proses pengemasan kantong modern' }]
+    });
+
+    const result = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Solusi Mengemas Ramah Lingkungan | PT Euodoo Plastic',
+      description: 'PT Euodoo menyediakan layanan pengemasan modern yang terkemas higienis dan ramah lingkungan bagi retail modern serta sektor industri.',
+      focusKeyphrase: 'kemas',
+      secondaryKeywords: 'lingkungan, higienis'
+    }, affixedDeps);
+
+    const byId = new Map(result.checks.map((c) => [c.id, c]));
+    assert.equal(byId.get('title-keyphrase')?.status, 'good');
+    assert.equal(byId.get('meta-description-keyphrase')?.status, 'good');
+    assert.equal(byId.get('h1-keyphrase')?.status, 'good');
+    assert.equal(byId.get('heading-keyphrase')?.status, 'good');
+    assert.equal(byId.get('keyphrase-introduction')?.status, 'good');
+    assert.equal(byId.get('image-keyphrase')?.status, 'good');
+    assert.equal(byId.get('keyphrase-density')?.status, 'good');
+    assert.ok(result.score >= 80, `Expected good score with affixed matches, got ${result.score}`);
+    assert.equal(result.grade, 'good');
   });
 });

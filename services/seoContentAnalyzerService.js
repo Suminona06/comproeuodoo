@@ -5,11 +5,19 @@ import {
   SEO_META_DESC_MAX_LEN,
   SEO_SECONDARY_KW_MAX_ITEMS,
   normalizeFocusKeyphrase,
-  normalizeSecondaryKeywords,
-  stripControlChars
+  normalizeSecondaryKeywords
 } from '../utils/pageSeoMeta.js';
 import { resolveDefaultPageSeo } from '../utils/seoDefaultResolver.js';
-import { stemIndonesianText, stemIndonesianPhrase } from '../utils/indonesianStemmer.js';
+import {
+  FOCUS_KEYPHRASE_MIN_LEN,
+  SCORE_CAP_INVALID_KEYPHRASE,
+  SCORE_CAP_ZERO_OCCURRENCES,
+  cleanPlainText,
+  normalizeTokenText,
+  hasPhraseMatch,
+  countPhraseOccurrences,
+  validateFocusKeyphrase
+} from '../utils/seoKeyphraseMatcher.js';
 import { extractStaticPageContent, extractEntityFormContent } from './seoPageContentService.js';
 import logger from '../utils/logger.js';
 
@@ -41,11 +49,6 @@ const DISABLED_ENGINE_CHECKS = [
 const NARROW_CHARS = new Set('ijlI1|!.,:;\'"`()[] ');
 const WIDE_CHARS = new Set('WMQGOm@#%&');
 
-function cleanPlainText(raw) {
-  if (raw === undefined || raw === null) return '';
-  return stripControlChars(String(raw).replace(/<[^>]*>?/gm, ' ')).replace(/\s+/g, ' ').trim();
-}
-
 function pickMsg(lang, enMsg, idMsg) {
   return lang === 'en' ? enMsg : idMsg;
 }
@@ -71,36 +74,6 @@ export function estimateTitlePixelWidth(title) {
     else width += 9.8;
   }
   return Math.round(width);
-}
-
-function normalizeTokenText(text) {
-  const tokens = cleanPlainText(text).toLowerCase().match(/[a-z0-9]+/g);
-  return tokens ? tokens.join(' ') : '';
-}
-
-function hasPhraseMatch(text, phrase, lang) {
-  const cleanText = cleanPlainText(text).toLowerCase();
-  const cleanPhrase = cleanPlainText(phrase).toLowerCase();
-  if (!cleanText || !cleanPhrase) return false;
-  if (cleanText.includes(cleanPhrase)) return true;
-  const normText = lang === 'id' ? stemIndonesianText(text) : normalizeTokenText(text);
-  const normPhrase = lang === 'id' ? stemIndonesianPhrase(phrase) : normalizeTokenText(phrase);
-  return Boolean(normText && normPhrase && ` ${normText} `.includes(` ${normPhrase} `));
-}
-
-function countPhraseOccurrences(text, phrase, lang) {
-  const normText = lang === 'id' ? stemIndonesianText(text) : normalizeTokenText(text);
-  const normPhrase = lang === 'id' ? stemIndonesianPhrase(phrase) : normalizeTokenText(phrase);
-  if (!normText || !normPhrase) return 0;
-  const hay = ` ${normText} `;
-  const needle = ` ${normPhrase} `;
-  let count = 0;
-  let pos = 0;
-  while ((pos = hay.indexOf(needle, pos)) !== -1) {
-    count += 1;
-    pos += normPhrase.length + 1;
-  }
-  return count;
 }
 
 function parseSecondaryItems(rawSecondary) {
@@ -215,13 +188,30 @@ function evaluateDensityCheck(bodyText, wordCount, focusKw, lang) {
   const density = totalWords > 0 ? Math.round(((hits * kwWords) / totalWords) * 1000) / 10 : 0;
   const poor = hits === 0 || density > 3.5;
   const status = poor ? 'poor' : (density >= 0.5 && density <= 2.5 ? 'good' : 'ok');
-  return buildCheck('keyphrase-density', status, 'admin_seo_analyzer.check_keyphrase_density',
+  const check = buildCheck('keyphrase-density', status, 'admin_seo_analyzer.check_keyphrase_density',
     pickMsg(lang, `Keyphrase density is ${density}% (${hits} matches).`, `Kepadatan kata kunci ${density}% (${hits} kemunculan).`), 8);
+  return { check, hits };
+}
+
+function buildInvalidKeyphraseCheck(reason, lang) {
+  if (reason === 'too_short') {
+    return buildCheck('focus-keyphrase', 'poor', 'admin_seo_analyzer.check_focus_keyphrase',
+      pickMsg(lang, `Focus keyphrase must be at least ${FOCUS_KEYPHRASE_MIN_LEN} characters.`,
+        `Focus Keyphrase tidak valid: minimal ${FOCUS_KEYPHRASE_MIN_LEN} karakter.`), 35);
+  }
+  if (reason === 'stopword') {
+    return buildCheck('focus-keyphrase', 'poor', 'admin_seo_analyzer.check_focus_keyphrase',
+      pickMsg(lang, 'Focus keyphrase cannot consist only of common conjunctions or stop words.',
+        'Focus Keyphrase tidak valid: tidak boleh hanya berupa kata sambung umum.'), 35);
+  }
+  return buildCheck('focus-keyphrase', 'poor', 'admin_seo_analyzer.check_focus_keyphrase',
+    pickMsg(lang, 'Focus keyphrase is not set yet.', 'Focus Keyphrase belum diisi.'), 35);
 }
 
 function evaluateKeyphrasePlacementChecks(meta, content, focusKw, lang) {
-  if (!focusKw) {
-    return [buildCheck('focus-keyphrase', 'poor', 'admin_seo_analyzer.check_focus_keyphrase', pickMsg(lang, 'Focus keyphrase is not set yet.', 'Focus Keyphrase belum diisi.'), 35)];
+  const validation = validateFocusKeyphrase(focusKw, lang);
+  if (!validation.valid) {
+    return { checks: [buildInvalidKeyphraseCheck(validation.reason, lang)], scoreCap: SCORE_CAP_INVALID_KEYPHRASE };
   }
   const specs = [
     ['title-keyphrase', 'admin_seo_analyzer.check_title_keyphrase', hasPhraseMatch(meta.title, focusKw, lang), 10, 'SEO title', 'judul SEO'],
@@ -235,13 +225,14 @@ function evaluateKeyphrasePlacementChecks(meta, content, focusKw, lang) {
     pickMsg(lang, `Focus keyphrase ${matched ? 'found' : 'missing'} in ${enLbl}.`, `Focus Keyphrase ${matched ? 'ditemukan' : 'belum ada'} di ${idLbl}.`),
     weight
   ));
-  list.push(evaluateDensityCheck(content.bodyText, content.wordCount, focusKw, lang));
+  const { check: densityCheck, hits } = evaluateDensityCheck(content.bodyText, content.wordCount, focusKw, lang);
+  list.push(densityCheck);
   if (content.images.length > 0) {
     const altMatch = content.images.some((img) => hasPhraseMatch(img.alt, focusKw, lang));
     list.push(buildCheck('image-keyphrase', altMatch ? 'good' : 'ok', 'admin_seo_analyzer.check_image_keyphrase',
       pickMsg(lang, `Focus keyphrase ${altMatch ? 'found' : 'not found'} in image alt.`, `Focus Keyphrase ${altMatch ? 'ditemukan' : 'belum ada'} di alt gambar.`), 6));
   }
-  return list;
+  return { checks: list, scoreCap: hits === 0 ? SCORE_CAP_ZERO_OCCURRENCES : null };
 }
 
 function evaluateSecondaryCheck(meta, content, items, lang) {
@@ -256,7 +247,7 @@ function evaluateSecondaryCheck(meta, content, items, lang) {
     pickMsg(lang, `${matched.length} of ${items.length} secondary keywords found.`, `${matched.length} dari ${items.length} Secondary Keywords ditemukan di halaman.`), 10);
 }
 
-function computeScoreAndSummary(weightedChecks) {
+function computeScoreAndSummary(weightedChecks, scoreCap = null) {
   let earned = 0;
   let totalWeight = 0;
   const summary = { good: 0, ok: 0, poor: 0 };
@@ -267,7 +258,8 @@ function computeScoreAndSummary(weightedChecks) {
     else if (item.status === 'ok') earned += item.weight * 0.5;
     return { id: item.id, status: item.status, labelKey: item.labelKey, detail: item.detail };
   });
-  const score = totalWeight > 0 ? Math.max(0, Math.min(100, Math.round((earned / totalWeight) * 100))) : 0;
+  let score = totalWeight > 0 ? Math.max(0, Math.min(100, Math.round((earned / totalWeight) * 100))) : 0;
+  if (typeof scoreCap === 'number') score = Math.min(score, scoreCap);
   const grade = score >= 80 ? 'good' : (score >= 50 ? 'ok' : 'poor');
   return { score, grade, checks, summary };
 }
@@ -288,16 +280,17 @@ function runEngineAndChecks({ meta, content, focusKw, secondaryItems, slot, lang
   const engineMap = new Map((engineRes?.results || []).map((r) => [r.id, r]));
   const px = estimateTitlePixelWidth(meta.title);
   const titlePixelEstimate = { px, maxRecommendedPx: TITLE_MAX_RECOMMENDED_PX, isWarning: px > TITLE_MAX_RECOMMENDED_PX };
+  const { checks: keyphraseChecks, scoreCap } = evaluateKeyphrasePlacementChecks(meta, content, focusKw, lang);
   const weighted = [
     evaluateTitleCheck(meta, titlePixelEstimate, lang),
     evaluateMetaDescCheck(meta, lang),
     evaluateH1Check(content.h1, lang),
     evaluateWordCountCheck(content.wordCount, lang),
     evaluateImageAltCheck(content.images, engineMap, lang),
-    ...evaluateKeyphrasePlacementChecks(meta, content, focusKw, lang),
+    ...keyphraseChecks,
     evaluateSecondaryCheck(meta, content, secondaryItems, lang)
   ];
-  return { titlePixelEstimate, ...computeScoreAndSummary(weighted) };
+  return { titlePixelEstimate, ...computeScoreAndSummary(weighted, scoreCap) };
 }
 
 function normalizeAnalyzeInput(input) {
