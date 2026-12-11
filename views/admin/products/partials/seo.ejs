@@ -7,6 +7,8 @@
 %>
 <%- include('../../../partials/admin-seo-panel', {
   slot: 'product',
+  sourceType: 'product',
+  entityId: p.id || '',
   heading: '5. Pengaturan SEO & Open Graph',
   path: slugPath,
   pathPrefix: '/products/',
@@ -25,6 +27,8 @@
     titleEn: '#name_en',
     descId: '#short_description_id',
     descEn: '#short_description_en',
+    contentId: '#description_id',
+    contentEn: '#description_en',
     ogImage: '#product_image_url'
   }
 }) %>

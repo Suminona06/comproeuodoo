@@ -5,11 +5,20 @@
   const ogId = typeof ogInputId === 'string' && ogInputId ? ogInputId : `${seoSlot}_og_image`;
   const titleMax = typeof maxTitleLen === 'number' ? maxTitleLen : 70;
   const descMax = typeof maxDescLen === 'number' ? maxDescLen : 160;
+  const focusKwMax = typeof maxFocusKwLen === 'number' ? maxFocusKwLen : (typeof SEO_FOCUS_KW_MAX_LEN !== 'undefined' ? SEO_FOCUS_KW_MAX_LEN : 100);
+  const secondaryKwMax = typeof maxSecondaryKwLen === 'number' ? maxSecondaryKwLen : (typeof SEO_SECONDARY_KW_MAX_LEN !== 'undefined' ? SEO_SECONDARY_KW_MAX_LEN : 255);
+  const secondaryKwMaxItems = typeof maxSecondaryKwItems === 'number' ? maxSecondaryKwItems : (typeof SEO_SECONDARY_KW_MAX_ITEMS !== 'undefined' ? SEO_SECONDARY_KW_MAX_ITEMS : 5);
+  const srcType = typeof sourceType === 'string' && sourceType ? sourceType : seoSlot;
+  const entId = typeof entityId !== 'undefined' && entityId !== null ? String(entityId) : '';
   const vals = typeof values === 'object' && values ? values : {};
   const titleIdVal = vals.meta_title_id || '';
   const titleEnVal = vals.meta_title_en || '';
   const descIdVal = vals.meta_description_id ?? vals.meta_desc_id ?? '';
   const descEnVal = vals.meta_description_en ?? vals.meta_desc_en ?? '';
+  const focusIdVal = vals.focus_keyphrase_id || '';
+  const focusEnVal = vals.focus_keyphrase_en || '';
+  const secIdVal = vals.secondary_keywords_id || '';
+  const secEnVal = vals.secondary_keywords_en || '';
   const ogVal = vals.og_image || '';
   const fb = typeof fallbacks === 'object' && fallbacks ? fallbacks : {};
   const defTitleId = fb.titleId || 'PT Euodoo Plastic - Manufaktur Kantong Plastik Ramah Lingkungan';
@@ -35,14 +44,16 @@
           <label class="form-label" for="meta_title_id">Judul SEO (ID)</label>
           <span class="stg-char-count" id="meta_title_id_count" aria-live="polite"><%= titleIdVal.length %> / <%= titleMax %></span>
         </div>
-        <input type="text" id="meta_title_id" name="meta_title_id" class="form-input" maxlength="<%= titleMax %>" value="<%= titleIdVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= seoSlot %>" data-seo-field="title_id" data-seo-counter-target="meta_title_id_count" data-seo-max="<%= titleMax %>" aria-describedby="meta_title_id_count">
+        <input type="text" id="meta_title_id" name="meta_title_id" class="form-input" maxlength="<%= titleMax %>" value="<%= titleIdVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= seoSlot %>" data-seo-field="title_id" data-seo-counter-target="meta_title_id_count" data-seo-px-target="meta_title_id_px" data-seo-max="<%= titleMax %>" aria-describedby="meta_title_id_count meta_title_id_px">
+        <span class="stg-seo-audit-px" id="meta_title_id_px" aria-live="polite">Lebar SERP disarankan maks 580 px</span>
       </div>
       <div class="form-group">
         <div class="stg-field-head">
           <label class="form-label" for="meta_title_en">Judul SEO (EN)</label>
           <span class="stg-char-count" id="meta_title_en_count" aria-live="polite"><%= titleEnVal.length %> / <%= titleMax %></span>
         </div>
-        <input type="text" id="meta_title_en" name="meta_title_en" class="form-input" maxlength="<%= titleMax %>" value="<%= titleEnVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= seoSlot %>" data-seo-field="title_en" data-seo-counter-target="meta_title_en_count" data-seo-max="<%= titleMax %>" aria-describedby="meta_title_en_count">
+        <input type="text" id="meta_title_en" name="meta_title_en" class="form-input" maxlength="<%= titleMax %>" value="<%= titleEnVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= seoSlot %>" data-seo-field="title_en" data-seo-counter-target="meta_title_en_count" data-seo-px-target="meta_title_en_px" data-seo-max="<%= titleMax %>" aria-describedby="meta_title_en_count meta_title_en_px">
+        <span class="stg-seo-audit-px" id="meta_title_en_px" aria-live="polite">Lebar SERP disarankan maks 580 px</span>
       </div>
     </div>
     <div class="form-row-2">
@@ -61,6 +72,41 @@
         <textarea id="meta_description_en" name="meta_description_en" class="form-textarea stg-seo-textarea" rows="3" maxlength="<%= descMax %>" placeholder="Bawaan sistem" data-seo-slot="<%= seoSlot %>" data-seo-field="desc_en" data-seo-counter-target="meta_description_en_count" data-seo-max="<%= descMax %>" aria-describedby="meta_description_en_count"><%= descEnVal %></textarea>
       </div>
     </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <div class="stg-field-head">
+          <label class="form-label" for="focus_keyphrase_id">Focus Keyphrase (ID)</label>
+          <span class="stg-char-count" id="focus_keyphrase_id_count" aria-live="polite"><%= focusIdVal.length %> / <%= focusKwMax %></span>
+        </div>
+        <input type="text" id="focus_keyphrase_id" name="focus_keyphrase_id" class="form-input" maxlength="<%= focusKwMax %>" value="<%= focusIdVal %>" placeholder="Contoh: kantong plastik degradable" data-seo-slot="<%= seoSlot %>" data-seo-field="focus_kw_id" data-seo-counter-target="focus_keyphrase_id_count" data-seo-max="<%= focusKwMax %>" aria-describedby="focus_keyphrase_id_count">
+      </div>
+      <div class="form-group">
+        <div class="stg-field-head">
+          <label class="form-label" for="focus_keyphrase_en">Focus Keyphrase (EN)</label>
+          <span class="stg-char-count" id="focus_keyphrase_en_count" aria-live="polite"><%= focusEnVal.length %> / <%= focusKwMax %></span>
+        </div>
+        <input type="text" id="focus_keyphrase_en" name="focus_keyphrase_en" class="form-input" maxlength="<%= focusKwMax %>" value="<%= focusEnVal %>" placeholder="Contoh: degradable plastic bag" data-seo-slot="<%= seoSlot %>" data-seo-field="focus_kw_en" data-seo-counter-target="focus_keyphrase_en_count" data-seo-max="<%= focusKwMax %>" aria-describedby="focus_keyphrase_en_count">
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <div class="stg-field-head">
+          <label class="form-label" for="secondary_keywords_id">Secondary Keywords (ID)</label>
+          <span class="stg-char-count" id="secondary_keywords_id_count" aria-live="polite"><%= secIdVal.length %> / <%= secondaryKwMax %></span>
+        </div>
+        <input type="text" id="secondary_keywords_id" name="secondary_keywords_id" class="form-input" maxlength="<%= secondaryKwMax %>" value="<%= secIdVal %>" placeholder="Contoh: kemasan ramah lingkungan, pabrik plastik" data-seo-slot="<%= seoSlot %>" data-seo-field="secondary_kw_id" data-seo-counter-target="secondary_keywords_id_count" data-seo-max="<%= secondaryKwMax %>" aria-describedby="secondary_keywords_id_count secondary_keywords_id_hint">
+        <small class="form-hint" id="secondary_keywords_id_hint">Maksimal <%= secondaryKwMaxItems %> frasa, dipisah tanda koma (,).</small>
+      </div>
+      <div class="form-group">
+        <div class="stg-field-head">
+          <label class="form-label" for="secondary_keywords_en">Secondary Keywords (EN)</label>
+          <span class="stg-char-count" id="secondary_keywords_en_count" aria-live="polite"><%= secEnVal.length %> / <%= secondaryKwMax %></span>
+        </div>
+        <input type="text" id="secondary_keywords_en" name="secondary_keywords_en" class="form-input" maxlength="<%= secondaryKwMax %>" value="<%= secEnVal %>" placeholder="Contoh: eco packaging, plastic factory" data-seo-slot="<%= seoSlot %>" data-seo-field="secondary_kw_en" data-seo-counter-target="secondary_keywords_en_count" data-seo-max="<%= secondaryKwMax %>" aria-describedby="secondary_keywords_en_count secondary_keywords_en_hint">
+        <small class="form-hint" id="secondary_keywords_en_hint">Maksimal <%= secondaryKwMaxItems %> frasa, dipisah tanda koma (,).</small>
+      </div>
+    </div>
+    <div class="stg-seo-audit-dup-alert adm-d-none" data-seo-dup-box data-seo-slot="<%= seoSlot %>" role="status" aria-live="polite"></div>
     <div class="form-group stg-seo-og-wrap">
       <label class="form-label" for="<%= ogId %>">Gambar OG (1200&times;630)</label>
       <div class="media-picker-component">
@@ -85,12 +131,12 @@
       </div>
     </div>
   </section>
-  <aside class="form-card stg-seo-preview-panel" data-seo-preview-slot="<%= seoSlot %>" data-path-id="<%= pagePath %>" data-path-en="<%= pathEn %>" data-path-prefix="<%= typeof pathPrefix === 'string' ? pathPrefix : '' %>" data-default-title-id="<%= defTitleId %>" data-default-title-en="<%= defTitleEn %>" data-default-desc-id="<%= defDescId %>" data-default-desc-en="<%= defDescEn %>" data-default-og="<%= defOg %>" data-title-suffix="<%= typeof titleSuffix === 'string' ? titleSuffix : '' %>" data-source-title-id="<%= src.titleId || '' %>" data-source-title-en="<%= src.titleEn || '' %>" data-source-desc-id="<%= src.descId || '' %>" data-source-desc-en="<%= src.descEn || '' %>" data-source-slug="<%= src.slug || '' %>" data-source-og="<%= src.ogImage || '' %>">
+  <aside class="form-card stg-seo-preview-panel" data-seo-preview-slot="<%= seoSlot %>" data-seo-source-type="<%= srcType %>" data-seo-entity-id="<%= entId %>" data-path-id="<%= pagePath %>" data-path-en="<%= pathEn %>" data-path-prefix="<%= typeof pathPrefix === 'string' ? pathPrefix : '' %>" data-default-title-id="<%= defTitleId %>" data-default-title-en="<%= defTitleEn %>" data-default-desc-id="<%= defDescId %>" data-default-desc-en="<%= defDescEn %>" data-default-og="<%= defOg %>" data-title-suffix="<%= typeof titleSuffix === 'string' ? titleSuffix : '' %>" data-source-title-id="<%= src.titleId || '' %>" data-source-title-en="<%= src.titleEn || '' %>" data-source-desc-id="<%= src.descId || '' %>" data-source-desc-en="<%= src.descEn || '' %>" data-source-content-id="<%= src.contentId || '' %>" data-source-content-en="<%= src.contentEn || '' %>" data-source-slug="<%= src.slug || '' %>" data-source-og="<%= src.ogImage || '' %>">
     <div class="stg-seo-preview-head">
       <span class="stg-seo-preview-label">Pratinjau Langsung</span>
       <div class="stg-seo-lang-switch" role="group" aria-label="Bahasa pratinjau">
-        <button type="button" class="stg-seo-lang-btn is-active" data-preview-lang="id">ID</button>
-        <button type="button" class="stg-seo-lang-btn" data-preview-lang="en">EN</button>
+        <button type="button" class="stg-seo-lang-btn is-active" data-preview-lang="id" aria-pressed="true">ID</button>
+        <button type="button" class="stg-seo-lang-btn" data-preview-lang="en" aria-pressed="false">EN</button>
       </div>
     </div>
     <div class="stg-seo-serp">
@@ -108,5 +154,28 @@
         <div class="stg-seo-og-card-desc" data-preview-og-desc><%= previewDesc %></div>
       </div>
     </div>
+    <section class="stg-seo-audit-card" data-seo-audit-root aria-labelledby="seo-audit-heading-<%= seoSlot %>">
+      <div class="stg-seo-audit-head">
+        <h3 class="stg-seo-audit-title" id="seo-audit-heading-<%= seoSlot %>">Analisis Konten SEO</h3>
+        <div class="stg-seo-audit-meta">
+          <span class="stg-seo-audit-score" data-seo-audit-score>-- / 100</span>
+          <span class="stg-seo-audit-grade" data-seo-audit-grade data-grade="idle">
+            <svg class="stg-seo-audit-grade-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.65 3.25h1.3v3.1l2.1 1.25-.66 1.12-2.74-1.64V5.25z"></path></svg>
+            <span data-seo-audit-grade-text>Menunggu analisis</span>
+          </span>
+        </div>
+      </div>
+      <div class="stg-seo-audit-meter" role="progressbar" aria-label="Skor analisis SEO" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-seo-audit-meter>
+        <span class="stg-seo-audit-meter-fill" data-seo-audit-meter-fill></span>
+      </div>
+      <div class="stg-seo-audit-state" data-seo-audit-state data-state="empty" role="status" aria-live="polite">
+        <span class="stg-seo-audit-live-dot" aria-hidden="true"></span>
+        <span data-seo-audit-state-text>Analisis berjalan otomatis saat konten atau metadata diubah.</span>
+        <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm stg-seo-audit-retry" data-seo-audit-retry aria-label="Coba ulang analisis konten SEO <%= headingText %>">
+          <span>Coba Lagi</span>
+        </button>
+      </div>
+      <ul class="stg-seo-audit-list" data-seo-audit-list aria-live="polite"></ul>
+    </section>
   </aside>
 </div>

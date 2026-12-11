@@ -38,7 +38,7 @@ function runSeoMiddleware({ originalUrl, lang, canonicalPath, cookies = {}, sett
 }
 
 describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators', () => {
-  it('exports exact length constants and 5 SEO page slots with 25 setting keys', () => {
+  it('exports exact length constants and 5 SEO page slots with 45 setting keys', () => {
     assert.equal(SEO_META_TITLE_MAX_LEN, 70);
     assert.equal(SEO_META_DESC_MAX_LEN, 160);
     assert.equal(SEO_OG_IMAGE_MAX_LEN, 255);
@@ -57,14 +57,18 @@ describe('T-512: utils/pageSeoMeta.js constants, slot registry, and validators',
     );
 
     const allKeys = SEO_PAGE_SLOTS.flatMap((item) => Object.values(item.keys));
-    assert.equal(allKeys.length, 25);
+    assert.equal(allKeys.length, 45);
     for (const item of SEO_PAGE_SLOTS) {
       assert.deepEqual(item.keys, {
         title_id: `seo_meta_${item.slot}_title_id`,
         title_en: `seo_meta_${item.slot}_title_en`,
         desc_id: `seo_meta_${item.slot}_desc_id`,
         desc_en: `seo_meta_${item.slot}_desc_en`,
-        og_image: `seo_meta_${item.slot}_og_image`
+        og_image: `seo_meta_${item.slot}_og_image`,
+        focus_kw_id: `seo_meta_${item.slot}_focus_kw_id`,
+        focus_kw_en: `seo_meta_${item.slot}_focus_kw_en`,
+        secondary_kw_id: `seo_meta_${item.slot}_secondary_kw_id`,
+        secondary_kw_en: `seo_meta_${item.slot}_secondary_kw_en`
       });
     }
   });

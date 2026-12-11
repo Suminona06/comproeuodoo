@@ -3,8 +3,12 @@ import { updatePageSeoSettings } from '../../services/settingSeoService.js';
 import {
   SEO_PAGE_SLOTS,
   SEO_META_TITLE_MAX_LEN,
-  SEO_META_DESC_MAX_LEN
+  SEO_META_DESC_MAX_LEN,
+  SEO_FOCUS_KW_MAX_LEN,
+  SEO_SECONDARY_KW_MAX_LEN,
+  SEO_SECONDARY_KW_MAX_ITEMS
 } from '../../utils/pageSeoMeta.js';
+import { buildAllDefaultPageSeoMap } from '../../utils/seoDefaultResolver.js';
 import logger from '../../utils/logger.js';
 
 function formatSeoErrorMessage(err) {
@@ -18,14 +22,19 @@ export const seoSettingsController = {
   async index(req, res) {
     try {
       const settings = await getSettingsMap();
+      const defaultPageSeoMap = buildAllDefaultPageSeoMap(settings);
       res.render('admin/seo-settings/index', {
         title: 'SEO Settings',
         pageTitle: 'SEO Settings',
         activeNav: 'seo-settings',
         settings,
+        defaultPageSeoMap,
         seoPageSlots: SEO_PAGE_SLOTS,
         SEO_META_TITLE_MAX_LEN,
         SEO_META_DESC_MAX_LEN,
+        SEO_FOCUS_KW_MAX_LEN,
+        SEO_SECONDARY_KW_MAX_LEN,
+        SEO_SECONDARY_KW_MAX_ITEMS,
         error: req.query.error || null,
         success: req.query.success || null,
         csrfToken: res.locals.csrfToken || ''

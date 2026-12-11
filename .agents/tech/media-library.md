@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-21 | Kode: controllers/admin/mediaController.js, services/mediaService.js, middleware/uploadMiddleware.js, models/mediaModel.js, utils/seedAssetsSync.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/admin/mediaController.js, services/mediaService.js, middleware/uploadMiddleware.js, models/mediaModel.js, utils/seedAssetsSync.js
 
 # Tech Spec: Modul Media Library (Media & Storage)
 
@@ -66,7 +66,7 @@ Modul Media Library mengelola alur unggah berkas, kompresi gambar otomatis ke fo
 
 ## 5. Audit Ketergantungan Media (`check-usage`)
 Fungsi `mediaController.apiCheckUsage` dan `mediaController.destroy` mendelegasikan audit penggunaan ke `mediaService.checkMediaUsage` / `mediaService.deleteMediaItem` -> `mediaModel.checkUsage(fileUrl, mediaId)`, yang menjalankan query agregasi ke 7 tabel database:
-`banners (file_url, poster_url)`, `page_hero_banners (image_url)`, `settings (setting_value)`, `products (main_image, gallery_images, og_image)`, `brands (logo_url)`, `posts (cover_image, og_image)`, dan `about_gallery_slides (image_url)` (tabel `capabilities` dihapus) `[PENDING T-537]`.
+`banners (file_url, poster_url)`, `page_hero_banners (image_url)`, `settings (setting_value)`, `products (main_image, gallery_images, og_image)`, `brands (logo_url)`, `posts (cover_image, og_image)`, dan `about_gallery_slides (image_url)` (tabel `capabilities` dihapus).
 - Untuk `products.gallery_images` (`JSON NULL`), query menggunakan `JSON_CONTAINS` terparameter untuk mencocokkan **URL string** (`JSON_CONTAINS(gallery_images, CAST(? AS JSON))` dengan `JSON.stringify(fileUrl)`) sekaligus **ID media integer** (`OR JSON_CONTAINS(gallery_images, CAST(? AS JSON))` dengan `String(mediaId)` bila `mediaId` tersedia via parameter atau lookup `media.file_url`), dengan guard `gallery_images IS NOT NULL`.
 Jika ditemukan referensi aktif, sistem mengembalikan daftar lokasi keterkaitan dan mencegah penghapusan tanpa konfirmasi eksplisit (`force=true`) dari admin.
 

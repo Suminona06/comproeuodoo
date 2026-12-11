@@ -40,7 +40,7 @@ Detail setiap kebutuhan fungsional (FR-01 s/d FR-23) didefinisikan secara terpis
 | :--- | :--- | :--- | :--- |
 | **Public Home** | Hero banner slider Dual CTA, Company Intro, 4 Panel Kategori Primer, Why Choose Us, Bukti Sertifikasi Mutu, Marquee Merek Terdaftar | FR-05, FR-06, FR-10, FR-11, FR-17, FR-18 | [prd/public-home.md](prd/public-home.md) |
 | **Public About** | Profil pabrik Cigondewah, Nilai-nilai Inti TIKET, Visi Misi berfoto, Galeri Bento Mosaik berhalaman, Angka Statistik, Timeline Sejarah | FR-05 | [prd/public-about.md](prd/public-about.md) |
-| **Products & Capabilities** | Katalog produk, filter kategori deep-link, detail produk, spesifikasi material, varian ukuran, ekspor CSV, kapabilitas mesin | FR-07, FR-08, FR-09 | [prd/products.md](prd/products.md) |
+| **Products Catalog & Detail** | Katalog produk, filter kategori deep-link, detail produk, spesifikasi material, varian ukuran, ekspor CSV | FR-07, FR-08, FR-09 | [prd/products.md](prd/products.md) |
 | **News & Articles** | Portal berita, headline carousel slider, 3 tab kategori, pencarian, detail artikel rich text, custom editable slug & auto redirect 301 | FR-12, FR-13 | [prd/news.md](prd/news.md) |
 | **Contact, Footer & WA** | Formulir RFQ terisolasi `.cf-*`, dual lokasi Head Office & Factory, embed peta Google Maps, floating button WA, pre-footer CTA | FR-14, FR-15 | [prd/contact-footer.md](prd/contact-footer.md) |
 | **Admin CMS & Users** | Autentikasi login/logout/ganti password, RBAC (Superadmin/Admin/Editor), dashboard metrik operasional, kelola data inquiry | FR-01, FR-02, FR-03, FR-04, FR-16, FR-23 | [prd/admin-cms.md](prd/admin-cms.md) |

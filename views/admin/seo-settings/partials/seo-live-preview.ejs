@@ -1,17 +1,21 @@
 <%
-  const defaultTitleId = settings.meta_title_id || 'PT Euodoo Plastic - Manufaktur Kantong Plastik Ramah Lingkungan';
-  const defaultTitleEn = settings.meta_title_en || 'PT Euodoo Plastic - Eco-Friendly Degradable Plastic Bag Manufacturer';
-  const defaultDescId = settings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail dan industri.';
-  const defaultDescEn = settings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.';
-  const defaultOg = '/images/hero-factory-precision.webp';
-  const pathId = page.path;
-  const pathEn = page.path === '/' ? '/en' : `/en${page.path}`;
+  const slotDefaults = (typeof defaultPageSeoMap !== 'undefined' && defaultPageSeoMap && defaultPageSeoMap[page.slot]) ? defaultPageSeoMap[page.slot] : {};
+  const defId = slotDefaults.id || {};
+  const defEn = slotDefaults.en || {};
+  const defaultTitleId = defId.title || settings.meta_title_id || 'PT Euodoo Plastic | Manufaktur Kantong Plastik';
+  const defaultTitleEn = defEn.title || settings.meta_title_en || 'PT Euodoo Plastic | Eco-Friendly Plastic Bag Manufacturer';
+  const defaultDescId = defId.description || settings.meta_description_id || 'PT. EUODOO memproduksi kantong plastik HDPE dan LLDPE 100% degradable sejak 1990 untuk retail modern, supermarket, dan sektor industri.';
+  const defaultDescEn = defEn.description || settings.meta_description_en || 'PT. EUODOO manufactures 100% degradable HDPE and LLDPE plastic bags since 1990 for retail and industry.';
+  const defaultOg = defId.ogImage || '/images/hero-factory-precision.webp';
+  const pathId = defId.path || page.path;
+  const pathEn = defEn.path || (page.path === '/' ? '/en' : `/en${page.path}`);
   const previewTitle = titleIdVal || defaultTitleId;
   const previewDesc = descIdVal || defaultDescId;
   const previewOg = ogVal || defaultOg;
 %>
 <aside class="form-card stg-seo-preview-panel"
        data-seo-preview-slot="<%= page.slot %>"
+       data-seo-source-type="page"
        data-path-id="<%= pathId %>"
        data-path-en="<%= pathEn %>"
        data-default-title-id="<%= defaultTitleId %>"
@@ -43,4 +47,31 @@
       <div class="stg-seo-og-card-desc" data-preview-og-desc><%= previewDesc %></div>
     </div>
   </div>
+
+  <section class="stg-seo-audit-card" data-seo-audit-root aria-labelledby="seo-audit-heading-<%= page.slot %>">
+    <div class="stg-seo-audit-head">
+      <h3 class="stg-seo-audit-title" id="seo-audit-heading-<%= page.slot %>">Analisis Konten SEO</h3>
+      <div class="stg-seo-audit-meta">
+        <span class="stg-seo-audit-score" data-seo-audit-score>-- / 100</span>
+        <span class="stg-seo-audit-grade" data-seo-audit-grade data-grade="idle">
+          <svg class="stg-seo-audit-grade-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.65 3.25h1.3v3.1l2.1 1.25-.66 1.12-2.74-1.64V5.25z"></path></svg>
+          <span data-seo-audit-grade-text>Menunggu analisis</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="stg-seo-audit-meter" role="progressbar" aria-label="Skor analisis SEO" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-seo-audit-meter>
+      <span class="stg-seo-audit-meter-fill" data-seo-audit-meter-fill></span>
+    </div>
+
+    <div class="stg-seo-audit-state" data-seo-audit-state data-state="empty" role="status" aria-live="polite">
+      <span class="stg-seo-audit-live-dot" aria-hidden="true"></span>
+      <span data-seo-audit-state-text>Analisis berjalan otomatis saat metadata atau kata kunci diubah.</span>
+      <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm stg-seo-audit-retry" data-seo-audit-retry aria-label="Coba ulang analisis konten SEO <%= page.label %>">
+        <span>Coba Lagi</span>
+      </button>
+    </div>
+
+    <ul class="stg-seo-audit-list" data-seo-audit-list aria-live="polite"></ul>
+  </section>
 </aside>

@@ -130,6 +130,8 @@
   %>
   <%- include('../../partials/admin-seo-panel', {
     slot: 'post',
+    sourceType: 'post',
+    entityId: fd.id || '',
     heading: '3. Pengaturan SEO & Open Graph',
     path: postPath,
     pathPrefix: '/news/',
@@ -146,6 +148,8 @@
     sources: {
       titleId: '#title_id',
       titleEn: '#title_en',
+      contentId: '#content_id',
+      contentEn: '#content_en',
       slug: '#slug',
       ogImage: '#post_image_url'
     }

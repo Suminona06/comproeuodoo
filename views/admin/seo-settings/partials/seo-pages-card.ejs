@@ -1,13 +1,24 @@
 <%
+  const focusKwMax = typeof SEO_FOCUS_KW_MAX_LEN !== 'undefined' ? SEO_FOCUS_KW_MAX_LEN : 100;
+  const secondaryKwMax = typeof SEO_SECONDARY_KW_MAX_LEN !== 'undefined' ? SEO_SECONDARY_KW_MAX_LEN : 255;
+  const secondaryKwMaxItems = typeof SEO_SECONDARY_KW_MAX_ITEMS !== 'undefined' ? SEO_SECONDARY_KW_MAX_ITEMS : 5;
   const titleIdKey = page.keys.title_id;
   const titleEnKey = page.keys.title_en;
   const descIdKey = page.keys.desc_id;
   const descEnKey = page.keys.desc_en;
+  const focusIdKey = page.keys.focus_kw_id;
+  const focusEnKey = page.keys.focus_kw_en;
+  const secIdKey = page.keys.secondary_kw_id;
+  const secEnKey = page.keys.secondary_kw_en;
   const ogKey = page.keys.og_image;
   const titleIdVal = settings[titleIdKey] || '';
   const titleEnVal = settings[titleEnKey] || '';
   const descIdVal = settings[descIdKey] || '';
   const descEnVal = settings[descEnKey] || '';
+  const focusIdVal = settings[focusIdKey] || '';
+  const focusEnVal = settings[focusEnKey] || '';
+  const secIdVal = settings[secIdKey] || '';
+  const secEnVal = settings[secEnKey] || '';
   const ogVal = settings[ogKey] || '';
 %>
 <div id="seo-tab-<%= page.slot %>" class="about-tab-pane <%= isFirst ? 'active' : '' %>" role="tabpanel" aria-labelledby="seo-btn-<%= page.slot %>">
@@ -24,7 +35,8 @@
             <label class="form-label" for="<%= titleIdKey %>">Judul SEO (ID)</label>
             <span class="stg-char-count" id="<%= titleIdKey %>_count" aria-live="polite"><%= titleIdVal.length %> / <%= SEO_META_TITLE_MAX_LEN %></span>
           </div>
-          <input type="text" id="<%= titleIdKey %>" name="<%= titleIdKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleIdVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_id" data-seo-counter-target="<%= titleIdKey %>_count" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleIdKey %>_count">
+          <input type="text" id="<%= titleIdKey %>" name="<%= titleIdKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleIdVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_id" data-seo-counter-target="<%= titleIdKey %>_count" data-seo-px-target="<%= titleIdKey %>_px" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleIdKey %>_count <%= titleIdKey %>_px">
+          <span class="stg-seo-audit-px" id="<%= titleIdKey %>_px" aria-live="polite">Lebar SERP disarankan maks 580 px</span>
         </div>
 
         <div class="form-group">
@@ -32,7 +44,8 @@
             <label class="form-label" for="<%= titleEnKey %>">Judul SEO (EN)</label>
             <span class="stg-char-count" id="<%= titleEnKey %>_count" aria-live="polite"><%= titleEnVal.length %> / <%= SEO_META_TITLE_MAX_LEN %></span>
           </div>
-          <input type="text" id="<%= titleEnKey %>" name="<%= titleEnKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleEnVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_en" data-seo-counter-target="<%= titleEnKey %>_count" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleEnKey %>_count">
+          <input type="text" id="<%= titleEnKey %>" name="<%= titleEnKey %>" class="form-input" maxlength="<%= SEO_META_TITLE_MAX_LEN %>" value="<%= titleEnVal %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="title_en" data-seo-counter-target="<%= titleEnKey %>_count" data-seo-px-target="<%= titleEnKey %>_px" data-seo-max="<%= SEO_META_TITLE_MAX_LEN %>" aria-describedby="<%= titleEnKey %>_count <%= titleEnKey %>_px">
+          <span class="stg-seo-audit-px" id="<%= titleEnKey %>_px" aria-live="polite">Lebar SERP disarankan maks 580 px</span>
         </div>
       </div>
 
@@ -53,6 +66,46 @@
           <textarea id="<%= descEnKey %>" name="<%= descEnKey %>" class="form-textarea stg-seo-textarea" rows="3" maxlength="<%= SEO_META_DESC_MAX_LEN %>" placeholder="Bawaan sistem" data-seo-slot="<%= page.slot %>" data-seo-field="desc_en" data-seo-counter-target="<%= descEnKey %>_count" data-seo-max="<%= SEO_META_DESC_MAX_LEN %>" aria-describedby="<%= descEnKey %>_count"><%= descEnVal %></textarea>
         </div>
       </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= focusIdKey %>">Focus Keyphrase (ID)</label>
+            <span class="stg-char-count" id="<%= focusIdKey %>_count" aria-live="polite"><%= focusIdVal.length %> / <%= focusKwMax %></span>
+          </div>
+          <input type="text" id="<%= focusIdKey %>" name="<%= focusIdKey %>" class="form-input" maxlength="<%= focusKwMax %>" value="<%= focusIdVal %>" placeholder="Contoh: kantong plastik degradable" data-seo-slot="<%= page.slot %>" data-seo-field="focus_kw_id" data-seo-counter-target="<%= focusIdKey %>_count" data-seo-max="<%= focusKwMax %>" aria-describedby="<%= focusIdKey %>_count">
+        </div>
+
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= focusEnKey %>">Focus Keyphrase (EN)</label>
+            <span class="stg-char-count" id="<%= focusEnKey %>_count" aria-live="polite"><%= focusEnVal.length %> / <%= focusKwMax %></span>
+          </div>
+          <input type="text" id="<%= focusEnKey %>" name="<%= focusEnKey %>" class="form-input" maxlength="<%= focusKwMax %>" value="<%= focusEnVal %>" placeholder="Contoh: degradable plastic bag" data-seo-slot="<%= page.slot %>" data-seo-field="focus_kw_en" data-seo-counter-target="<%= focusEnKey %>_count" data-seo-max="<%= focusKwMax %>" aria-describedby="<%= focusEnKey %>_count">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= secIdKey %>">Secondary Keywords (ID)</label>
+            <span class="stg-char-count" id="<%= secIdKey %>_count" aria-live="polite"><%= secIdVal.length %> / <%= secondaryKwMax %></span>
+          </div>
+          <input type="text" id="<%= secIdKey %>" name="<%= secIdKey %>" class="form-input" maxlength="<%= secondaryKwMax %>" value="<%= secIdVal %>" placeholder="Contoh: kemasan ramah lingkungan, pabrik plastik" data-seo-slot="<%= page.slot %>" data-seo-field="secondary_kw_id" data-seo-counter-target="<%= secIdKey %>_count" data-seo-max="<%= secondaryKwMax %>" aria-describedby="<%= secIdKey %>_count <%= secIdKey %>_hint">
+          <small class="form-hint" id="<%= secIdKey %>_hint">Maksimal <%= secondaryKwMaxItems %> frasa, dipisah tanda koma (,).</small>
+        </div>
+
+        <div class="form-group">
+          <div class="stg-field-head">
+            <label class="form-label" for="<%= secEnKey %>">Secondary Keywords (EN)</label>
+            <span class="stg-char-count" id="<%= secEnKey %>_count" aria-live="polite"><%= secEnVal.length %> / <%= secondaryKwMax %></span>
+          </div>
+          <input type="text" id="<%= secEnKey %>" name="<%= secEnKey %>" class="form-input" maxlength="<%= secondaryKwMax %>" value="<%= secEnVal %>" placeholder="Contoh: eco packaging, plastic factory" data-seo-slot="<%= page.slot %>" data-seo-field="secondary_kw_en" data-seo-counter-target="<%= secEnKey %>_count" data-seo-max="<%= secondaryKwMax %>" aria-describedby="<%= secEnKey %>_count <%= secEnKey %>_hint">
+          <small class="form-hint" id="<%= secEnKey %>_hint">Maksimal <%= secondaryKwMaxItems %> frasa, dipisah tanda koma (,).</small>
+        </div>
+      </div>
+
+      <div class="stg-seo-audit-dup-alert adm-d-none" data-seo-dup-box data-seo-slot="<%= page.slot %>" role="status" aria-live="polite"></div>
 
       <div class="form-group stg-seo-og-wrap">
         <label class="form-label" for="<%= ogKey %>">Gambar OG (1200&times;630)</label>

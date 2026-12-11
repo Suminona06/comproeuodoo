@@ -351,9 +351,10 @@ export const productModel = {
         variants, size_table,
         status,
         meta_title_id, meta_title_en, meta_description_id, meta_description_en,
+        focus_keyphrase_id, focus_keyphrase_en, secondary_keywords_id, secondary_keywords_en,
         og_image, canonical_url, robots, jsonld,
         is_active, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const ctaTextId = data.cta_text_id && String(data.cta_text_id).trim() ? String(data.cta_text_id).trim().slice(0, 50) : null;
@@ -425,6 +426,10 @@ export const productModel = {
       data.meta_title_en || null,
       data.meta_description_id || data.meta_desc_id || null,
       data.meta_description_en || data.meta_desc_en || null,
+      data.focus_keyphrase_id || null,
+      data.focus_keyphrase_en || null,
+      data.secondary_keywords_id || null,
+      data.secondary_keywords_en || null,
       data.og_image || null,
       data.canonical_url || null,
       data.robots || 'index',
@@ -510,6 +515,10 @@ export const productModel = {
       meta_title_en: (v) => v || null,
       meta_description_id: (v) => v || null,
       meta_description_en: (v) => v || null,
+      focus_keyphrase_id: (v) => v || null,
+      focus_keyphrase_en: (v) => v || null,
+      secondary_keywords_id: (v) => v || null,
+      secondary_keywords_en: (v) => v || null,
       og_image: (v) => v || null,
       canonical_url: (v) => v || null,
       robots: (v) => v || 'index',
