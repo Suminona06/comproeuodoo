@@ -2257,3 +2257,47 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-546: QA Regresi Penuh & E2E Playwright Entity SEO + Penghapusan Capabilities [DONE]
 - **File Terdampak:** `tests/test-entity-seo-e2e.js`, `tests/test-regression-t157.js`
 - **Verifikasi:** E2E Playwright Entity SEO Produk & Artikel (2-col->1-col, 0 overflow `320px-1440px`, blokir `>70/>160`, live fallback, Media Picker OG terisolasi, Bug A1, custom & fallback `<title>` publik, 5 tab SEO, 8 halaman Global CTA, sitemap bersih, 404 `/capabilities*`), `lint`, `lint:views`, `lint:i18n`, `test:seed`, `npm test`, & cleanup DB lulus 100%. Selesai 2026-12-09.
+
+### T-547: Instalasi Dependensi SEO, Verifikasi Kontrak ESM, & Perluasan Key + Resolver Default 5 Halaman [DONE]
+- **File Terdampak:** `package.json`, `utils/pageSeoMeta.js`, `utils/seoDefaultResolver.js`, `services/settingSeoService.js`
+- **Verifikasi:** Pemasangan `@power-seo/content-analysis`, `sastrawijs`, `cheerio`, perluasan `SEO_PAGE_SLOTS` menjadi 45 key (9 key/slot), `resolveDefaultPageSeo()`, dan validasi 45 key di `settingSeoService`; `lint` & `test:seed` lulus. Selesai 2026-12-11.
+
+### T-548: Migrasi DDL Kolom Keywords (`products` & `posts`) + Validasi & Persistensi Entitas [DONE]
+- **File Terdampak:** `database/migrations/028_add_seo_keywords_to_products_posts.sql`, `utils/entitySeoHelper.js`, `models/productModel.js`, `models/postModel.js`
+- **Verifikasi:** Migrasi idempoten 4 kolom nullable (`focus_keyphrase_id/en`, `secondary_keywords_id/en`) pada `products` & `posts`, validasi `entitySeoHelper` (9 field), dan persistensi model; `lint`, `migrate`, & `test:seed` lulus. Selesai 2026-12-11.
+
+### T-549: Layanan Ekstraksi & Parsing HTML Konten (Internal SSR 5 Halaman + Parser Entitas `cheerio`) [DONE]
+- **File Terdampak:** `services/seoPageContentService.js`, `tests/test-seo-page-content.js`
+- **Verifikasi:** Internal SSR render 5 slot whitelist + cache 60 dtk (0 HTTP loopback/SSRF), `parseHtmlForSeo` (`cheerio` noise stripping), & `extractEntityFormContent` (cap 200KB); `lint` & `test-seo-page-content.js` (8/8) lulus. Selesai 2026-12-11.
+
+### T-550: Mesin Analisis Konten SEO (`@power-seo/content-analysis` + Stemmer `sastrawijs` + Secondary Keywords) [DONE]
+- **File Terdampak:** `utils/indonesianStemmer.js`, `utils/seoKeyphraseMatcher.js`, `services/seoContentAnalyzerService.js`, `tests/test-seo-content-analyzer.js`
+- **Verifikasi:** Stemmer `sastrawijs` + whole-word matcher + validasi stop-word/min-length keyphrase, analisis `@power-seo/content-analysis` ID/EN, secondary keywords (maks 5), estimasi piksel `>580px`, dan unit test (8/8) lulus. Selesai 2026-12-11.
+
+### T-551: Layanan Cannibalization Guard Lintas Entitas & Endpoint API Admin Terpadu [DONE]
+- **File Terdampak:** `services/seoCannibalizationService.js`, `controllers/admin/seoAnalyzerController.js`, `controllers/admin/seoSettingsController.js`, `routes/adminRoutes.js`
+- **Verifikasi:** Deteksi konflik `title` & `focusKeyphrase` lintas 5 halaman statis, `products` aktif, & `posts` published (RBAC per `sourceType` + `adminEditUrl`), endpoint `POST /admin/seo-analyzer/{analyze,check-duplicate}` ber-CSRF & `X-Robots-Tag`; `lint` lulus. Selesai 2026-12-11.
+
+### T-552: Template EJS `/admin/seo-settings` (Keywords, Kartu Skor, Default Preview) & Kunci i18n [DONE]
+- **File Terdampak:** `views/admin/seo-settings/partials/seo-pages-card.ejs`, `views/admin/seo-settings/partials/seo-live-preview.ejs`, `locales/id.json`, `locales/en.json`
+- **Verifikasi:** Input keywords, hint piksel SERP, slot alert duplikasi, kartu `.stg-seo-audit-card`, `defaultPageSeoMap`, dan namespace `admin_seo_analyzer` simetris (399 kunci ID/EN); `lint:views` & `lint:i18n` lulus. Selesai 2026-12-11.
+
+### T-553: Template EJS Panel SEO Produk & Artikel (Keywords, Kartu Skor, Sumber Konten Form/TinyMCE) [DONE]
+- **File Terdampak:** `views/partials/admin-seo-panel.ejs`, `views/admin/products/partials/seo.ejs`, `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`
+- **Verifikasi:** Input keywords, hint piksel, alert duplikasi, kartu `.stg-seo-audit-card`, dan atribut `data-source-content-id/en` terpasang di form Produk & Artikel; `lint:views` & `lint:i18n` lulus. Selesai 2026-12-11.
+
+### T-554: JS Klien Inti: Lebar Piksel SERP (`~580px`), Engine Live Analysis, Toggle ID/EN, & Cannibalization Guard [DONE]
+- **File Terdampak:** `public/js/admin-seo-preview.js`, `public/js/admin-seo-analyzer.js`
+- **Verifikasi:** `estimateSerpTitlePixels`, warning `>580px`, `seo-preview:lang-change`, debounced fetch + `AbortController` + `X-CSRF-Token`, DOM murni (`createElement`/`textContent`), dan `confirmSaveWithDuplicates`; `lint` lulus. Selesai 2026-12-11.
+
+### T-555: Integrasi JS Klien pada `/admin/seo-settings` & Form Produk/Artikel (TinyMCE + Konfirmasi Simpan) [DONE]
+- **File Terdampak:** `public/js/admin-seo-settings.js`, `public/js/admin-entity-seo.js`
+- **Verifikasi:** Inisialisasi `initSeoAnalyzer` pada 5 tab & entitas, pembacaan live TinyMCE (`window.tinymce?.get`), dan konfirmasi non-blocking SweetAlert2 (`seoDupConfirmed = '1'`); `lint` lulus. Selesai 2026-12-11.
+
+### T-556: Styling CSS Terisolasi `.stg-seo-audit-*` Berbasis Token, WCAG AA, & Responsif Mobile [DONE]
+- **File Terdampak:** `public/css/admin/seo-panel.css`, `tests/test-admin-css-modular.js`
+- **Verifikasi:** Prefix `.stg-seo-audit-*` 100% token `tokens.css` (0 hex), 3 state UI, `prefers-reduced-motion`, target sentuh `>=44px`, dan batas `<=620` baris terjaga (`test-admin-css-modular.js` lulus). Selesai 2026-12-11.
+
+### T-557: Pengujian Integrasi API, Persistensi Entitas, & E2E Playwright Multi-Viewport (`320px-1440px`) [DONE]
+- **File Terdampak:** `tests/test-seo-analyzer-api.js`, `tests/e2e/seo-content-analysis.spec.js`, `tests/test-entity-seo-validation.js`, `tests/test-t512-seo-middleware.js`
+- **Verifikasi:** Suite integrasi API/RBAC/CSRF/cannibalization (5/5), E2E Playwright multi-viewport (`320px-1440px`) 3/3 lulus, `lint`, `lint:views`, `lint:i18n`, `test:seed`, dan `npm test` lulus 100%. Selesai 2026-12-11.

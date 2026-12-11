@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-11 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
@@ -34,7 +34,7 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 
 ### FR-45: Panel SEO Terpadu (OG Image, Counter 70/160, & Live Preview) Produk & Artikel
 - Form tambah/edit Produk (`/admin/products/create`, `/admin/products/:id/edit`) dan Artikel (`/admin/posts/create`, `/admin/posts/:id/edit`) memakai blok Pengaturan SEO 2 kolom (1 kolom `<= 1024px`) seragam `/admin/seo-settings`: kiri form `Judul SEO (ID/EN)` (`<= 70`), `Deskripsi SEO (ID/EN)` (`<= 160`), dan `Gambar OG (1200x630)` via Media Picker; kanan **Pratinjau Langsung** (SERP + OG Card + toggle `ID`/`EN`).
-- Perluasan Focus/Secondary Keywords, Live SEO Score `0-100`, peringatan piksel SERP, dan *Cannibalization Guard* (`FR-46..FR-48`) dirinci pada [prd/seo-analyzer.md](seo-analyzer.md). `[PENDING T-547..T-557]`
+- Perluasan Focus/Secondary Keywords, Live SEO Score `0-100`, peringatan piksel SERP, dan *Cannibalization Guard* (`FR-46..FR-48`) dirinci pada [prd/seo-analyzer.md](seo-analyzer.md).
 
 ### FR-35: Proteksi Noindex Total Area Admin (`/admin`, `/admin/login`, `/admin/*`)
 - Seluruh rute dan respons `/admin`, `/admin/login`, dan `/admin/*` (halaman login, dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF HTML/JSON pada `/admin/*`, JSON API admin, serta ekspor CSV) wajib mengirim HTTP header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` agar tidak diindeks oleh mesin pencari mana pun.

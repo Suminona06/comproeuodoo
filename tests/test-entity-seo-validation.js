@@ -24,6 +24,10 @@ describe('T-527: entitySeoHelper validation & resolution', () => {
         meta_title_en: null,
         meta_description_id: null,
         meta_description_en: null,
+        focus_keyphrase_id: null,
+        focus_keyphrase_en: null,
+        secondary_keywords_id: null,
+        secondary_keywords_en: null,
         og_image: null
       }
     };
@@ -61,6 +65,10 @@ describe('T-527: entitySeoHelper validation & resolution', () => {
       meta_title_en: title70,
       meta_description_id: desc160,
       meta_description_en: desc160,
+      focus_keyphrase_id: null,
+      focus_keyphrase_en: null,
+      secondary_keywords_id: null,
+      secondary_keywords_en: null,
       og_image: '/uploads/seo/product-og.webp'
     });
   });
@@ -173,6 +181,10 @@ describe('T-527: entitySeoHelper validation & resolution', () => {
       meta_title_en: '',
       meta_description_id: '',
       meta_description_en: '',
+      focus_keyphrase_id: '',
+      focus_keyphrase_en: '',
+      secondary_keywords_id: '',
+      secondary_keywords_en: '',
       og_image: ''
     });
 
@@ -190,6 +202,10 @@ describe('T-527: entitySeoHelper validation & resolution', () => {
         meta_title_en: '',
         meta_description_id: 'Fallback ID',
         meta_description_en: 'Canonical EN',
+        focus_keyphrase_id: '',
+        focus_keyphrase_en: '',
+        secondary_keywords_id: '',
+        secondary_keywords_en: '',
         og_image: '/uploads/og.webp'
       }
     );
