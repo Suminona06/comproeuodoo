@@ -13,7 +13,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [ ] `T-558` `[Tier: Argon Medium]` Perluas Parser HTML Konten untuk Ekstraksi Paragraf & Tautan Internal/Eksternal
+### [x] `T-558` `[DONE]` `[Tier: Argon Medium]` Perluas Parser HTML Konten untuk Ekstraksi Paragraf & Tautan Internal/Eksternal
 - **Spec Terkait:** `.agents/tech/seo-analyzer.md`, `.agents/tech/seo-readability.md`
 - **File Terdampak (2 file):**
   1. `services/seoPageContentService.js`
@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] `T-559` `[Tier: Argon Medium]` Bangun Modul Readability Dwibahasa (ID/EN) & Helper Check Sebaran Keyphrase + Tautan
+### [x] `T-559` `[DONE]` `[Tier: Argon Medium]` Bangun Modul Readability Dwibahasa (ID/EN) & Helper Check Sebaran Keyphrase + Tautan
 - **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/prd/seo-analyzer.md`
 - **File Terdampak (3 file):**
   1. `utils/seoReadabilityAnalyzer.js` (baru)

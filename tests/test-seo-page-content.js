@@ -220,6 +220,10 @@ describe('T-549: seoPageContentService', () => {
         assert.ok(result.bodyText.length > 0, `Expected bodyText on ${slot} (${lang})`);
         assert.ok(result.wordCount > 0, `Expected wordCount > 0 on ${slot} (${lang})`);
         assert.ok(Array.isArray(result.images));
+        assert.ok(Array.isArray(result.paragraphs));
+        assert.ok(result.links && Array.isArray(result.links.internal) && Array.isArray(result.links.external));
+        assert.equal(result.links.internalCount, result.links.internal.length);
+        assert.equal(result.links.externalCount, result.links.external.length);
         assert.equal(result.htmlContent.includes('<script'), false);
         assert.equal(result.htmlContent.includes('<footer'), false);
       }
@@ -334,6 +338,121 @@ describe('T-549: seoPageContentService', () => {
     assert.equal(brokenRender.degraded, true);
     assert.equal(brokenRender.cachedAt, null);
     assert.deepEqual(brokenRender.h1, []);
+    assert.deepEqual(brokenRender.paragraphs, []);
+    assert.deepEqual(brokenRender.links, { internal: [], external: [], internalCount: 0, externalCount: 0 });
     assert.equal(brokenRender.wordCount, 0);
+  });
+});
+
+describe('T-558: seoPageContentService paragraphs & links extraction', () => {
+  it('extracts non-empty paragraphs from main scope and falls back when <p> is absent', () => {
+    const htmlWithParagraphs = `
+      <html>
+        <body>
+          <header><p>Header Noise</p></header>
+          <main>
+            <nav><p>Nav Noise</p></nav>
+            <p>&nbsp;</p>
+            <p>Paragraf pertama tentang <strong>kantong oxium</strong>.</p>
+            <p>Paragraf kedua untuk retail modern.</p>
+          </main>
+          <footer><p>Footer Noise</p></footer>
+        </body>
+      </html>
+    `;
+    const parsed = parseHtmlForSeo(htmlWithParagraphs, { scope: 'main' });
+    assert.deepEqual(parsed.paragraphs, [
+      'Paragraf pertama tentang kantong oxium.',
+      'Paragraf kedua untuk retail modern.'
+    ]);
+
+    const fallbackHtml = '<section><div>Blok satu tanpa tag p.</div><div>Blok dua fallback.</div></section>';
+    const parsedFallback = parseHtmlForSeo(fallbackHtml, { scope: 'fragment' });
+    assert.deepEqual(parsedFallback.paragraphs, [
+      'Blok satu tanpa tag p.',
+      'Blok dua fallback.'
+    ]);
+
+    const emptyParsed = parseHtmlForSeo('   ');
+    assert.deepEqual(emptyParsed.paragraphs, []);
+    assert.deepEqual(emptyParsed.links, { internal: [], external: [], internalCount: 0, externalCount: 0 });
+  });
+
+  it('classifies internal vs external links, respects APP_BASE_URL, and excludes non-navigational schemes', () => {
+    const prevBaseUrl = process.env.APP_BASE_URL;
+    process.env.APP_BASE_URL = 'https://staging.euodoo.test';
+    try {
+      const html = `
+        <html>
+          <body>
+            <header><a href="/header-ignored">Header Link</a></header>
+            <main>
+              <nav><a href="/nav-ignored">Nav Link</a></nav>
+              <p>
+                <a href="/products">Katalog Produk</a>
+                <a href="https://euodoo.co.id/about">Tentang Euodoo</a>
+                <a href="http://www.euodoo.co.id/news">Berita</a>
+                <a href="https://staging.euodoo.test/contact">Staging Contact</a>
+                <a href="//euodoo.co.id/en/products">Protocol Relative Internal</a>
+                <a href="https://iso.org/standard">Standar ISO</a>
+                <a href="http://partner.example.com/guide">Panduan Partner</a>
+                <a href="//cdn.external.example/spec.pdf">Spec PDF</a>
+                <a href="">Kosong</a>
+                <a href="   ">Spasi</a>
+                <a href="#spesifikasi">Anchor</a>
+                <a href="mailto:sales@euodoo.co.id">Email</a>
+                <a href="tel:+6281234567890">Telepon</a>
+                <a href="javascript:void(0)">JS</a>
+                <a href="data:text/plain;base64,SGk=">Data</a>
+              </p>
+            </main>
+            <footer><a href="https://footer-external.example.com">Footer Link</a></footer>
+          </body>
+        </html>
+      `;
+
+      const parsed = parseHtmlForSeo(html, { scope: 'main' });
+      assert.equal(parsed.links.internalCount, 5);
+      assert.equal(parsed.links.externalCount, 3);
+      assert.deepEqual(parsed.links.internal, [
+        { href: '/products', text: 'Katalog Produk' },
+        { href: 'https://euodoo.co.id/about', text: 'Tentang Euodoo' },
+        { href: 'http://www.euodoo.co.id/news', text: 'Berita' },
+        { href: 'https://staging.euodoo.test/contact', text: 'Staging Contact' },
+        { href: '//euodoo.co.id/en/products', text: 'Protocol Relative Internal' }
+      ]);
+      assert.deepEqual(parsed.links.external, [
+        { href: 'https://iso.org/standard', text: 'Standar ISO' },
+        { href: 'http://partner.example.com/guide', text: 'Panduan Partner' },
+        { href: '//cdn.external.example/spec.pdf', text: 'Spec PDF' }
+      ]);
+    } finally {
+      if (prevBaseUrl === undefined) delete process.env.APP_BASE_URL;
+      else process.env.APP_BASE_URL = prevBaseUrl;
+    }
+  });
+
+  it('merges shortDescription into entity paragraphs without duplicating existing text and exposes entity links', () => {
+    const entity = extractEntityFormContent({
+      heading: 'Kantong Belanja Oxium',
+      shortDescription: 'Ringkasan produk ramah lingkungan.',
+      rawHtml: '<p>Detail utama <a href="/products">lihat katalog</a> dan <a href="https://example.org">referensi</a>.</p>'
+    });
+    assert.deepEqual(entity.paragraphs, [
+      'Ringkasan produk ramah lingkungan.',
+      'Detail utama lihat katalog dan referensi.'
+    ]);
+    assert.equal(entity.links.internalCount, 1);
+    assert.equal(entity.links.externalCount, 1);
+
+    const dedupEntity = extractEntityFormContent({
+      heading: 'Produk',
+      shortDescription: 'Ringkasan produk ramah lingkungan.',
+      rawHtml: '<p>ringkasan produk ramah lingkungan.</p><p>Paragraf lanjutan.</p>'
+    });
+    assert.deepEqual(dedupEntity.paragraphs, [
+      'ringkasan produk ramah lingkungan.',
+      'Paragraf lanjutan.'
+    ]);
   });
 });

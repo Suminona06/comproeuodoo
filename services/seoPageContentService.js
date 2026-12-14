@@ -26,6 +26,8 @@ export const ALLOWED_STATIC_SLOTS = new Set(['home', 'products', 'about', 'news'
 const NOISE_SELECTOR = 'header, nav, footer, script, style, noscript';
 const BLOCK_SELECTOR = 'p, div, section, article, main, aside, h1, h2, h3, h4, h5, h6, li, ul, ol, tr, td, th, dt, dd, blockquote, figcaption, br, hr';
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const DEFAULT_SITE_HOSTS = ['euodoo.co.id', 'www.euodoo.co.id'];
+const EXCLUDED_HREF_RE = /^(?:#|mailto:|tel:|javascript:|data:)/i;
 
 const DEFAULT_LOCALES = {
   id: JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'locales', 'id.json'), 'utf8')),
@@ -137,6 +139,72 @@ function extractImages($, $scope) {
     .filter((img) => Boolean(img.src));
 }
 
+function createEmptyLinks() {
+  return { internal: [], external: [], internalCount: 0, externalCount: 0 };
+}
+
+function parseHttpHostname(href) {
+  const urlInput = href.startsWith('//') ? `https:${href}` : href;
+  if (!/^https?:\/\//i.test(urlInput)) return '';
+  try {
+    return new URL(urlInput).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function resolveSiteHosts(customHosts) {
+  const hosts = new Set(DEFAULT_SITE_HOSTS);
+  const extra = Array.isArray(customHosts) || customHosts instanceof Set ? [...customHosts] : [];
+  for (const host of extra) {
+    const normalized = normalizeText(host).toLowerCase();
+    if (normalized) hosts.add(normalized);
+  }
+  const baseHost = parseHttpHostname(normalizeText(process.env.APP_BASE_URL));
+  if (baseHost) hosts.add(baseHost);
+  return hosts;
+}
+
+function classifyLinkHref(href, siteHosts) {
+  if (!href || EXCLUDED_HREF_RE.test(href)) return null;
+  if (href.startsWith('/') && !href.startsWith('//')) return 'internal';
+  const hostname = parseHttpHostname(href);
+  if (!hostname) return null;
+  return siteHosts.has(hostname) ? 'internal' : 'external';
+}
+
+function extractFallbackParagraphs($, $scope, bodyText) {
+  const $clone = $scope.clone();
+  $clone.find(BLOCK_SELECTOR).before('\n').after('\n');
+  const blocks = $clone.text().split(/\r?\n+/).map((part) => normalizeText(part)).filter(Boolean);
+  if (blocks.length > 0) return blocks;
+  return bodyText ? [bodyText] : [];
+}
+
+function extractParagraphs($, $scope, bodyText = '') {
+  const paragraphs = $scope.find('p').toArray()
+    .map((el) => normalizeText($(el).text()))
+    .filter(Boolean);
+  if (paragraphs.length > 0) return paragraphs;
+  if (!bodyText) return [];
+  return extractFallbackParagraphs($, $scope, bodyText);
+}
+
+function extractLinks($, $scope, siteHosts) {
+  const hosts = siteHosts instanceof Set ? siteHosts : resolveSiteHosts(siteHosts);
+  const internal = [];
+  const external = [];
+  for (const el of $scope.find('a[href]').toArray()) {
+    const href = normalizeText($(el).attr('href'));
+    const kind = classifyLinkHref(href, hosts);
+    if (!kind) continue;
+    const item = { href, text: normalizeText($(el).text()) };
+    if (kind === 'internal') internal.push(item);
+    else external.push(item);
+  }
+  return { internal, external, internalCount: internal.length, externalCount: external.length };
+}
+
 function extractBodyText($, $scope) {
   const $clone = $scope.clone();
   $clone.find(BLOCK_SELECTOR).after(' ');
@@ -148,7 +216,7 @@ function extractBodyText($, $scope) {
  */
 export function parseHtmlForSeo(rawHtml, options = {}) {
   if (typeof rawHtml !== 'string' || !rawHtml.trim()) {
-    return { htmlContent: '', cleanHtml: '', h1: [], h2h3: [], firstParagraph: '', bodyText: '', wordCount: 0, images: [] };
+    return { htmlContent: '', cleanHtml: '', h1: [], h2h3: [], firstParagraph: '', paragraphs: [], links: createEmptyLinks(), bodyText: '', wordCount: 0, images: [] };
   }
   const $ = cheerio.load(rawHtml);
   const $scope = selectParseScope($, options.scope === 'fragment' ? 'fragment' : 'main');
@@ -164,10 +232,19 @@ export function parseHtmlForSeo(rawHtml, options = {}) {
     h1: extractTexts('h1'),
     h2h3: extractTexts('h2, h3'),
     firstParagraph: extractFirstParagraph($, $scope),
+    paragraphs: extractParagraphs($, $scope, bodyText),
+    links: extractLinks($, $scope, options.siteHosts),
     bodyText,
     wordCount: countWords(bodyText),
     images: extractImages($, $scope)
   };
+}
+
+function mergeEntityParagraphs(parsedParagraphs, shortDescription) {
+  if (!shortDescription) return parsedParagraphs;
+  const lower = shortDescription.toLowerCase();
+  if (parsedParagraphs.some((p) => p.toLowerCase() === lower)) return parsedParagraphs;
+  return [shortDescription, ...parsedParagraphs];
 }
 
 function mergeCoverImage(parsedImages, coverImage, coverAlt) {
@@ -213,6 +290,8 @@ export function extractEntityFormContent(input = {}) {
     h1: needsInjectedH1 ? [fields.heading] : parsed.h1,
     h2h3: parsed.h2h3,
     firstParagraph: parsed.firstParagraph || fields.shortDescription || '',
+    paragraphs: mergeEntityParagraphs(parsed.paragraphs, fields.shortDescription),
+    links: parsed.links,
     bodyText,
     wordCount: countWords(bodyText),
     images: mergeCoverImage(parsed.images, fields.coverImage, fields.coverAlt),
@@ -310,6 +389,8 @@ async function renderFreshStaticContent(slot, lang, cacheKey, now, deps) {
       h1: parsed.h1,
       h2h3: parsed.h2h3,
       firstParagraph: parsed.firstParagraph,
+      paragraphs: parsed.paragraphs,
+      links: parsed.links,
       bodyText: parsed.bodyText,
       wordCount: parsed.wordCount,
       images: parsed.images,
@@ -320,7 +401,7 @@ async function renderFreshStaticContent(slot, lang, cacheKey, now, deps) {
     return result;
   } catch (err) {
     logger.warn(`seoPageContentService SSR render fallback (${slot}): ${err.message}`);
-    return { htmlContent: '', h1: [], h2h3: [], firstParagraph: '', bodyText: '', wordCount: 0, images: [], cachedAt: null, degraded: true };
+    return { htmlContent: '', h1: [], h2h3: [], firstParagraph: '', paragraphs: [], links: createEmptyLinks(), bodyText: '', wordCount: 0, images: [], cachedAt: null, degraded: true };
   }
 }
 
