@@ -2337,3 +2337,35 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-566: Uji E2E Playwright & Regresi Lintas Viewport (Admin Panel SEO & Halaman Publik Multilingual) [DONE]
 - **File Terdampak:** `tests/e2e/seo-content-analysis.spec.js`, `tests/e2e/seo-technical-public.spec.js`
 - **Verifikasi:** `lint`, `lint:views`, `lint:i18n`, 48/48 SEO unit tests, dan 4/4 Playwright E2E multi-viewport (`320px-1440px`) lulus 100%. Selesai 2026-12-14.
+
+### T-567: Dependensi Sesi MySQL, Migrasi `sessions`, & Konfigurasi Store/Model Sesi [DONE]
+- **File Terdampak:** `package.json`, `package-lock.json`, `database/migrations/029_create_sessions_table.sql`, `config/session.js`, `models/sessionModel.js`
+- **Verifikasi:** `express-session` & `express-mysql-session` terpasang, tabel `sessions` idempoten termigrasi, `sessionStore`/`sessionMiddleware`/`buildSessionClearCookieOptions`/`closeSessionStore` & `sessionModel` (`bindSessionUser`, `deleteBySessionId`, `deleteByUserId`, `countByUserId`) lolos `migrate`, `lint`, & `test:seed`. Selesai 2026-12-14.
+
+### T-568: Pemasangan `sessionMiddleware` di `/admin` & Revokasi Sesi pada `authService` dan `userService` [DONE]
+- **File Terdampak:** `app.js`, `services/authService.js`, `services/userService.js`
+- **Verifikasi:** Mount `sessionMiddleware` + `optionalAuth` khusus `/admin`, `authenticateAdmin`/`changeAdminPassword` selaras kontrak sesi, `userService.updateUser`/`deleteUser` mencabut sesi target di MySQL; `lint` & `test-admin-batch3-services.js` lulus. Selesai 2026-12-14.
+
+### T-569: Verifikasi Sesi MySQL pada `authMiddleware`, `authController`, & `userController` [DONE]
+- **File Terdampak:** `middleware/authMiddleware.js`, `controllers/admin/authController.js`, `controllers/admin/userController.js`
+- **Verifikasi:** `requireAuth`/`optionalAuth` async memvalidasi `req.session?.userId` & akun DB, `login` & `changePassword` menjalankan `regenerate()` + `bindSessionUser()` + `revokeUserSessions()` perangkat lain, `logout` menghancurkan sesi & clear cookie identik, `userController.update` mencabut sesi kecuali self-update tanpa penurunan role; `lint`, `test:security`, & `test:admin-http` lulus. Selesai 2026-12-14.
+
+### T-570: Hardening Anti-Path Traversal Delete di Storage, Post & Product Service [DONE]
+- **File Terdampak:** `config/storage.js`, `services/postService.js`, `services/productCrudService.js`
+- **Verifikasi:** `LocalStorageDriver.delete()` mengunci batas `baseUploadDir + path.sep`, `postService` & `productCrudService` menolak `image_url` invalid (`validation_error` HTTP 400) via `sanitizeSafePath()` serta memakai `deleteOrphanUploadFile()` di update/single/bulk delete; `lint`, `test:storage`, & unit test bulk delete lulus. Selesai 2026-12-14.
+
+### T-571: Hardening Anti-Path Traversal Baca Favicon & Validasi Logo Settings [DONE]
+- **File Terdampak:** `middleware/uploadMiddleware.js`, `services/settingMediaService.js`
+- **Verifikasi:** `readFaviconSourceBuffer()` dibatasi hanya ke `public/uploads/**` & `public/images/**`, `settingMediaService` menolak path invalid via `SettingValidationError` dan tidak menyimpan path mentah saat Sharp gagal; `lint` & `test-admin-batch3-services.js` lulus. Selesai 2026-12-14.
+
+### T-572: Hardening `.htaccess` cPanel & Verifikasi Deploy Workflow [DONE]
+- **File Terdampak:** `.htaccess`, `.github/workflows/deploy.yml`
+- **Verifikasi:** `Options -Indexes`, pengecualian `^\.well-known/acme-challenge/`, blokir `404` dotfile serta direktori/berkas backend sebelum `-f`/`-d`, serta preservasi blok CloudLinux Passenger terverifikasi. Selesai 2026-12-14.
+
+### T-573: Anti-Stored XSS Dialog/Toast Admin & Escape `size-table.ejs` [DONE]
+- **File Terdampak:** `public/js/admin.js`, `public/js/media-picker.js`, `public/css/admin/modals-overlays.css`, `views/admin/products/partials/size-table.ejs`
+- **Verifikasi:** `showAdminAlert`/`showAdminConfirm` default ke `text:` + `.adm-swal-preline` (`white-space: pre-line`), opt-in `isTrustedHtml: true` + `escapeHtml()` di `media-picker.js`, `showAdminToast` memakai DOM `createElementNS` + `.adm-toast-icon` tanpa `innerHTML`/hex, dan `size-table.ejs` memakai `data-initial="<%= initialSizeTable %>"`; `lint`, `lint:views`, `lint:i18n`, & `test-admin-css-modular.js` lulus. Selesai 2026-12-14.
+
+### T-574: Unit Test Keamanan (`node:test`), Penyelarasan Suite `npm test`, & E2E Playwright [DONE]
+- **File Terdampak:** `tests/test-security-hardening-admin.js`, `tests/e2e/admin-security-hardening.spec.js`, `tests/test-admin-batch2-services.js`, `tests/test-modul13-seo-audit.js`
+- **Verifikasi:** `lint` (0 error), `lint:views` (0 error), `lint:i18n` (0 error), `test:seed` (4/4), `test-security-hardening-admin.js` (12/12), `npm test` (59/59 `node:test` + 5 skrip integrasi), dan Playwright `admin-security-hardening.spec.js` (4/4) lulus 100%. Selesai 2026-12-14.
