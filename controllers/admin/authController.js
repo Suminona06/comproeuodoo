@@ -1,7 +1,10 @@
 import { APP_CONFIG } from '../../config/constants.js';
+import sessionModel from '../../models/sessionModel.js';
 import {
   authenticateAdmin,
-  changeAdminPassword
+  changeAdminPassword,
+  buildSessionClearCookieOptions,
+  revokeUserSessions
 } from '../../services/authService.js';
 import logger from '../../utils/logger.js';
 
@@ -36,6 +39,39 @@ function logLockedLogin(result) {
   logger.warn(`Locked account login attempt: ${result.email} (locked for ${result.remainingMinutes} more mins)`);
 }
 
+function regenerateSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+  });
+}
+
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((err) => (err ? reject(err) : resolve()));
+  });
+}
+
+function destroySession(req) {
+  return new Promise((resolve) => {
+    if (!req.session || typeof req.session.destroy !== 'function') {
+      return resolve();
+    }
+    req.session.destroy((err) => {
+      if (err) {
+        logger.warn(`Session destroy warning during logout: ${err.message}`);
+      }
+      resolve();
+    });
+  });
+}
+
+async function establishAuthenticatedSession(req, userId) {
+  await regenerateSession(req);
+  req.session.userId = userId;
+  await saveSession(req);
+  await sessionModel.bindSessionUser(req.sessionID, userId);
+}
+
 export const authController = {
   loginView(req, res) {
     if (req.user) {
@@ -55,7 +91,7 @@ export const authController = {
         return renderLoginView(res, { statusCode: result.statusCode, error: result.error });
       }
 
-      res.cookie(result.cookieName, result.token, result.cookieOptions);
+      await establishAuthenticatedSession(req, result.user.id);
       logger.info(`Admin successfully authenticated: ${result.user.email} (${result.user.role})`);
       return res.redirect('/admin/dashboard');
     } catch (err) {
@@ -67,9 +103,11 @@ export const authController = {
     }
   },
 
-  logout(req, res) {
-    res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME);
-    logger.info(`Admin session terminated: ${req.user ? req.user.email : 'Unknown'}`);
+  async logout(req, res) {
+    const userEmail = req.user ? req.user.email : 'Unknown';
+    await destroySession(req);
+    res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions());
+    logger.info(`Admin session terminated: ${userEmail}`);
     return res.redirect('/admin/login');
   },
 
@@ -89,6 +127,9 @@ export const authController = {
           error: result.error
         });
       }
+
+      await establishAuthenticatedSession(req, result.userId);
+      await revokeUserSessions(result.userId, req.sessionID);
       logger.info(`Password successfully updated for user: ${result.email}`);
       return renderChangePasswordView(res, { success: result.message });
     } catch (err) {

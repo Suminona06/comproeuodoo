@@ -1,12 +1,14 @@
 import postModel from '../models/postModel.js';
 import postCategoryModel from '../models/postCategoryModel.js';
 import slugRedirectModel from '../models/slugRedirectModel.js';
+import mediaModel from '../models/mediaModel.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
-import { sanitizeArticleHtml } from '../utils/sanitizer.js';
+import { sanitizeArticleHtml, sanitizeSafePath } from '../utils/sanitizer.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
+import { deleteOrphanUploadFile } from './bannerService.js';
 
 export const ALLOWED_EDITOR_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -14,18 +16,27 @@ const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEADLINE_VALUES = new Set(['on', '1', true]);
 const CREATE_INVALID_SLUG_MSG = 'Format slug URL tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (-) tanpa spasi.';
 const UPDATE_INVALID_SLUG_MSG = 'Format slug URL tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (-).';
+const INVALID_POST_IMAGE_MSG = 'Path gambar tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.';
+
+const NOOP_MEDIA_MODEL = { isRegisteredByUrl: async () => false, checkUsage: async () => [] };
 
 const DEFAULT_DEPS = {
   postModel,
   postCategoryModel,
   slugRedirectModel,
+  mediaModel,
   processAndSaveWebP,
   storage,
+  deleteOrphanUploadFile,
   invalidateSitemapCache,
   sanitizeArticleHtml
 };
 
-const useDeps = (deps) => (deps ? { ...DEFAULT_DEPS, ...deps } : DEFAULT_DEPS);
+function useDeps(deps) {
+  if (!deps) return DEFAULT_DEPS;
+  const fallbackMedia = deps.postModel ? NOOP_MEDIA_MODEL : mediaModel;
+  return { ...DEFAULT_DEPS, ...deps, mediaModel: deps.mediaModel || fallbackMedia };
+}
 const trimOrNull = (val) => (val ? String(val).trim() : null);
 const parseHeadlineFlag = (val) => HEADLINE_VALUES.has(val);
 
@@ -74,19 +85,32 @@ async function validateSlugAvailability(cleanSlug, invalidMsg, takenMsg, exclude
   return { slug: cleanSlug };
 }
 
+function validateOptionalPostImageUrl(rawImageUrl) {
+  if (rawImageUrl === undefined) return { imageUrl: undefined };
+  if (rawImageUrl === null) return { imageUrl: null };
+  if (typeof rawImageUrl !== 'string') return { error: INVALID_POST_IMAGE_MSG };
+  const trimmed = rawImageUrl.trim();
+  if (!trimmed) return { imageUrl: null };
+  const safePath = sanitizeSafePath(trimmed, '');
+  return safePath ? { imageUrl: safePath } : { error: INVALID_POST_IMAGE_MSG };
+}
+
 async function resolveCoverForCreate(body, file, d) {
   if (file) {
-    return d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
+    const imageUrl = await d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
+    return { imageUrl };
   }
-  return body.image_url ? String(body.image_url).trim() : null;
+  const checked = validateOptionalPostImageUrl(body.image_url);
+  if (checked.error) return { error: checked.error };
+  return { imageUrl: checked.imageUrl ?? null };
 }
 
 async function resolveCoverForUpdate(body, file, d) {
   if (file) {
-    return d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
+    const imageUrl = await d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
+    return { imageUrl };
   }
-  if (body.image_url === undefined) return undefined;
-  return body.image_url ? String(body.image_url).trim() : null;
+  return validateOptionalPostImageUrl(body.image_url);
 }
 
 function buildCreatePostPayload(body, titleId, cleanSlug, imageUrl, sanitizeFn, seoFields) {
@@ -123,19 +147,22 @@ function buildUpdatePostPayload(body, post, sanitizeFn, seoFields) {
   };
 }
 
-async function preparePostUpdateData(body, post, cleanSlug, file, d, seoFields) {
+function preparePostUpdateData(body, post, cleanSlug, nextImageUrl, d, seoFields) {
   const updateData = buildUpdatePostPayload(body, post, d.sanitizeArticleHtml, seoFields);
   if (cleanSlug !== post.slug) updateData.slug = cleanSlug;
-  const imageUrl = await resolveCoverForUpdate(body, file, d);
-  if (imageUrl !== undefined) updateData.image_url = imageUrl;
+  if (nextImageUrl !== undefined) updateData.image_url = nextImageUrl;
   return updateData;
 }
 
-async function finalizePostUpdate(post, cleanSlug, file, d) {
+async function finalizePostUpdate(post, cleanSlug, nextImageUrl, d) {
   if (cleanSlug !== post.slug) {
     await d.slugRedirectModel.createRedirect('post', post.id, post.slug, cleanSlug);
   }
-  if (file && post.display_image) await d.storage.delete(post.display_image);
+  const oldImageUrl = post.display_image || post.image_url;
+  const imageChanged = nextImageUrl !== undefined && nextImageUrl !== oldImageUrl;
+  if (oldImageUrl && imageChanged) {
+    await d.deleteOrphanUploadFile(oldImageUrl, { storage: d.storage, mediaModel: d.mediaModel });
+  }
   d.invalidateSitemapCache();
 }
 
@@ -189,9 +216,11 @@ export async function createAdminPost(rawBody, file, deps = {}) {
   const seoCheck = validateEntitySeoFields(body);
   if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error);
 
-  const imageUrl = await resolveCoverForCreate(body, file, d);
+  const coverResult = await resolveCoverForCreate(body, file, d);
+  if (coverResult.error) return validationFail(d.postCategoryModel, coverResult.error);
+
   const id = await d.postModel.create(
-    buildCreatePostPayload(body, titleId, slugCheck.slug, imageUrl, d.sanitizeArticleHtml, seoCheck.seoFields)
+    buildCreatePostPayload(body, titleId, slugCheck.slug, coverResult.imageUrl, d.sanitizeArticleHtml, seoCheck.seoFields)
   );
   d.invalidateSitemapCache();
   return { status: 'ok', id, message: 'Artikel berhasil disimpan.' };
@@ -216,9 +245,12 @@ export async function updateAdminPost(id, rawBody, file, deps = {}) {
   const seoCheck = validateEntitySeoFields(body);
   if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error, { post });
 
-  const updateData = await preparePostUpdateData(body, post, slugCheck.slug, file, d, seoCheck.seoFields);
+  const coverResult = await resolveCoverForUpdate(body, file, d);
+  if (coverResult.error) return validationFail(d.postCategoryModel, coverResult.error, { post });
+
+  const updateData = preparePostUpdateData(body, post, slugCheck.slug, coverResult.imageUrl, d, seoCheck.seoFields);
   await d.postModel.update(id, updateData);
-  await finalizePostUpdate(post, slugCheck.slug, file, d);
+  await finalizePostUpdate(post, slugCheck.slug, coverResult.imageUrl, d);
   return { status: 'ok', message: 'Artikel berhasil diperbarui.' };
 }
 
@@ -231,7 +263,10 @@ export async function deleteAdminPost(id, deps = {}) {
     d.postModel.delete(id),
     d.slugRedirectModel.deleteByEntity('post', id)
   ]);
-  if (post.display_image) await d.storage.delete(post.display_image);
+  const oldImageUrl = post.display_image || post.image_url;
+  if (oldImageUrl) {
+    await d.deleteOrphanUploadFile(oldImageUrl, { storage: d.storage, mediaModel: d.mediaModel });
+  }
   d.invalidateSitemapCache();
   return { status: 'ok', message: 'Artikel berhasil dihapus.' };
 }
@@ -259,7 +294,9 @@ export async function bulkDeleteAdminPosts(rawBody, deps = {}) {
   ]);
 
   const uniqueImages = [...new Set(existing.map((item) => item.display_image || item.image_url).filter(Boolean))];
-  await Promise.all(uniqueImages.map((imgUrl) => d.storage.delete(imgUrl)));
+  await Promise.all(
+    uniqueImages.map((imgUrl) => d.deleteOrphanUploadFile(imgUrl, { storage: d.storage, mediaModel: d.mediaModel }))
+  );
   d.invalidateSitemapCache();
 
   return {
@@ -292,15 +329,6 @@ export async function uploadPostEditorImage(file, deps = {}) {
 }
 
 export default {
-  ALLOWED_EDITOR_MIMES,
-  formatSlug,
-  isValidPostSlug,
-  getAdminPostList,
-  getPostFormCategories,
-  getPostEditData,
-  createAdminPost,
-  updateAdminPost,
-  deleteAdminPost,
-  bulkDeleteAdminPosts,
-  uploadPostEditorImage
+  ALLOWED_EDITOR_MIMES, formatSlug, isValidPostSlug, getAdminPostList, getPostFormCategories,
+  getPostEditData, createAdminPost, updateAdminPost, deleteAdminPost, bulkDeleteAdminPosts, uploadPostEditorImage
 };

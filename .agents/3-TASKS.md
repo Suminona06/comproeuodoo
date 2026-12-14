@@ -58,7 +58,7 @@
 
 ---
 
-### [ ] `T-569` `[Tier: Argon Medium]` - Verifikasi Sesi MySQL pada `authMiddleware`, `authController`, & `userController`
+### [x] `T-569` `[DONE]` `[Tier: Argon Medium]` - Verifikasi Sesi MySQL pada `authMiddleware`, `authController`, & `userController`
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `middleware/authMiddleware.js` (baris 20, 26, 46, 52) memanggil `jwt.verify()` stateless dan `res.clearCookie(name)` tanpa opsi cookie seragam; `controllers/admin/authController.js` (`login`, `logout`, `changePassword`) belum memakai `req.session.regenerate`, `req.session.destroy`, maupun pencabutan sesi perangkat lain saat ganti password.
 - **File Terdampak (3 file):**
   1. `middleware/authMiddleware.js`
@@ -82,7 +82,7 @@
 
 ---
 
-### [ ] `T-570` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Delete di Storage, Post & Product Service
+### [x] `T-570` `[DONE]` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Delete di Storage, Post & Product Service
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `config/storage.js` (`LocalStorageDriver.delete`, baris 61-76) memakai `path.join(rootDir, 'public', cleanPath)` tanpa cek batas `this.baseUploadDir + path.sep`; `services/postService.js` (baris 81, 89, 138, 234, 262) dan `services/productCrudService.js` (baris 124, 160, 164, 202, 226) menerima `body.image_url` mentah tanpa `sanitizeSafePath()` serta memanggil `storage.delete()` langsung (update, single delete, bulk delete).
 - **File Terdampak (3 file):**
   1. `config/storage.js`

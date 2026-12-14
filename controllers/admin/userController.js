@@ -30,6 +30,24 @@ function renderEditFormError(res, targetUser, error, status = 400) {
   });
 }
 
+function isSelfRoleDemoted(user, body) {
+  const requestedRole = typeof body?.role === 'string' ? body.role.trim() : '';
+  if (!requestedRole) return false;
+  const currentRole = user.role || 'superadmin';
+  return requestedRole !== currentRole;
+}
+
+function resolveSelfUpdateExcludeSessionId(req) {
+  const currentUserId = req.user ? req.user.id : null;
+  if (!currentUserId || Number(req.params.id) !== Number(currentUserId)) {
+    return null;
+  }
+  if (isSelfRoleDemoted(req.user, req.body)) {
+    return null;
+  }
+  return req.sessionID || null;
+}
+
 export const userController = {
   async index(req, res) {
     try {
@@ -96,7 +114,8 @@ export const userController = {
 
   async update(req, res) {
     try {
-      const result = await updateUser(req.params.id, req.body);
+      const excludeSessionId = resolveSelfUpdateExcludeSessionId(req);
+      const result = await updateUser(req.params.id, req.body, { excludeSessionId });
       if (result.status === 'not_found') return userRedirect(res, 'error', result.error);
       if (result.status === 'validation_error') {
         return renderEditFormError(res, result.user, result.error);
