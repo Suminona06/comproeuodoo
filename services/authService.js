@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import userModel from '../models/userModel.js';
-import { APP_CONFIG } from '../config/constants.js';
+import sessionModel from '../models/sessionModel.js';
+import { buildSessionClearCookieOptions } from '../config/session.js';
 import { getJwtSecret } from '../config/secrets.js';
 
 export const MAX_FAILED_ATTEMPTS = 5;
@@ -20,6 +21,13 @@ export function getRemainingLockMinutes(lockedUntil, nowMs = Date.now()) {
 export function hasExpiredBruteForceLock(user, model = userModel) {
   if (!user || model.isAccountLocked(user)) return false;
   return Boolean(user.locked_until) || (user.failed_attempts || 0) >= MAX_FAILED_ATTEMPTS;
+}
+
+export { buildSessionClearCookieOptions };
+
+export async function revokeUserSessions(userId, excludeSessionId = null, deps = {}) {
+  const sessions = deps.sessionModel || sessionModel;
+  return await sessions.deleteByUserId(userId, excludeSessionId);
 }
 
 export function buildSessionCookieOptions(env = process.env) {
@@ -150,13 +158,9 @@ export async function authenticateAdmin(rawBody, deps = {}) {
   }
 
   await model.resetFailedAttempts(user.id);
-  const token = signAdminSessionToken(user, deps);
   return {
     status: 'ok',
-    user,
-    token,
-    cookieName: APP_CONFIG.SESSION_COOKIE_NAME,
-    cookieOptions: buildSessionCookieOptions(deps.env)
+    user
   };
 }
 
@@ -187,6 +191,7 @@ export async function changeAdminPassword(userEmail, rawBody, deps = {}) {
   await model.updatePassword(user.id, newHash);
   return {
     status: 'ok',
+    userId: user.id,
     email: user.email,
     message: 'Kata sandi berhasil diperbarui dengan aman.'
   };
@@ -197,8 +202,10 @@ export default {
   MIN_PASSWORD_LENGTH,
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
+  buildSessionClearCookieOptions,
   buildSessionCookieOptions,
   signAdminSessionToken,
+  revokeUserSessions,
   validateLoginInput,
   validatePasswordChangeInput,
   authenticateAdmin,

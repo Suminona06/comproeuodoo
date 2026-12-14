@@ -1,10 +1,12 @@
 import assert from 'assert';
 import http from 'http';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import 'dotenv/config';
 import app from '../app.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { getJwtSecret } from '../config/secrets.js';
+import { pool } from '../config/database.js';
+import { closeSessionStore } from '../config/session.js';
+import userModel from '../models/userModel.js';
+import sessionModel from '../models/sessionModel.js';
 import { generateSitemap, invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
@@ -14,9 +16,59 @@ const STATIC_EN_ROUTES = ['/en', '/en/about', '/en/products', '/en/news', '/en/c
 
 function assertSitemapStaticLocs(xml, baseUrl) {
   for (const routePath of [...STATIC_ID_ROUTES, ...STATIC_EN_ROUTES]) {
-    assert.ok(xml.includes(`<loc>${baseUrl}${routePath}</loc>`), `Sitemap must include <loc>${baseUrl}${routePath}</loc>`);
+    const expectedLoc = routePath === '/' ? baseUrl : `${baseUrl}${routePath}`;
+    assert.ok(xml.includes(`<loc>${expectedLoc}</loc>`), `Sitemap must include <loc>${expectedLoc}</loc>`);
   }
   assert.ok(!xml.includes('?lang='), 'sitemap.xml must never contain ?lang= query parameters');
+}
+
+function mergeCookiesFromResponse(res, jar = new Map()) {
+  const setCookies = typeof res.headers.getSetCookie === 'function'
+    ? res.headers.getSetCookie()
+    : [];
+  for (const raw of setCookies) {
+    const [pair] = raw.split(';');
+    const eqIdx = pair.indexOf('=');
+    if (eqIdx > 0) {
+      jar.set(pair.slice(0, eqIdx).trim(), pair.slice(eqIdx + 1).trim());
+    }
+  }
+  return jar;
+}
+
+function formatCookieHeader(jar) {
+  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+async function loginAdminSessionCookie(baseUrl, email, password) {
+  const jar = new Map();
+  const getRes = await fetch(`${baseUrl}/admin/login`);
+  assert.strictEqual(getRes.status, 200);
+  mergeCookiesFromResponse(getRes, jar);
+  const csrfToken = jar.get('_csrf_token') || '';
+  assert.ok(csrfToken, 'Expected _csrf_token cookie on GET /admin/login');
+
+  const body = new URLSearchParams({ email, password, _csrf: csrfToken }).toString();
+  const postRes = await fetch(`${baseUrl}/admin/login`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Cookie: formatCookieHeader(jar)
+    },
+    body
+  });
+  assert.strictEqual(postRes.status, 302, `Expected 302 redirect on login for ${email}`);
+  assert.strictEqual(postRes.headers.get('location'), '/admin/dashboard');
+  mergeCookiesFromResponse(postRes, jar);
+  return formatCookieHeader(jar);
+}
+
+async function cleanupFr35Users(userIds) {
+  for (const uid of userIds) {
+    await sessionModel.deleteByUserId(uid).catch(() => {});
+    await userModel.delete(uid).catch(() => {});
+  }
 }
 
 async function assertCsrfGateOnEndpoint(endpointPath) {
@@ -79,7 +131,7 @@ async function runModul13Tests() {
   console.log('\n[TEST 3] Testing sitemap cache invalidation & noindex filter...');
   invalidateSitemapCache();
   const directXml = await generateSitemap('https://euodoo.com', { forceRefresh: true });
-  assert.ok(directXml.includes('<loc>https://euodoo.com/</loc>'), 'Direct generator must format baseUrl correctly');
+  assert.ok(directXml.includes('<loc>https://euodoo.com</loc>'), 'Direct generator must format baseUrl correctly');
   assert.ok(directXml.includes('<loc>https://euodoo.com/en</loc>'), 'Direct generator must include EN home');
   assert.ok(directXml.includes('https://euodoo.com/products/'), 'Must prefix dynamic products with domain');
   assert.ok(!directXml.includes('?lang='), 'Direct generated sitemap must never contain ?lang=');
@@ -163,67 +215,94 @@ async function runModul13Tests() {
   const localBase = `http://127.0.0.1:${server.address().port}`;
   try {
     const EXPECTED_X_ROBOTS = 'noindex, nofollow, noarchive, nosnippet';
-    const superToken = jwt.sign({ id: 1, email: 'admin@euodoo.com', name: 'Super Admin', role: 'superadmin' }, getJwtSecret(), { expiresIn: '15m' });
-    const editorToken = jwt.sign({ id: 2, email: 'editor@euodoo.com', name: 'Editor', role: 'editor' }, getJwtSecret(), { expiresIn: '15m' });
+    const runId = Date.now();
+    const tempPassword = 'Fr35AuditPass!2026';
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    const createdUserIds = [];
 
-    const resAdminRoot = await fetch(`${localBase}/admin`, { redirect: 'manual' });
-    assert.strictEqual(resAdminRoot.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin redirect must carry X-Robots-Tag');
-
-    const resLogin = await fetch(`${localBase}/admin/login`);
-    assert.strictEqual(resLogin.status, 200);
-    assert.strictEqual(resLogin.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/login must carry X-Robots-Tag');
-    const loginHtml = await resLogin.text();
-    assert.ok(loginHtml.includes('<meta name="robots" content="noindex, nofollow">'), '/admin/login must contain meta robots noindex');
-
-    const resCsrfFail = await fetch(`${localBase}/admin/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'email=a@b.c&password=x'
+    const superId = await userModel.create({
+      name: 'FR35 Super Test',
+      email: `fr35-super-${runId}@euodoo.local`,
+      password_hash: passwordHash,
+      role: 'superadmin'
     });
-    assert.strictEqual(resCsrfFail.status, 403);
-    assert.strictEqual(resCsrfFail.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, 'POST /admin/login CSRF 403 must carry X-Robots-Tag');
-    const csrfHtml = await resCsrfFail.text();
-    assert.ok(csrfHtml.includes('<meta name="robots" content="noindex, nofollow">'), 'CSRF 403 HTML must include meta robots noindex');
+    createdUserIds.push(superId);
 
-    const resDash = await fetch(`${localBase}/admin/dashboard`, {
-      headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}` }
+    const editorId = await userModel.create({
+      name: 'FR35 Editor Test',
+      email: `fr35-editor-${runId}@euodoo.local`,
+      password_hash: passwordHash,
+      role: 'editor'
     });
-    assert.strictEqual(resDash.status, 200);
-    assert.strictEqual(resDash.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/dashboard must carry X-Robots-Tag');
-    const dashHtml = await resDash.text();
-    assert.ok(dashHtml.includes('<meta name="robots" content="noindex, nofollow">'), 'Admin dashboard must include meta robots noindex');
+    createdUserIds.push(editorId);
 
-    const resForbidden = await fetch(`${localBase}/admin/users`, {
-      headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${editorToken}` }
-    });
-    assert.strictEqual(resForbidden.status, 403);
-    assert.strictEqual(resForbidden.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/users 403 must carry X-Robots-Tag');
-    const html403 = await resForbidden.text();
-    assert.ok(html403.includes('<meta name="robots" content="noindex, nofollow">'), 'Admin 403 page must include meta robots noindex');
+    try {
+      const superCookie = await loginAdminSessionCookie(localBase, `fr35-super-${runId}@euodoo.local`, tempPassword);
+      const editorCookie = await loginAdminSessionCookie(localBase, `fr35-editor-${runId}@euodoo.local`, tempPassword);
 
-    const resJsonApi = await fetch(`${localBase}/admin/api/media`, {
-      headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}`, Accept: 'application/json' }
-    });
-    assert.strictEqual(resJsonApi.status, 200);
-    assert.strictEqual(resJsonApi.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/api/media JSON must carry X-Robots-Tag');
+      const resAdminRoot = await fetch(`${localBase}/admin`, { redirect: 'manual' });
+      assert.strictEqual(resAdminRoot.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin redirect must carry X-Robots-Tag');
 
-    const resCsv = await fetch(`${localBase}/admin/inquiries/export`, {
-      headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}` }
-    });
-    assert.strictEqual(resCsv.status, 200);
-    assert.strictEqual(resCsv.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/inquiries/export CSV must carry X-Robots-Tag');
+      const resLogin = await fetch(`${localBase}/admin/login`);
+      assert.strictEqual(resLogin.status, 200);
+      assert.strictEqual(resLogin.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/login must carry X-Robots-Tag');
+      const loginHtml = await resLogin.text();
+      assert.ok(loginHtml.includes('<meta name="robots" content="noindex, nofollow">'), '/admin/login must contain meta robots noindex');
 
-    const resAdmin404 = await fetch(`${localBase}/admin/nonexistent-route-fr35`);
-    assert.strictEqual(resAdmin404.status, 404);
-    assert.strictEqual(resAdmin404.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/* 404 must carry X-Robots-Tag');
-    const html404 = await resAdmin404.text();
-    assert.ok(html404.includes('<meta name="robots" content="noindex, nofollow">'), '/admin/* 404 HTML must have meta robots noindex');
+      const resCsrfFail = await fetch(`${localBase}/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'email=a@b.c&password=x'
+      });
+      assert.strictEqual(resCsrfFail.status, 403);
+      assert.strictEqual(resCsrfFail.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, 'POST /admin/login CSRF 403 must carry X-Robots-Tag');
+      const csrfHtml = await resCsrfFail.text();
+      assert.ok(csrfHtml.includes('<meta name="robots" content="noindex, nofollow">'), 'CSRF 403 HTML must include meta robots noindex');
 
-    const resPublic = await fetch(`${localBase}/`);
-    assert.strictEqual(resPublic.headers.get('x-robots-tag'), null, 'Public homepage must NOT carry X-Robots-Tag');
-    console.log('  9a. All /admin* endpoints (HTML, 403, CSRF, 404, JSON, CSV) enforce noindex: PASSED');
+      const resDash = await fetch(`${localBase}/admin/dashboard`, {
+        headers: { Cookie: superCookie }
+      });
+      assert.strictEqual(resDash.status, 200);
+      assert.strictEqual(resDash.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/dashboard must carry X-Robots-Tag');
+      const dashHtml = await resDash.text();
+      assert.ok(dashHtml.includes('<meta name="robots" content="noindex, nofollow">'), 'Admin dashboard must include meta robots noindex');
+
+      const resForbidden = await fetch(`${localBase}/admin/users`, {
+        headers: { Cookie: editorCookie }
+      });
+      assert.strictEqual(resForbidden.status, 403);
+      assert.strictEqual(resForbidden.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/users 403 must carry X-Robots-Tag');
+      const html403 = await resForbidden.text();
+      assert.ok(html403.includes('<meta name="robots" content="noindex, nofollow">'), 'Admin 403 page must include meta robots noindex');
+
+      const resJsonApi = await fetch(`${localBase}/admin/api/media`, {
+        headers: { Cookie: superCookie, Accept: 'application/json' }
+      });
+      assert.strictEqual(resJsonApi.status, 200);
+      assert.strictEqual(resJsonApi.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/api/media JSON must carry X-Robots-Tag');
+
+      const resCsv = await fetch(`${localBase}/admin/inquiries/export`, {
+        headers: { Cookie: superCookie }
+      });
+      assert.strictEqual(resCsv.status, 200);
+      assert.strictEqual(resCsv.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/inquiries/export CSV must carry X-Robots-Tag');
+
+      const resAdmin404 = await fetch(`${localBase}/admin/nonexistent-route-fr35`);
+      assert.strictEqual(resAdmin404.status, 404);
+      assert.strictEqual(resAdmin404.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS, '/admin/* 404 must carry X-Robots-Tag');
+      const html404 = await resAdmin404.text();
+      assert.ok(html404.includes('<meta name="robots" content="noindex, nofollow">'), '/admin/* 404 HTML must have meta robots noindex');
+
+      const resPublic = await fetch(`${localBase}/`);
+      assert.strictEqual(resPublic.headers.get('x-robots-tag'), null, 'Public homepage must NOT carry X-Robots-Tag');
+      console.log('  9a. All /admin* endpoints (HTML, 403, CSRF, 404, JSON, CSV) enforce noindex: PASSED');
+    } finally {
+      await cleanupFr35Users(createdUserIds);
+    }
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
+    await pool.end();
   }
 
   console.log('\n--- ALL MODUL 13 TESTS PASSED SUCCESSFULLY! ---');

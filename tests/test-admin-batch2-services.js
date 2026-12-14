@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
+import { pool } from '../config/database.js';
+import { closeSessionStore } from '../config/session.js';
 import {
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
   buildSessionCookieOptions,
+  buildSessionClearCookieOptions,
+  revokeUserSessions,
   validateLoginInput,
   validatePasswordChangeInput,
   authenticateAdmin,
@@ -165,9 +169,66 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
         { userModel: mockUserModel, bcrypt: mockBcrypt }
       );
       assert.equal(res.status, 'ok');
+      assert.equal(res.userId, 3);
+      assert.equal(res.email, 'admin@euodoo.com');
+      assert.equal(res.token, undefined);
+      assert.equal(res.cookieOptions, undefined);
       assert.equal(hashedInput, `HASHED:${spacedValid}`);
       assert.equal(buildSessionCookieOptions({ NODE_ENV: 'production' }).secure, true);
+      assert.deepEqual(buildSessionClearCookieOptions({ NODE_ENV: 'production' }), {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: true
+      });
     });
+
+    it('1e. authenticateAdmin success & revokeUserSessions follow express-session contract', async () => {
+      const resetCalls = [];
+      const mockUser = {
+        id: 11,
+        email: 'admin@euodoo.com',
+        full_name: 'Admin Uji',
+        role: 'superadmin',
+        password_hash: 'hash_ok',
+        failed_attempts: 2,
+        locked_until: null
+      };
+      const authRes = await authenticateAdmin(
+        { email: 'ADMIN@euodoo.com', password: 'CorrectPassword123!' },
+        {
+          userModel: {
+            async findByEmail() { return mockUser; },
+            isAccountLocked() { return false; },
+            async resetFailedAttempts(id) { resetCalls.push(id); }
+          },
+          bcrypt: { async compare() { return true; } }
+        }
+      );
+
+      assert.equal(authRes.status, 'ok');
+      assert.deepEqual(authRes.user, mockUser);
+      assert.equal(authRes.token, undefined);
+      assert.equal(authRes.cookieOptions, undefined);
+      assert.deepEqual(resetCalls, [11]);
+
+      let revokeArgs = null;
+      const deletedCount = await revokeUserSessions(11, 'sid-keep', {
+        sessionModel: {
+          async deleteByUserId(uid, excludeId) {
+            revokeArgs = { uid, excludeId };
+            return 2;
+          }
+        }
+      });
+      assert.equal(deletedCount, 2);
+      assert.deepEqual(revokeArgs, { uid: 11, excludeId: 'sid-keep' });
+    });
+  });
+
+  after(async () => {
+    await closeSessionStore();
+    await pool.end();
   });
 
   describe('2. bannerService (A2, Keputusan 1 Opsi a, & Keputusan 2 Opsi a)', () => {

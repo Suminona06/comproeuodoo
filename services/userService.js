@@ -1,12 +1,15 @@
 import bcrypt from 'bcryptjs';
 import userModel from '../models/userModel.js';
+import sessionModel from '../models/sessionModel.js';
 
 export const MIN_PASSWORD_LENGTH = 8;
 const BCRYPT_SALT_ROUNDS = 10;
 const ALLOWED_ROLES = new Set(['superadmin', 'admin', 'editor']);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const NOOP_SESSION_MODEL = { async deleteByUserId() { return 0; } };
 const useModel = (deps) => deps?.userModel || userModel;
+const useSessionModel = (deps) => deps?.sessionModel || (deps?.userModel ? NOOP_SESSION_MODEL : sessionModel);
 const useHasher = (deps) => deps?.bcrypt || bcrypt;
 const asTrimmed = (val) => (typeof val === 'string' ? val.trim() : '');
 
@@ -135,6 +138,16 @@ async function buildValidatedUpdate(model, user, rawBody, deps) {
   };
 }
 
+function resolveSensitiveChangeFlags(data, user) {
+  const roleChanged = data.role !== user.role;
+  const emailChanged = data.email !== user.email;
+  const passwordChanged = Boolean(data.password);
+  return {
+    roleChanged,
+    sessionRevoked: roleChanged || emailChanged || passwordChanged
+  };
+}
+
 export async function updateUser(rawId, rawBody, deps = {}) {
   const id = parsePositiveIntId(rawId);
   if (!id) return { status: 'not_found', error: 'Pengguna tidak ditemukan.' };
@@ -147,7 +160,11 @@ export async function updateUser(rawId, rawBody, deps = {}) {
   if (validated.error) return { status: 'validation_error', user, error: validated.error };
 
   await model.update(id, validated.data);
-  return { status: 'ok', message: 'Data pengguna berhasil diperbarui.' };
+  const changes = resolveSensitiveChangeFlags(validated.data, user);
+  if (changes.sessionRevoked) {
+    await useSessionModel(deps).deleteByUserId(id, deps.excludeSessionId || null);
+  }
+  return { status: 'ok', message: 'Data pengguna berhasil diperbarui.', ...changes };
 }
 
 export async function deleteUser(rawId, currentUserId, deps = {}) {
@@ -163,6 +180,7 @@ export async function deleteUser(rawId, currentUserId, deps = {}) {
   if (!check.canDelete) return { status: 'forbidden', error: check.message };
 
   await model.delete(id);
+  await useSessionModel(deps).deleteByUserId(id);
   return { status: 'ok', message: 'Pengguna berhasil dihapus.' };
 }
 

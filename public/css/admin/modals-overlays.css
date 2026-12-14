@@ -137,6 +137,7 @@
   position: fixed;
   bottom: 24px;
   left: 24px;
+  max-width: calc(100vw - 48px);
   z-index: 1500;
   background: var(--text-heading);
   color: var(--bg-surface);
@@ -144,6 +145,8 @@
   border-radius: var(--r-md);
   font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: break-word;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -153,6 +156,12 @@
   transform: translateY(8px);
   pointer-events: none;
   transition: all var(--ease);
+}
+
+.adm-toast-icon {
+  color: var(--emerald-border);
+  flex-shrink: 0;
+  display: block;
 }
 
 .admin-toast.show {
@@ -184,6 +193,10 @@
   font-size: 0.9rem !important;
   color: var(--text-slate-dark) !important;
   line-height: 1.5 !important;
+}
+.adm-swal-preline {
+  white-space: pre-line;
+  overflow-wrap: break-word;
 }
 .swal2-actions {
   gap: 0.75rem !important;

@@ -45,6 +45,9 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 
 ---
 
-## 5. Dialog SweetAlert2 Bertema & Kepatuhan CSP
+## 5. Dialog SweetAlert2 Bertema, Toast Aman & Kepatuhan CSP
 - Menggantikan `alert()` dan `confirm()` native dengan `window.showAdminAlert` dan `window.showAdminConfirm` di `public/js/admin.js` (`confirmButton: 'adm-btn adm-btn-danger'`, `cancelButton: 'adm-btn adm-btn-neutral'`), dengan gaya modal di `public/css/admin/modals-overlays.css`.
+- **Anti-Stored XSS Dialog & Toast (`public/js/admin.js`, `public/js/media-picker.js`, `public/css/admin/modals-overlays.css`) `[PENDING T-573]`:**
+  - `showAdminAlert` dan `showAdminConfirm` secara default menggunakan properti `text:` SweetAlert2 (teks murni aman) disertai class `.adm-swal-preline` (`white-space: pre-line`) agar karakter `\n` (seperti di `public/js/admin-bulk-delete.js`) tampil rapi tanpa parsing HTML. Properti `html:` hanya aktif bila pemanggil mengirim `isTrustedHtml: true` secara eksplisit (termasuk dialog peringatan media sedang dipakai di `public/js/media-picker.js` dengan seluruh nilai dinamis ter-escape `& < > " '`).
+  - `showAdminToast` membangun ikon centang SVG statis via DOM API (`createElementNS`, class `.adm-toast-icon`, `aria-hidden="true"`, `stroke="currentColor"`, warna token `var(--emerald-border)` di `modals-overlays.css` tanpa hex mentah) dan menulis pesan melalui `textContent` (bebas `innerHTML`).
 - Seluruh interaksi menggunakan event delegation di script eksternal tanpa handler inline HTML.

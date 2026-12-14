@@ -1,3 +1,5 @@
+Options -Indexes
+
 # ========================================================
 # cPanel CloudLinux Node.js & Phusion Passenger Config
 # Website Company Profile PT Euodoo
@@ -7,11 +9,24 @@
   RewriteEngine On
   RewriteBase /
 
-  # 1. Force HTTPS
+  # 1. Allow AutoSSL HTTP-01 challenge path
+  RewriteRule ^\.well-known/acme-challenge/ - [L]
+
+  # 2. Block dotfiles & dotdirs except AutoSSL
+  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+  RewriteRule (^|/)\. - [R=404,L]
+
+  # 3. Block backend & non-public directories
+  RewriteRule ^(config|controllers|database|locales|logs|middleware|models|node_modules|routes|scripts|services|tests|tmp|utils|views|changes|Design|scratch)(/|$) - [R=404,L,NC]
+
+  # 4. Block sensitive root files & backend extensions
+  RewriteRule ^(app\.js|server\.js|package(-lock)?\.json|eslint\.config\.js|AGENTS\.md|README\.md|.*\.(sql|env|log|bak|yml|yaml|md))$ - [R=404,L,NC]
+
+  # 5. Force HTTPS
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # 2. Directly serve existing static files & uploads
+  # 6. Directly serve existing static files & uploads
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]

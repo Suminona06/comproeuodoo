@@ -418,7 +418,7 @@ function adminToast(typeOrMessage, message) {
     if (!swalToastInstance) swalToastInstance = createSwalToast();
     swalToastInstance.fire({
       icon: ['success', 'error', 'warning', 'info', 'question'].includes(type) ? type : 'info',
-      title: text
+      titleText: text
     });
   } else {
     showAdminToast(text);
@@ -427,6 +427,24 @@ function adminToast(typeOrMessage, message) {
 
 window.adminToast = adminToast;
 window.showToast = adminToast;
+
+const ADM_SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createToastCheckIcon() {
+  const svg = document.createElementNS(ADM_SVG_NS, 'svg');
+  svg.setAttribute('class', 'adm-toast-icon');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.5');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const polyline = document.createElementNS(ADM_SVG_NS, 'polyline');
+  polyline.setAttribute('points', '20 6 9 17 4 12');
+  svg.appendChild(polyline);
+  return svg;
+}
 
 function showAdminToast(message, duration = 3000) {
   let toast = document.getElementById('adminToast');
@@ -437,15 +455,49 @@ function showAdminToast(message, duration = 3000) {
     document.body.appendChild(toast);
   }
 
-  toast.innerHTML = `
-    <svg width="16" height="16" fill="none" stroke="#22c55e" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
-    <span>${message}</span>
-  `;
+  const span = document.createElement('span');
+  span.textContent = String(message ?? '');
+  toast.replaceChildren(createToastCheckIcon(), span);
   toast.classList.add('show');
 
-  setTimeout(() => {
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => {
     toast.classList.remove('show');
   }, duration);
+}
+
+function applySwalMessageContent(config, msg, isTrustedHtml) {
+  if (isTrustedHtml) {
+    config.html = msg;
+  } else {
+    config.text = msg;
+  }
+  return config;
+}
+
+function toSafeStr(val) {
+  return val === undefined || val === null ? '' : String(val);
+}
+
+function resolveObjectAlertParams(opts) {
+  return {
+    title: toSafeStr(opts.title),
+    msg: toSafeStr(opts.text ?? opts.message),
+    alertIcon: opts.icon || 'info',
+    isTrustedHtml: opts.isTrustedHtml === true
+  };
+}
+
+function resolveAlertParams(titleOrOptions, text, icon, extraOptions) {
+  if (titleOrOptions && typeof titleOrOptions === 'object') {
+    return resolveObjectAlertParams(titleOrOptions);
+  }
+  return {
+    title: text ? toSafeStr(titleOrOptions) : 'Informasi',
+    msg: toSafeStr(text || titleOrOptions),
+    alertIcon: icon || 'info',
+    isTrustedHtml: extraOptions?.isTrustedHtml === true
+  };
 }
 
 /**
@@ -453,50 +505,60 @@ function showAdminToast(message, duration = 3000) {
  * @param {string|object} titleOrOptions Judul atau objek opsi
  * @param {string} [text] Teks pesan
  * @param {string} [icon='info'] Tipe icon
+ * @param {object} [extraOptions={}] Opsi tambahan (mis. { isTrustedHtml: true })
  * @returns {Promise<any>}
  */
-window.showAdminAlert = function(titleOrOptions, text = '', icon = 'info') {
-  let title = '';
-  let msg = '';
-  let alertIcon = icon;
-
-  if (typeof titleOrOptions === 'object' && titleOrOptions !== null) {
-    title = titleOrOptions.title || '';
-    msg = titleOrOptions.text || titleOrOptions.message || '';
-    alertIcon = titleOrOptions.icon || 'info';
-  } else {
-    if (text) {
-      title = String(titleOrOptions);
-      msg = String(text);
-    } else {
-      title = 'Informasi';
-      msg = String(titleOrOptions || '');
-    }
-  }
-
+window.showAdminAlert = function(titleOrOptions, text = '', icon = 'info', extraOptions = {}) {
+  const { title, msg, alertIcon, isTrustedHtml } = resolveAlertParams(titleOrOptions, text, icon, extraOptions);
   const isEn = (document.documentElement.lang || 'id').toLowerCase() === 'en';
   const closeBtnText = isEn ? 'Close' : 'Tutup';
 
-  if (typeof Swal !== 'undefined') {
-    return Swal.fire({
-      title: title,
-      html: msg.includes('<') ? msg : msg.replace(/\n/g, '<br>'),
-      icon: alertIcon,
-      confirmButtonText: closeBtnText,
-      buttonsStyling: false,
-      customClass: {
-        popup: 'swal2-custom-popup',
-        title: 'swal2-custom-title',
-        htmlContainer: 'swal2-custom-html',
-        confirmButton: 'adm-btn adm-btn-primary',
-        actions: 'swal2-custom-actions'
-      }
-    });
-  } else {
+  if (typeof Swal === 'undefined') {
     console.warn('[showAdminAlert]', title, msg);
     return Promise.resolve();
   }
+
+  return Swal.fire(applySwalMessageContent({
+    titleText: title,
+    icon: alertIcon,
+    confirmButtonText: closeBtnText,
+    buttonsStyling: false,
+    customClass: {
+      popup: 'swal2-custom-popup',
+      title: 'swal2-custom-title',
+      htmlContainer: isTrustedHtml ? 'swal2-custom-html' : 'swal2-custom-html adm-swal-preline',
+      confirmButton: 'adm-btn adm-btn-primary',
+      actions: 'swal2-custom-actions'
+    }
+  }, msg, isTrustedHtml));
 };
+
+function buildConfirmButtonMarkup(isDanger, isEn) {
+  if (isDanger) {
+    return `<svg class="adm-btn-icon adm-btn-icon-trash" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg><span>${isEn ? 'Delete' : 'Hapus'}</span>`;
+  }
+  return `<svg class="adm-btn-icon adm-btn-icon-save" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>${isEn ? 'Confirm' : 'Lanjutkan'}</span>`;
+}
+
+function buildConfirmResult(msg, confirmTitle, opts) {
+  return {
+    msg: toSafeStr(msg),
+    confirmTitle: toSafeStr(confirmTitle),
+    isDanger: opts.isDanger !== false,
+    confirmText: opts.confirmButtonText || '',
+    cancelText: opts.cancelButtonText || '',
+    icon: opts.icon || 'warning',
+    isTrustedHtml: opts.isTrustedHtml === true
+  };
+}
+
+function resolveConfirmParams(messageOrOptions, title, extraOptions) {
+  if (messageOrOptions && typeof messageOrOptions === 'object') {
+    const msg = messageOrOptions.text ?? messageOrOptions.message;
+    return buildConfirmResult(msg, messageOrOptions.title || title, messageOrOptions);
+  }
+  return buildConfirmResult(messageOrOptions, title, extraOptions || {});
+}
 
 /**
  * Helper konfirmasi bertema SweetAlert2 (menggantikan confirm() native)
@@ -507,60 +569,33 @@ window.showAdminAlert = function(titleOrOptions, text = '', icon = 'info') {
  */
 window.showAdminConfirm = function(messageOrOptions, title = 'Konfirmasi', extraOptions = {}) {
   const isEn = (document.documentElement.lang || 'id').toLowerCase() === 'en';
-  let msg = '';
-  let confirmTitle = title;
-  let isDanger = true;
-  let confirmText = '';
-  let cancelText = `<svg class="adm-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg><span>${isEn ? 'Cancel' : 'Batal'}</span>`;
-  let icon = 'warning';
+  const params = resolveConfirmParams(messageOrOptions, title, extraOptions);
+  const confirmText = params.confirmText || buildConfirmButtonMarkup(params.isDanger, isEn);
+  const cancelText = params.cancelText || `<svg class="adm-btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg><span>${isEn ? 'Cancel' : 'Batal'}</span>`;
 
-  if (typeof messageOrOptions === 'object' && messageOrOptions !== null) {
-    msg = messageOrOptions.text || messageOrOptions.message || '';
-    confirmTitle = messageOrOptions.title || title;
-    if (messageOrOptions.isDanger !== undefined) isDanger = messageOrOptions.isDanger;
-    if (messageOrOptions.confirmButtonText) confirmText = messageOrOptions.confirmButtonText;
-    if (messageOrOptions.cancelButtonText) cancelText = messageOrOptions.cancelButtonText;
-    if (messageOrOptions.icon) icon = messageOrOptions.icon;
-  } else {
-    msg = String(messageOrOptions || '');
-    if (extraOptions.isDanger !== undefined) isDanger = extraOptions.isDanger;
-    if (extraOptions.confirmButtonText) confirmText = extraOptions.confirmButtonText;
-    if (extraOptions.cancelButtonText) cancelText = extraOptions.cancelButtonText;
-    if (extraOptions.icon) icon = extraOptions.icon;
-  }
-
-  if (!confirmText) {
-    confirmText = isDanger
-      ? `<svg class="adm-btn-icon adm-btn-icon-trash" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg><span>${isEn ? 'Delete' : 'Hapus'}</span>`
-      : `<svg class="adm-btn-icon adm-btn-icon-save" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>${isEn ? 'Confirm' : 'Lanjutkan'}</span>`;
-  }
-
-  if (typeof Swal !== 'undefined') {
-    return Swal.fire({
-      title: confirmTitle,
-      html: msg.includes('<') ? msg : msg.replace(/\n/g, '<br>'),
-      icon: icon,
-      showCancelButton: true,
-      confirmButtonText: confirmText,
-      cancelButtonText: cancelText,
-      reverseButtons: true,
-      focusCancel: true,
-      buttonsStyling: false,
-      customClass: {
-        popup: 'swal2-custom-popup',
-        title: 'swal2-custom-title',
-        htmlContainer: 'swal2-custom-html',
-        confirmButton: isDanger ? 'adm-btn adm-btn-danger' : 'adm-btn adm-btn-primary',
-        cancelButton: 'adm-btn adm-btn-neutral',
-        actions: 'swal2-custom-actions'
-      }
-    }).then((result) => {
-      return Boolean(result.isConfirmed);
-    });
-  } else {
-    console.warn('[showAdminConfirm]', confirmTitle, msg);
+  if (typeof Swal === 'undefined') {
+    console.warn('[showAdminConfirm]', params.confirmTitle, params.msg);
     return Promise.resolve(false);
   }
+
+  return Swal.fire(applySwalMessageContent({
+    titleText: params.confirmTitle,
+    icon: params.icon,
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: cancelText,
+    reverseButtons: true,
+    focusCancel: true,
+    buttonsStyling: false,
+    customClass: {
+      popup: 'swal2-custom-popup',
+      title: 'swal2-custom-title',
+      htmlContainer: params.isTrustedHtml ? 'swal2-custom-html' : 'swal2-custom-html adm-swal-preline',
+      confirmButton: params.isDanger ? 'adm-btn adm-btn-danger' : 'adm-btn adm-btn-primary',
+      cancelButton: 'adm-btn adm-btn-neutral',
+      actions: 'swal2-custom-actions'
+    }
+  }, params.msg, params.isTrustedHtml)).then((result) => Boolean(result.isConfirmed));
 };
 
 // Global SweetAlert2 Delete Confirmation Interceptor

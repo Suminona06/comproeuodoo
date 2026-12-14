@@ -19,6 +19,12 @@ subFolders.forEach((folder) => {
   }
 });
 
+function isUnsafeDeleteInput(fileUrl) {
+  if (typeof fileUrl !== 'string') return true;
+  const trimmed = fileUrl.trim();
+  return !trimmed || trimmed.includes('\0') || trimmed.includes('..');
+}
+
 class LocalStorageDriver {
   constructor() {
     this.name = 'local';
@@ -59,10 +65,24 @@ class LocalStorageDriver {
   }
 
   async delete(fileUrl) {
-    if (!fileUrl) return false;
+    if (isUnsafeDeleteInput(fileUrl)) {
+      if (typeof fileUrl === 'string' && fileUrl.trim()) {
+        logger.warn(`[LocalStorage] Blocked unsafe delete path: ${fileUrl}`);
+      }
+      return false;
+    }
+
     try {
-      const cleanPath = fileUrl.startsWith('/') ? fileUrl.slice(1) : fileUrl;
-      const fullPath = path.join(rootDir, 'public', cleanPath);
+      const trimmed = fileUrl.trim();
+      const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
+      const resolvedBase = path.resolve(this.baseUploadDir);
+      const fullPath = path.resolve(rootDir, 'public', cleanPath);
+
+      if (!fullPath.startsWith(resolvedBase + path.sep)) {
+        logger.warn(`[LocalStorage] Blocked delete outside upload boundary: ${fileUrl}`);
+        return false;
+      }
+
       if (fs.existsSync(fullPath)) {
         await fs.promises.unlink(fullPath);
         logger.debug(`[LocalStorage] Deleted ${fullPath}`);

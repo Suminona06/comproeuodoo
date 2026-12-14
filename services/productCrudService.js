@@ -1,9 +1,12 @@
 import productModel, { normalizeSizeTable } from '../models/productModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
+import mediaModel from '../models/mediaModel.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
+import { sanitizeSafePath } from '../utils/sanitizer.js';
+import { deleteOrphanUploadFile } from './bannerService.js';
 import {
   parseDynamicSizeTable,
   getProductsWithSizeTable,
@@ -17,17 +20,33 @@ import {
   buildProductUpdateData
 } from './productService.js';
 
+const INVALID_PRODUCT_IMAGE_MSG = 'Path gambar produk tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.';
+
+const NOOP_MEDIA_MODEL = {
+  async isRegisteredByUrl() { return false; },
+  async checkUsage() { return []; }
+};
+
 const DEFAULT_DEPS = {
   productModel,
   productCategoryModel,
+  mediaModel,
   processAndSaveWebP,
   storage,
+  deleteOrphanUploadFile,
   invalidateSitemapCache,
   getProductsWithSizeTable,
   resolveGalleryItems
 };
 
-const useDeps = (deps) => (deps ? { ...DEFAULT_DEPS, ...deps } : DEFAULT_DEPS);
+function useDeps(deps) {
+  if (!deps) return DEFAULT_DEPS;
+  const merged = { ...DEFAULT_DEPS, ...deps };
+  if (!deps.mediaModel && deps.productModel) {
+    merged.mediaModel = NOOP_MEDIA_MODEL;
+  }
+  return merged;
+}
 
 export function buildEmptyProductListData(error = 'Gagal memuat katalog produk.') {
   return {
@@ -119,9 +138,21 @@ function tryParseSizeTable(body) {
   }
 }
 
+function validateOptionalProductImageUrl(rawImageUrl) {
+  if (rawImageUrl === undefined) return { imageUrl: undefined };
+  if (rawImageUrl === null) return { imageUrl: null };
+  if (typeof rawImageUrl !== 'string') return { error: INVALID_PRODUCT_IMAGE_MSG };
+  const trimmed = rawImageUrl.trim();
+  if (!trimmed) return { imageUrl: null };
+  const safePath = sanitizeSafePath(trimmed, '');
+  return safePath ? { imageUrl: safePath } : { error: INVALID_PRODUCT_IMAGE_MSG };
+}
+
 async function resolveCreateImageUrl(body, file, d) {
-  if (file) return d.processAndSaveWebP(file.buffer, 'products');
-  return body.image_url ? String(body.image_url).trim() : null;
+  if (file) return { imageUrl: await d.processAndSaveWebP(file.buffer, 'products') };
+  const checked = validateOptionalProductImageUrl(body.image_url);
+  if (checked.error) return { error: checked.error };
+  return { imageUrl: checked.imageUrl ?? null };
 }
 
 export async function createAdminProduct(rawBody, file, deps = {}) {
@@ -133,9 +164,11 @@ export async function createAdminProduct(rawBody, file, deps = {}) {
   const sizeTableResult = tryParseSizeTable(body);
   if (sizeTableResult.error) return { status: 'validation_error', error: sizeTableResult.error };
 
-  const imageUrl = await resolveCreateImageUrl(body, file, d);
+  const imageResult = await resolveCreateImageUrl(body, file, d);
+  if (imageResult.error) return { status: 'validation_error', error: imageResult.error };
+
   const id = await d.productModel.create(
-    buildProductCreateData(body, { ...validation, imageUrl, sizeTable: sizeTableResult.value })
+    buildProductCreateData(body, { ...validation, imageUrl: imageResult.imageUrl, sizeTable: sizeTableResult.value })
   );
   d.invalidateSitemapCache();
   return { status: 'ok', id, message: 'Produk baru berhasil ditambahkan.' };
@@ -155,13 +188,15 @@ export async function getProductEditFormData(id, deps = {}) {
 }
 
 async function resolveUpdatedImageUrl(body, file, d) {
-  if (file) return d.processAndSaveWebP(file.buffer, 'products');
-  if (body.image_url === undefined) return undefined;
-  return body.image_url ? String(body.image_url).trim() : null;
+  if (file) return { imageUrl: await d.processAndSaveWebP(file.buffer, 'products') };
+  return validateOptionalProductImageUrl(body.image_url);
 }
 
-async function cleanupReplacedImage(file, oldUrl, storageDriver) {
-  if (file && oldUrl) await storageDriver.delete(oldUrl);
+async function cleanupReplacedImage(oldUrl, nextUrl, d) {
+  const imageChanged = nextUrl !== undefined && nextUrl !== oldUrl;
+  if (oldUrl && imageChanged) {
+    await d.deleteOrphanUploadFile(oldUrl, { storage: d.storage, mediaModel: d.mediaModel });
+  }
 }
 
 function tryBuildProductUpdate(body, product, validation) {
@@ -184,11 +219,12 @@ export async function updateAdminProduct(id, rawBody, file, deps = {}) {
   const built = tryBuildProductUpdate(body, product, validation);
   if (built.error) return { status: 'validation_error', error: built.error };
 
-  const nextImageUrl = await resolveUpdatedImageUrl(body, file, d);
-  if (nextImageUrl !== undefined) built.data.image_url = nextImageUrl;
+  const imageResult = await resolveUpdatedImageUrl(body, file, d);
+  if (imageResult.error) return { status: 'validation_error', error: imageResult.error };
+  if (imageResult.imageUrl !== undefined) built.data.image_url = imageResult.imageUrl;
 
   await d.productModel.update(id, built.data);
-  await cleanupReplacedImage(file, product.image_url, d.storage);
+  await cleanupReplacedImage(product.image_url, imageResult.imageUrl, d);
   d.invalidateSitemapCache();
   return { status: 'ok', message: 'Produk berhasil diperbarui.' };
 }
@@ -199,7 +235,10 @@ export async function deleteAdminProduct(id, deps = {}) {
   if (!product) return { status: 'not_found', error: 'Produk tidak ditemukan.' };
 
   await d.productModel.delete(id);
-  if (product.image_url) await d.storage.delete(product.image_url);
+  const oldImageUrl = product.image_url || product.main_image;
+  if (oldImageUrl) {
+    await d.deleteOrphanUploadFile(oldImageUrl, { storage: d.storage, mediaModel: d.mediaModel });
+  }
   d.invalidateSitemapCache();
   return { status: 'ok', message: 'Produk berhasil dihapus.' };
 }
@@ -223,7 +262,9 @@ export async function bulkDeleteAdminProducts(rawBody, deps = {}) {
   const deletedCount = await d.productModel.deleteMany(targetIds);
 
   const uniqueImages = [...new Set(existing.map((item) => item.image_url || item.main_image).filter(Boolean))];
-  await Promise.all(uniqueImages.map((imgUrl) => d.storage.delete(imgUrl)));
+  await Promise.all(
+    uniqueImages.map((imgUrl) => d.deleteOrphanUploadFile(imgUrl, { storage: d.storage, mediaModel: d.mediaModel }))
+  );
   d.invalidateSitemapCache();
 
   return {

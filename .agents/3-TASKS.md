@@ -2,248 +2,196 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 9 Task Open (`T-558` s/d `T-566`)
-- **Total Task Selesai Terarsip:** 557 Task (`T-01` s/d `T-557`)
+- **Task Aktif Terbuka:** 8 Task Open (`T-567` s/d `T-574` - Hardening Keamanan Admin)
+- **Total Task Selesai Terarsip:** 566 Task (`T-01` s/d `T-566`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
-- **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-567**.
+- **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-575**.
 - **Aturan Eksekusi Multi-Sesi:** Kerjakan **hanya 1 `T-xxx`** per sesi baru. Setelah `[DONE]`, **BERHENTI**.
-- **Sumber Proposal:** [changes/2026-12-12_seo-engine-readability-links-technical.md](../changes/2026-12-12_seo-engine-readability-links-technical.md) (Keputusan terkunci: `1a, 2a, 3b, 4b, 5c`).
+- **Proposal Sumber:** [changes/2026-12-14_security-hardening-auth-path-xss-htaccess.md](../changes/2026-12-14_security-hardening-auth-path-xss-htaccess.md) (Keputusan terkunci: `1b, 2a, 3a, 4a, 5a`).
 
 ---
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [x] `T-558` `[DONE]` `[Tier: Argon Medium]` Perluas Parser HTML Konten untuk Ekstraksi Paragraf & Tautan Internal/Eksternal
-- **Spec Terkait:** `.agents/tech/seo-analyzer.md`, `.agents/tech/seo-readability.md`
-- **File Terdampak (2 file):**
-  1. `services/seoPageContentService.js`
-  2. `tests/test-seo-page-content.js`
-- **Langkah Kerja:**
-  1. Tambahkan helper `extractParagraphs($, $scope)` di `services/seoPageContentService.js` untuk mengekstrak daftar teks paragraf non-kosong dari `<p>` di dalam `$scope` (setelah `NOISE_SELECTOR` dihapus); bila `<p>` kosong tetapi `bodyText` tidak kosong, pecah blok teks fallback agar konten tetap terukur.
-  2. Tambahkan helper `extractLinks($, $scope, siteHosts)` untuk membaca `<a href>` di dalam `$scope`, mengecualikan tautan kosong, `#...`, `mailto:`, `tel:`, `javascript:`, dan `data:`, lalu mengklasifikasikan ke `internal` (path relatif `/` bukan `//`, atau URL `http(s)://` ber-hostname situs seperti `euodoo.co.id`, `www.euodoo.co.id`, atau origin dari `APP_BASE_URL`) dan `external` (URL `http(s)://` atau `//` ke host lain).
-  3. Perluas output `parseHtmlForSeo`, `extractStaticPageContent`, dan `extractEntityFormContent` agar menyertakan `paragraphs` dan `links` (termasuk menggabungkan `shortDescription` ke `paragraphs` entitas bila belum tercakup). Pastikan fungsi tetap `<= 40` baris dan struktur field lama 100% kompatibel mundur.
-  4. Tambahkan unit test di `tests/test-seo-page-content.js` yang memverifikasi ekstraksi `paragraphs` (bebas navbar/footer), klasifikasi `internal` vs `external` links, dan eksklusi `mailto:`/`tel:`/`#`/`javascript:`.
-- **Kontrak Data Eksplisit:**
-  - Field tambahan pada return `parseHtmlForSeo`, `extractStaticPageContent`, & `extractEntityFormContent`:
-    - `paragraphs: string[]`
-    - `links: { internal: Array<{ href: string, text: string }>, external: Array<{ href: string, text: string }>, internalCount: number, externalCount: number }`
-- **Referensi Pola:** `parseHtmlForSeo`, `extractFirstParagraph`, `extractImages` pada `services/seoPageContentService.js`.
-- **Batasan Negatif:** Dilarang mengubah daftar whitelist 5 slot, cache TTL `60000ms`, batas `MAX_RAW_HTML_BYTES`, atau template view publik.
-- **Skill Relevan:** `test-driven-development`, `incremental-implementation`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `node --test tests/test-seo-page-content.js`
-
----
-
-### [x] `T-559` `[DONE]` `[Tier: Argon Medium]` Bangun Modul Readability Dwibahasa (ID/EN) & Helper Check Sebaran Keyphrase + Tautan
-- **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/prd/seo-analyzer.md`
-- **File Terdampak (3 file):**
-  1. `utils/seoReadabilityAnalyzer.js` (baru)
-  2. `utils/seoDistributionLinksChecks.js` (baru)
-  3. `tests/test-seo-readability-links.js` (baru)
-- **Langkah Kerja:**
-  1. Buat `utils/seoReadabilityAnalyzer.js` berisi `splitSentences(paragraphs)` yang aman terhadap singkatan (`PT.`, `CV.`, `No.`, `Jl.`, `Rp.`, `Dr.`, `Mr.`, `Mrs.`, `Inc.`, `Ltd.`, `e.g.`, `i.e.`, angka desimal) serta 5 evaluator check dwibahasa (`id` & `en`):
-     - `readability-sentence-length`: rasio kalimat `> 20` kata (`<= 25%` -> `good`, `<= 35%` -> `ok`, `> 35%` -> `poor`).
-     - `readability-paragraph-length`: jumlah paragraf `> 150` kata (`0` -> `good`, `1` dan maks `<= 200` kata -> `ok`, lainnya `poor`).
-     - `readability-transition-words`: rasio kalimat berkamus kata transisi `ID`/`EN` (`>= 30%` -> `good`, `>= 20%` -> `ok`, `< 20%` -> `poor`).
-     - `readability-passive-voice`: rasio kalimat pasif (`<= 10%` -> `good`, `<= 15%` -> `ok`, `> 15%` -> `poor`) dengan kamus pengecualian non-pasif `ID` (`diri`, `dini`, `dinding`, `dingin`, `dinas`, `dinamis`, `direktur`, `distribusi`, `distributor`, `digital`, `dimensi`, `diskon`, `diskusi`, `disiplin`, `display`, `divisi`, dll. + eksklusi preposisi `di <lokasi>`) serta aturan auxiliary + past participle `EN` dengan pengecualian adjektiva umum.
-     - `readability-consecutive-sentences`: deteksi `>= 3` kalimat berurutan berawalan kata sama (`0` -> `good`, `1` -> `ok`, `>= 2` -> `poor`).
-  2. Terapkan Keputusan `1a` & `2a`: hitung `score (0-100)`, `grade ('poor'|'ok'|'good')`, `summary`, dan `metrics` berdiri sendiri; jika `sentenceCount < 3`, tandai `isShortContent: true` dan beri status netral/informatif (`ok`) pada metrik berbasis kalimat agar halaman statis singkat tidak menghasilkan penalti merah palsu.
-  3. Buat `utils/seoDistributionLinksChecks.js` berisi:
-     - `evaluateKeyphraseDistributionCheck(bodyText, focusKw, lang)`: bagi token konten menjadi 3 segmen berimbang (awal, tengah, akhir), cocokkan via `hasPhraseMatch(..., lang)` dari `utils/seoKeyphraseMatcher.js` (sadar stemmer `ID`); guard `< 30` kata -> `ok`; 3/3 segmen -> `good`, 2/3 -> `ok`, 0-1/3 -> `poor`.
-     - `evaluateInternalLinksCheck(links, lang)`: `>= 1` -> `good`, `0` -> `poor`.
-     - `evaluateExternalLinksCheck(links, sourceType, lang)` (Keputusan `5c`): `>= 1` -> `good`; jika `0` -> `poor` khusus `sourceType === 'post'` dan `ok` (saran opsional) untuk `sourceType === 'page' | 'product'`.
-  4. Tulis unit test komprehensif di `tests/test-seo-readability-links.js` (ID & EN, pengecualian non-pasif ID, guard `< 3` kalimat, sebaran 3 segmen berimbuhan ID, serta internal/external links untuk `page`, `product`, dan `post`).
-- **Kontrak Data Eksplisit:**
-  - ID Check Readability: `readability-sentence-length`, `readability-paragraph-length`, `readability-transition-words`, `readability-passive-voice`, `readability-consecutive-sentences` dengan `labelKey`: `admin_seo_analyzer.check_readability_sentence_length`, `check_readability_paragraph_length`, `check_readability_transition_words`, `check_readability_passive_voice`, `check_readability_consecutive_sentences`.
-  - ID Check SEO Baru: `keyphrase-distribution`, `internal-links`, `external-links` dengan `labelKey`: `admin_seo_analyzer.check_keyphrase_distribution`, `check_internal_links`, `check_external_links`.
-  - Return `analyzeReadability(content, lang, options)`: `{ score, grade, checks, summary: { good, ok, poor }, metrics: { sentenceCount, paragraphCount, longSentenceRatio, longParagraphCount, transitionRatio, passiveRatio, consecutiveStartsCount }, isShortContent }`.
-- **Referensi Pola:** `evaluateDensityCheck` di `services/seoContentAnalyzerService.js` dan `hasPhraseMatch` / `validateFocusKeyphrase` di `utils/seoKeyphraseMatcher.js`.
-- **Batasan Negatif:** Dilarang menambah dependensi npm baru, memodifikasi DB/view/CSS, atau mengembalikan HTML mentah pada `detail`.
-- **Skill Relevan:** `test-driven-development`, `code-simplification`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `node --test tests/test-seo-readability-links.js`
-
----
-
-### [x] `T-560` `[DONE]` `[Tier: Argon Medium]` Integrasikan Readability, Sebaran Keyphrase, & Audit Tautan ke Service & API Analyzer
-- **Spec Terkait:** `.agents/tech/seo-analyzer.md`, `.agents/tech/seo-readability.md`
-- **File Terdampak (3 file):**
-  1. `services/seoContentAnalyzerService.js`
-  2. `tests/test-seo-content-analyzer.js`
-  3. `tests/test-seo-analyzer-api.js`
-- **Langkah Kerja:**
-  1. Hubungkan `evaluateKeyphraseDistributionCheck` (hanya saat `focusKeyphrase` valid), `evaluateInternalLinksCheck`, dan `evaluateExternalLinksCheck(content.links, safeInput.sourceType, lang)` ke dalam daftar check SEO di `services/seoContentAnalyzerService.js`.
-  2. Hubungkan `analyzeReadability(content, lang, { sourceType: safeInput.sourceType })` ke `analyzeSeoContent` dan sertakan properti `readability` terpisah pada respons API (Keputusan `1a`: skor SEO utama tetap dihitung murni dari checks SEO tanpa dicampur skor Readability). Jaga `services/seoContentAnalyzerService.js` tetap modular (fungsi `<= 40` baris).
-  3. Verifikasi `POST /admin/seo-analyzer/analyze` tetap mengembalikan HTTP `200` untuk input valid, `400` untuk `sourceType`/`slot`/`lang`/`rawHtml` invalid, dan `403` untuk pelanggaran RBAC peran.
-  4. Perbarui `tests/test-seo-content-analyzer.js` dan `tests/test-seo-analyzer-api.js` untuk menguji 3 check SEO baru + objek `readability` terpisah pada `page`, `product`, dan `post` dalam bahasa `id` & `en`.
-- **Kontrak Data Eksplisit:**
-  - Response `POST /admin/seo-analyzer/analyze` (`200 OK`): `{ success: true, data: { score, grade, lang, effectiveMeta, titlePixelEstimate, checks, summary, readability: { score, grade, checks, summary, metrics, isShortContent }, degraded } }`.
-  - Status HTTP error tetap `400` / `403` / `500` dengan `{ success: false, error }`.
-- **Referensi Pola:** `runEngineAndChecks` dan `computeScoreAndSummary` pada `services/seoContentAnalyzerService.js`.
-- **Batasan Negatif:** Dilarang mengubah kontrak request `POST /admin/seo-analyzer/analyze`, menghapus check Fase 1 yang sudah ada, atau menyentuh file frontend/EJS/CSS.
-- **Skill Relevan:** `api-and-interface-design`, `test-driven-development`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `node --test tests/test-seo-content-analyzer.js tests/test-seo-analyzer-api.js`
-
----
-
-### [x] `T-561` `[DONE]` `[Tier: Hydrogen Medium]` Perluas Cakupan & Uji Regresi Cannibalization Guard (`FR-48`, Keputusan `3b`)
-- **Spec Terkait:** `.agents/prd/seo-analyzer.md`, `.agents/tech/seo-analyzer.md`
-- **File Terdampak (3 file):**
-  1. `services/seoCannibalizationService.js`
-  2. `public/js/admin-seo-analyzer.js` (khusus helper konflik `createConflictNode` & `confirmSaveWithDuplicates`)
-  3. `tests/test-seo-cannibalization.js` (baru)
-- **Langkah Kerja:**
-  1. Perbarui `loadCannibalizationData` & `mapEntityCandidate` pada `services/seoCannibalizationService.js` (Keputusan `3b`) agar memuat seluruh baris `products` (ambil juga `is_active`, `status` bila tersedia) dan seluruh baris `posts` (ambil juga `status`), lalu hitung `entityStatus`: `'published'` (aktif & published), `'draft'` (`status === 'draft'`), atau `'inactive'` (`is_active === 0` / non-published). Sertakan `entityStatus` pada setiap objek konflik (untuk `page`, `entityStatus: 'published'`).
-  2. Pada `public/js/admin-seo-analyzer.js`, perbarui `createConflictNode` agar menambahkan penanda teks status `[Draft]` / `[Nonaktif]` saat `conflict.entityStatus` bernilai `'draft'` atau `'inactive'`, serta tambahkan fallback aman (`window.confirm`) pada `confirmSaveWithDuplicates` bila `Swal` belum termuat agar konfirmasi non-blocking tidak terlewati diam-diam.
-  3. Buat unit test lengkap di `tests/test-seo-cannibalization.js` yang memverifikasi deteksi kesamaan persis (*case-insensitive* & *trimmed*) Judul SEO dan Focus Keyphrase lintas 5 halaman statis, produk (aktif & nonaktif/draft), dan artikel (`published` & `draft`) pada `id` & `en`, pengecualian entitas sendiri, `draftPages` antar-tab `/admin/seo-settings`, serta filter `adminEditUrl` per peran (`superadmin`, `admin`, `editor`).
-- **Kontrak Data Eksplisit:**
-  - Item `conflicts[]` pada respons `POST /admin/seo-analyzer/check-duplicate` (`200 OK`): `{ sourceType, label, publicPath, adminEditUrl, matchedField, entityStatus: 'published' | 'draft' | 'inactive' }`.
-- **Referensi Pola:** `loadCannibalizationData`, `mapEntityCandidate`, `collectConflicts` di `services/seoCannibalizationService.js`; `createConflictNode` di `public/js/admin-seo-analyzer.js`.
-- **Batasan Negatif:** Dilarang membocorkan `adminEditUrl` ke peran yang tidak berwenang, dilarang memakai `innerHTML`, dilarang mengubah mode non-blocking menjadi hard-block, dan dilarang menyentuh fitur tab Readability pada task ini.
-- **Skill Relevan:** `test-driven-development`, `security-and-hardening`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `node --test tests/test-seo-cannibalization.js tests/test-seo-analyzer-api.js`
-
----
-
-### [x] `T-562` `[DONE]` `[Tier: Argon Medium]` Perbaikan & Pelengkapan JSON-LD Dinamis Frontend (`WebSite`, `Article`, Halaman Statis, & `BreadcrumbList`, Keputusan `4b`)
-- **Spec Terkait:** `.agents/prd/seo-security.md`, `.agents/tech/seo-structured-data.md`
-- **Dugaan Akar Masalah:**
-  - Bug A.1: `resolveInitialSchemas` di `middleware/seoMiddleware.js` (baris 164-167) hanya memanggil `buildOrganizationSchema` untuk `canonicalPath === '/'` dan belum menginjeksi `WebSite`.
-  - Bug A.2: `views/public/news-detail.ejs` (baris 33-45) men-hardcode `publisher.logo.url: ${siteOrigin}/images/logo.png` (file tidak ada di `public/images/`) dan `author.name`/`publisher.name: 'PT Euodoo Plastic'`, tidak memakai helper dinamis `settings` seperti `middleware/seoMiddleware.js`.
+### [x] `T-567` `[DONE]` `[Tier: Argon Medium]` - Dependensi Sesi MySQL, Migrasi `sessions`, & Konfigurasi Store/Model Sesi
+- **Dugaan / Hasil Verifikasi Akar Masalah:** Aplikasi belum memiliki session store server-side (`express-session` dan `express-mysql-session` belum terpasang di `package.json`, belum ada tabel `sessions` di `database/migrations/`), sehingga status sesi admin tidak dapat dicabut di server.
 - **File Terdampak (4 file):**
-  1. `utils/seoSchemaBuilder.js` (baru)
-  2. `middleware/seoMiddleware.js`
-  3. `views/public/news-detail.ejs`
-  4. `views/public/product-detail.ejs`
+  1. `package.json` *(serta `package-lock.json` otomatis dari `npm install express-session express-mysql-session`)*
+  2. `database/migrations/029_create_sessions_table.sql` *(baru)*
+  3. `config/session.js` *(baru)*
+  4. `models/sessionModel.js` *(baru)*
 - **Langkah Kerja:**
-  1. Buat `utils/seoSchemaBuilder.js` berisi helper terpusat:
-     - `resolveCompanyName(settings)` & `resolveOrgLogo(baseUrl, settings)` (fallback `site_logo_header || site_logo_footer || '/images/brands/brand-euodoo.webp'`).
-     - `buildOrganizationSchema(baseUrl, currentLang, settings)` dan `buildWebsiteSchema(baseUrl, currentLang, settings)` (`@type: 'WebSite'`, `name`, `url` sadar bahasa, `inLanguage: 'id-ID'|'en-US'`, `description`, `publisher`).
-     - `buildStaticPageSchema(canonicalPath, baseUrl, currentLang, settings, pageMeta)`: `AboutPage` (`/about`), `CollectionPage` (`/products`, `/news`), dan `ContactPage` (`/contact`) dengan `url`, `name`, `description`, `inLanguage`, `isPartOf`.
-     - `buildBreadcrumbSchema(items)`: menghasilkan `@type: 'BreadcrumbList'` dengan `itemListElement` (`ListItem`, `position` 1..N, `name`, `item` URL absolut).
-  2. Perbarui `middleware/seoMiddleware.js` untuk menggunakan `utils/seoSchemaBuilder.js`: injeksi `[Organization, WebSite]` pada `/` & `/en`, injeksi `[AboutPage|CollectionPage|ContactPage]` pada `/about`, `/products`, `/news`, `/contact` (ID & EN), lewati total pada `/admin*`, serta expose helper `companyName`, `orgLogoUrl`, dan `buildBreadcrumbSchema` pada `res.locals.seo`.
-  3. Perbarui blok `<% ... %>` JSON-LD di `views/public/news-detail.ejs` agar `Article` memakai `companyName` & `orgLogoUrl` dinamis (0 referensi `/images/logo.png`), tambahkan `mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl }`, fallback `description` ke `seo.description`, serta tambahkan `BreadcrumbList` dinamis (Home -> News -> Article).
-  4. Perbarui blok `<% ... %>` JSON-LD di `views/public/product-detail.ejs` agar memakai `companyName` seragam dan menambahkan `BreadcrumbList` dinamis (Home -> Products -> Category [jika ada] -> Product).
+  1. Pasang paket produksi `express-session` dan `express-mysql-session` via `npm install express-session express-mysql-session`.
+  2. Buat migrasi idempoten `database/migrations/029_create_sessions_table.sql` dengan `CREATE TABLE IF NOT EXISTS sessions` berisi kolom `session_id VARCHAR(128) COLLATE utf8mb4_bin NOT NULL PRIMARY KEY`, `expires INT(11) UNSIGNED NOT NULL`, `data MEDIUMTEXT COLLATE utf8mb4_bin`, `user_id INT NULL`, serta indeks `idx_sessions_user_id (user_id)` dan `idx_sessions_expires (expires)`.
+  3. Buat `config/session.js` yang menginisialisasi `MySQLStore` menggunakan `pool` dari `config/database.js` (`createDatabaseTable: false`, `clearExpired: process.env.NODE_ENV !== 'test'`, `checkExpirationInterval: 15 * 60 * 1000`, `expiration: 60 * 60 * 1000`), mengekspor `sessionStore`, `sessionMiddleware` (`express-session` dengan `name: APP_CONFIG.SESSION_COOKIE_NAME`, `secret: process.env.SESSION_SECRET || getCookieSecret()`, `resave: false`, `saveUninitialized: false`, `proxy: true`, cookie `{ path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 1000 }`), `buildSessionClearCookieOptions(env)`, serta `closeSessionStore()`.
+  4. Buat `models/sessionModel.js` dengan fungsi `bindSessionUser(sessionId, userId)` (`UPDATE sessions SET user_id = ? WHERE session_id = ?`), `deleteBySessionId(sessionId)`, `deleteByUserId(userId, excludeSessionId = null)` (menghapus baris yang cocok `user_id = ?` atau `JSON_VALID(data) AND JSON_EXTRACT(data, '$.userId') = ?`, mengecualikan `session_id <> ?` bila `excludeSessionId` diberikan), dan `countByUserId(userId)`.
 - **Kontrak Data Eksplisit:**
-  - `WebSite` JSON-LD: `{ "@context": "https://schema.org", "@type": "WebSite", "name", "url", "inLanguage": "id-ID" | "en-US", "description", "publisher": { "@type": "Organization", "name", "logo": { "@type": "ImageObject", "url" } } }`.
-  - `Article` JSON-LD: `publisher.logo.url` wajib URL absolut dari `settings.site_logo_header || settings.site_logo_footer || '/images/brands/brand-euodoo.webp'` (0 referensi `/images/logo.png`).
-  - `BreadcrumbList` JSON-LD: `{ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name", "item" }, ...] }`.
-  - Seluruh JSON-LD tetap di-serialize lewat `safeJsonForHtml` (aman XSS/CSP).
-- **Referensi Pola:** `buildOrganizationSchema` & `resolveOrgLogo` pada `middleware/seoMiddleware.js`; blok `seo.addSchema` pada `views/public/product-detail.ejs`.
-- **Batasan Negatif:** DILARANG mengubah markup HTML visual, CSS, layout, atau teks tampil pada halaman publik; hanya menyentuh blok data JSON-LD pada `<head>` / scriptlet metadata.
-- **Skill Relevan:** `incremental-implementation`, `security-and-hardening`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `npm run lint:views`
-  - `node --test tests/test-t512-seo-middleware.js`
+  - Tabel `sessions`: `session_id`, `expires`, `data`, `user_id`.
+  - Cookie sesi: nama `euodoo_session`, `Path=/`, `HttpOnly`, `SameSite=Lax`, `Secure` (saat `NODE_ENV=production`), `Max-Age=3600`.
+  - Cookie clear options: `{ path: '/', httpOnly: true, sameSite: 'lax', secure: env.NODE_ENV === 'production' }` (tanpa `maxAge`).
+- **Referensi Pola:** `config/database.js` (`pool`, `execute`, `query`), `config/secrets.js` (`getCookieSecret`), `database/migrations/028_add_seo_keywords_to_products_posts.sql`.
+- **Batasan Negatif:** Jangan menghapus `jsonwebtoken` dari `package.json` atau mengubah `validateProductionSecrets()` di `config/secrets.js`; jangan menyentuh `app.js`, `middleware/authMiddleware.js`, atau mengekspor `sessions`/`users` ke `snapshot.json`.
+- **Skill Relevan:** `security-and-hardening`, `incremental-implementation`.
+- **Verifikasi Deterministik:** `npm run migrate && npm run lint && npm run test:seed`
 
 ---
 
-### [x] `T-563` `[DONE]` `[Tier: Hydrogen Medium]` Verifikasi & Sinkronisasi Teknis Multilingual (`canonical`, `hreflang`, `/sitemap.xml`) + Unit Test JSON-LD
-- **Spec Terkait:** `.agents/tech/seo-security.md`, `.agents/tech/seo-structured-data.md`
-- **Dugaan Celah:**
-  - `utils/sitemapGenerator.js` baris 48 memakai `${cleanBaseUrl}/` (dengan trailing slash) untuk `<loc>` Beranda ID, sedangkan `buildAlternateUrls` menghasilkan URL Beranda ID tanpa trailing slash (`${cleanBaseUrl}`), berpotensi memicu ketidakselarasan kecil antara `<loc>` sitemap dan `<link rel="canonical">` / `hreflang`.
+### [x] `T-568` `[DONE]` `[Tier: Argon Medium]` - Pemasangan `sessionMiddleware` di `/admin` & Revokasi Sesi pada `authService` dan `userService`
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `app.js` (baris 125) memasang `optionalAuth` global berbasis JWT tanpa `express-session`; `services/authService.js` menerbitkan JWT stateless dan tidak mencabut sesi saat ganti password; `services/userService.js` memperbarui `role`/`password`/`email` dan menghapus user tanpa membersihkan baris sesi `user_id` di MySQL.
 - **File Terdampak (3 file):**
-  1. `utils/sitemapGenerator.js`
-  2. `tests/test-t512-seo-middleware.js`
-  3. `tests/test-seo-technical-multilingual.js` (baru)
+  1. `app.js`
+  2. `services/authService.js`
+  3. `services/userService.js`
 - **Langkah Kerja:**
-  1. Audit & selaraskan `renderBilingualUrlPair` di `utils/sitemapGenerator.js` agar `<loc>` ID/EN dan `xhtml:link` alternate (`id`, `en`, `x-default`) 100% identik karakter-per-karakter dengan `canonicalUrl` dan `alternateUrls` dari `middleware/seoMiddleware.js` & `views/partials/head.ejs`.
-  2. Perluas `tests/test-t512-seo-middleware.js` untuk menguji kehadiran JSON-LD `Organization` + `WebSite` dwibahasa pada `/` & `/en`, `AboutPage`/`CollectionPage`/`ContactPage` pada 4 halaman statis lain (ID & EN), serta 0 JSON-LD pada `/admin*`.
-  3. Buat `tests/test-seo-technical-multilingual.js` yang memverifikasi render template `head.ejs`, `product-detail.ejs`, `news-detail.ejs`, dan `generateSitemap()` untuk seluruh 7 tipe rute publik (ID & EN): pasangan `canonical`, `hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`, tidak adanya `?lang=`, tidak adanya `/images/logo.png`, serta validitas seluruh JSON-LD parseable (`Organization`, `WebSite`, `AboutPage`, `CollectionPage`, `ContactPage`, `Product`, `Article`, `BreadcrumbList`).
+  1. Di `app.js`: pasang `sessionMiddleware` dari `config/session.js` khusus pada rute `/admin` (tepat setelah middleware header noindex/no-cache `/admin` dan sebelum `adminRoutes`), serta pindahkan `optionalAuth` ke dalam prefix `/admin` agar halaman publik/homepage tidak menyentuh tabel `sessions` maupun menerbitkan `Set-Cookie`. Pastikan `res.locals.user = req.user || null` tetap aman pada rute publik.
+  2. Di `services/authService.js`: sesuaikan `authenticateAdmin()` agar mengembalikan `{ status: 'ok', user }` (tanpa menerbitkan JWT untuk sesi cookie); ekspor ulang `buildSessionClearCookieOptions` dari `config/session.js` serta tambahkan helper `revokeUserSessions(userId, excludeSessionId, deps)` yang memanggil `sessionModel.deleteByUserId()`; pertahankan validasi brute-force, reset lock kedaluwarsa, dan validasi kata sandi pada `changeAdminPassword()` sambil mengembalikan `{ status: 'ok', userId: user.id, email: user.email, message }`.
+  3. Di `services/userService.js`: suntikkan `sessionModel` melalui `deps` (default `models/sessionModel.js`). Pada `updateUser(rawId, rawBody, deps)`, deteksi perubahan `role`, `email`, atau adanya `new_password`; bila berubah, panggil `await sessions.deleteByUserId(id, deps.excludeSessionId || null)` dan kembalikan `{ status: 'ok', message, sessionRevoked: true, roleChanged: fields.role !== user.role }`. Pada `deleteUser()`, hapus baris sesi akun target via `await sessions.deleteByUserId(id)`.
 - **Kontrak Data Eksplisit:**
-  - Setiap 7 tipe rute publik (`/`, `/about`, `/products`, `/products/:slug`, `/news`, `/news/:slug`, `/contact`) dan padanan `/en/...` memiliki tepat 1 `canonical` sesuai bahasa aktif, 3 `hreflang` (`id`, `en`, `x-default`) tanpa `?lang=`, dan JSON-LD valid.
-- **Referensi Pola:** `renderBilingualUrlPair` di `utils/sitemapGenerator.js`; test case di `tests/test-t512-seo-middleware.js`.
-- **Batasan Negatif:** Dilarang mengubah perilaku redirect 301 `?lang=` atau 302 `/lang/:code`, dilarang menyentuh file admin atau layout visual publik.
-- **Skill Relevan:** `test-driven-development`, `debugging-and-error-recovery`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `node --test tests/test-t512-seo-middleware.js tests/test-seo-technical-multilingual.js`
+  - Mount `app.js`: `/admin` -> noindex/no-cache -> `sessionMiddleware` -> `optionalAuth` -> `adminRoutes` (`csrfProtection` tetap utuh).
+  - `authenticateAdmin` sukses: `{ status: 'ok', user }`.
+  - `changeAdminPassword` sukses: `{ status: 'ok', userId, email, message }`.
+  - `userService.updateUser` saat data sensitif berubah: memanggil `sessionModel.deleteByUserId(id, excludeSessionId)` dan mengembalikan `{ status: 'ok', message, sessionRevoked: true, roleChanged }`.
+- **Referensi Pola:** `services/authService.js` (pola dependency injection `deps`), `app.js` (baris 114-127).
+- **Batasan Negatif:** Jangan mengubah `middleware/csrfMiddleware.js`, `middleware/roleMiddleware.js`, `middleware/rateLimiter.js`, rute publik, atau `views/`.
+- **Skill Relevan:** `security-and-hardening`, `incremental-implementation`.
+- **Verifikasi Deterministik:** `npm run lint && node --test tests/test-admin-batch3-services.js`
 
 ---
 
-### [x] `T-564` `[DONE]` `[Tier: Argon Medium]` Implementasi Tab SEO & Readability pada View EJS Panel Kanan & Client JS
-- **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/conventions.md`
+### [x] `T-569` `[DONE]` `[Tier: Argon Medium]` - Verifikasi Sesi MySQL pada `authMiddleware`, `authController`, & `userController`
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `middleware/authMiddleware.js` (baris 20, 26, 46, 52) memanggil `jwt.verify()` stateless dan `res.clearCookie(name)` tanpa opsi cookie seragam; `controllers/admin/authController.js` (`login`, `logout`, `changePassword`) belum memakai `req.session.regenerate`, `req.session.destroy`, maupun pencabutan sesi perangkat lain saat ganti password.
 - **File Terdampak (3 file):**
-  1. `views/admin/seo-settings/partials/seo-live-preview.ejs`
-  2. `views/partials/admin-seo-panel.ejs`
-  3. `public/js/admin-seo-analyzer.js`
+  1. `middleware/authMiddleware.js`
+  2. `controllers/admin/authController.js`
+  3. `controllers/admin/userController.js`
 - **Langkah Kerja:**
-  1. Pada `views/admin/seo-settings/partials/seo-live-preview.ejs` dan `views/partials/admin-seo-panel.ejs`, tambahkan navigasi tab WAI-ARIA di dalam `.stg-seo-audit-card`:
-     - `<div class="stg-seo-audit-tabs" role="tablist" aria-label="Kategori analisis konten">` dengan 2 `<button type="button" role="tab">`: tab **SEO** (`data-seo-audit-tab="seo"`, `aria-selected="true"`, `tabindex="0"`) dan tab **Readability** (`data-seo-audit-tab="readability"`, `aria-selected="false"`, `tabindex="-1"`), masing-masing memuat badge status/skor ringkas (ikon + teks, WCAG AA).
-     - 2 container `<div class="stg-seo-audit-tabpanel" role="tabpanel">`: `data-seo-audit-tabpanel="seo"` dan `data-seo-audit-tabpanel="readability"` (`hidden` saat tidak aktif), masing-masing memiliki `<ul class="stg-seo-audit-list">`.
-     - Pastikan seluruh ID unik per slot (`seo-tab-seo-<%= slot %>`, `seo-panel-seo-<%= slot %>`, dst.), output di-escape `<%= ... %>`, 0 inline style/handler, 0 komentar HTML.
-  2. Pada `public/js/admin-seo-analyzer.js`:
-     - Tambahkan pemetaan label `CHECK_LABELS` untuk 8 check baru (`keyphrase_distribution`, `internal_links`, `external_links`, `readability_sentence_length`, `readability_paragraph_length`, `readability_transition_words`, `readability_passive_voice`, `readability_consecutive_sentences`).
-     - Implementasikan pengalih tab (klik + navigasi keyboard `ArrowLeft`, `ArrowRight`, `Home`, `End`) yang memperbarui `aria-selected`, `tabindex`, `hidden`, serta menampilkan skor/grade/progress bar header sesuai tab aktif (Keputusan `1a`) dan memperbarui badge ringkas di kedua tab.
-     - Sinkronkan kedua panel saat respons analisis tiba atau saat toggle bahasa `ID`/`EN` berubah (`seo-preview:lang-change`), termasuk pesan informatif guard konten pendek (`data.readability.isShortContent`, Keputusan `2a`). Gunakan hanya `document.createElement` + `textContent` (0 `innerHTML`).
+  1. Di `middleware/authMiddleware.js`: ubah `requireAuth` dan `optionalAuth` menjadi `async` yang membaca `const userId = req.session?.userId`. Bila ada `userId`, muat user terkini via `userModel.findById(userId)`. Jika tidak ditemukan (akun terhapus), hancurkan sesi (`req.session.destroy`), panggil `res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions())`, lalu kembalikan `401` JSON (XHR/JSON) atau `302 /admin/login` (HTML pada `requireAuth`). Jika valid, pasang `{ id: user.id, email: user.email, name: user.name || user.full_name, role: user.role }` ke `req.user` dan `res.locals.user`.
+  2. Di `controllers/admin/authController.js`:
+     - `login`: setelah `authenticateAdmin` mengembalikan `status: 'ok'`, jalankan Promise wrapper `req.session.regenerate()`, set `req.session.userId = result.user.id`, jalankan `req.session.save()`, panggil `await sessionModel.bindSessionUser(req.sessionID, result.user.id)`, lalu redirect `/admin/dashboard`.
+     - `logout`: jalankan `req.session.destroy()` (aman bila sesi sudah hilang), panggil `res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions())`, lalu redirect `/admin/login`.
+     - `changePassword` (Keputusan `2a`): setelah `changeAdminPassword` sukses, jalankan `req.session.regenerate()`, set `req.session.userId = result.userId`, jalankan `req.session.save()`, panggil `await sessionModel.bindSessionUser(req.sessionID, result.userId)`, lalu panggil `await revokeUserSessions(result.userId, req.sessionID)` agar seluruh sesi perangkat lain langsung dicabut sementara browser aktif tetap login dan merender pesan sukses.
+  3. Di `controllers/admin/userController.js` (`update`): bila Superadmin memperbarui akunnya sendiri (`Number(req.params.id) === Number(req.user?.id)`), teruskan `excludeSessionId: req.sessionID` hanya jika `role` tidak diturunkan; bila `role` diturunkan, cabut seluruh sesi termasuk sesi aktif.
 - **Kontrak Data Eksplisit:**
-  - Atribut DOM: `[data-seo-audit-tablist]`, `[data-seo-audit-tab="seo|readability"]`, `[data-seo-audit-tab-badge="seo|readability"]`, `[data-seo-audit-tabpanel="seo|readability"]`, `[data-seo-audit-list="seo|readability"]`.
-  - Class CSS baru: `.stg-seo-audit-tabs`, `.stg-seo-audit-tab`, `.stg-seo-audit-tab.is-active`, `.stg-seo-audit-tab-badge`, `.stg-seo-audit-tabpanel`.
-- **Referensi Pola:** `syncCheckList`, `setGradeBadge`, `renderAnalysisResult`, `bindPanelListeners` pada `public/js/admin-seo-analyzer.js`.
-- **Batasan Negatif:** Dilarang menggunakan `innerHTML`, inline style/handler, mengubah endpoint API, atau mengedit CSS/i18n di task ini.
-- **Skill Relevan:** `frontend-ui-engineering`, `antislop-human`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `npm run lint:views`
+  - Sesi tidak valid/hilang di `requireAuth`: HTTP `401` `{ success: false, error: 'Sesi kedaluwarsa. Silakan login kembali.' }` (XHR/JSON) atau HTTP `302 Location: /admin/login` (HTML).
+  - Header `Set-Cookie` clear: `euodoo_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax` (+ `Secure` pada produksi).
+  - `req.session` payload: `{ userId: number }` (profil/role selalu dibaca segar dari DB).
+- **Referensi Pola:** `middleware/authMiddleware.js` (branch XHR/JSON vs HTML), `controllers/admin/authController.js`.
+- **Batasan Negatif:** Jangan mengubah kontrak view `views/admin/login.ejs`, `views/admin/change-password.ejs`, atau `roleMiddleware.js`.
+- **Skill Relevan:** `security-and-hardening`.
+- **Verifikasi Deterministik:** `npm run lint && npm run test:security && npm run test:admin-http`
 
 ---
 
-### [x] `T-565` `[DONE]` `[Tier: Hydrogen Medium]` Styling Token CSS Tab Audit & Simetri Kamus i18n (`locales/id.json` & `locales/en.json`)
-- **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/conventions.md`
+### [x] `T-570` `[DONE]` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Delete di Storage, Post & Product Service
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `config/storage.js` (`LocalStorageDriver.delete`, baris 61-76) memakai `path.join(rootDir, 'public', cleanPath)` tanpa cek batas `this.baseUploadDir + path.sep`; `services/postService.js` (baris 81, 89, 138, 234, 262) dan `services/productCrudService.js` (baris 124, 160, 164, 202, 226) menerima `body.image_url` mentah tanpa `sanitizeSafePath()` serta memanggil `storage.delete()` langsung (update, single delete, bulk delete).
 - **File Terdampak (3 file):**
-  1. `public/css/admin/seo-panel.css`
-  2. `locales/id.json`
-  3. `locales/en.json`
+  1. `config/storage.js`
+  2. `services/postService.js`
+  3. `services/productCrudService.js`
 - **Langkah Kerja:**
-  1. Tambahkan aturan CSS berprefix unik `.stg-seo-audit-tabs`, `.stg-seo-audit-tab`, `.stg-seo-audit-tab.is-active`, `.stg-seo-audit-tab-badge` (varian `data-grade="good|ok|poor|idle"`), dan `.stg-seo-audit-tabpanel` pada `public/css/admin/seo-panel.css` menggunakan 100% token `public/css/admin/tokens.css` (0 hex).
-  2. Terapkan aksesibilitas & responsivitas penuh: `cursor: pointer`, `:focus-visible` (`--border-focus`, `--focus-ring`), hover/active state jelas, kontras WCAG AA, target sentuh `>= 44px` pada `@media (max-width: 768px)` dan `@media (pointer: coarse)`, 0 horizontal overflow `320px-1440px`, serta matikan transisi pada `@media (prefers-reduced-motion: reduce)`.
-  3. Tambahkan key i18n baru secara simetris di bawah `admin_seo_analyzer` pada `locales/id.json` dan `locales/en.json` tanpa karakter em dash:
-     - `tab_seo`, `tab_readability`, `tablist_aria`
-     - `readability_score_aria`, `readability_short_content`
-     - `check_keyphrase_distribution`, `check_internal_links`, `check_external_links`
-     - `check_readability_sentence_length`, `check_readability_paragraph_length`, `check_readability_transition_words`, `check_readability_passive_voice`, `check_readability_consecutive_sentences`
-     - `dup_status_draft`, `dup_status_inactive`.
+  1. Di `config/storage.js` (`LocalStorageDriver.delete`): tolak nilai non-string, string kosong, null byte (`\0`), atau mengandung `..`; hitung `const resolvedBase = path.resolve(this.baseUploadDir)` dan `const fullPath = path.resolve(rootDir, 'public', cleanPath)`; bila `!fullPath.startsWith(resolvedBase + path.sep)`, catat `logger.warn(...)` dan kembalikan `false` tanpa memanggil `fs.promises.unlink`.
+  2. Di `services/postService.js`: impor `sanitizeSafePath` (`../utils/sanitizer.js`) dan `deleteOrphanUploadFile` (`./bannerService.js`, masukkan juga ke `DEFAULT_DEPS`). Pada create & update, bila `!file` dan `body.image_url` non-kosong gagal `sanitizeSafePath()`, tolak tegas (Keputusan `3a`) dengan `validationFail(d.postCategoryModel, 'Path gambar tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.', ...)` -> HTTP `400`.
+  3. Ganti seluruh panggilan `d.storage.delete(...)` di `finalizePostUpdate`, `deleteAdminPost`, dan `bulkDeleteAdminPosts` menjadi `d.deleteOrphanUploadFile(oldUrl, { storage: d.storage, mediaModel: d.mediaModel })` (pada update, hapus gambar lama hanya jika gambar berubah dan berstatus orphan).
+  4. Terapkan pola identik di `services/productCrudService.js`: tolak tegas (Keputusan `3a`) `{ status: 'validation_error', error: 'Path gambar produk tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.' }` bila `!file` dan `body.image_url` non-kosong gagal `sanitizeSafePath()` pada create/update; ganti seluruh panggilan `storage.delete()` pada `cleanupReplacedImage`, `deleteAdminProduct`, dan `bulkDeleteAdminProducts` dengan `d.deleteOrphanUploadFile(...)`.
 - **Kontrak Data Eksplisit:**
-  - Token warna wajib merujuk `public/css/admin/tokens.css` (`--bg-surface`, `--bg-subtle`, `--bg-page`, `--border-main`, `--border-subtle`, `--border-focus`, `--focus-ring`, `--text-heading`, `--text-secondary`, `--text-muted`, `--primary`, `--emerald-*`, `--st-baru-*`, `--st-ditolak-*`, `--r-sm`, `--r-md`, `--r-pill`, `--shadow-xs`).
-  - Namespace i18n: `admin_seo_analyzer.*` 100% identik antara `locales/id.json` dan `locales/en.json`.
-- **Referensi Pola:** `.stg-seo-lang-switch`, `.stg-seo-audit-grade`, media queries mobile & `prefers-reduced-motion` di `public/css/admin/seo-panel.css`; blok `admin_seo_analyzer` di `locales/id.json`.
-- **Batasan Negatif:** Dilarang menulis kode warna hex, mengubah class bersama di luar `.stg-seo-audit-*`, atau mengubah file CSS publik.
-- **Skill Relevan:** `antislop-ui`, `antislop-layoutmobile`.
-- **Verifikasi Deterministik:**
-  - `npm run lint`
-  - `npm run lint:i18n`
+  - `LocalStorageDriver.delete(fileUrl) -> Promise<boolean>`: `false` untuk path di luar `public/uploads/`.
+  - `image_url` valid: kosong/`null` atau lolos `sanitizeSafePath()` (`^(\/uploads\/|\/images\/)[a-zA-Z0-9_.\-/]+$` tanpa `..`, maks 500 char).
+  - `image_url` invalid: `{ status: 'validation_error', error: string }` (HTTP `400` di `postController` & `productController.store`, redirect error di `productController.update`).
+- **Referensi Pola:** `services/bannerService.js` (`deleteOrphanUploadFile`, `isLocalUploadPath`), `utils/sanitizer.js` (`sanitizeSafePath`).
+- **Batasan Negatif:** Jangan memodifikasi `services/bannerService.js`, logika force-delete `services/mediaService.js`, atau skema database.
+- **Skill Relevan:** `security-and-hardening`.
+- **Verifikasi Deterministik:** `npm run lint && npm run test:storage && node --test tests/test-admin-batch3-services.js tests/test-admin-bulk-delete-services.js tests/test-admin-bulk-delete-3mod-services.js`
 
 ---
 
-### [x] `T-566` `[DONE]` `[Tier: Argon Medium]` Uji E2E Playwright & Regresi Lintas Viewport (Admin Panel SEO & Halaman Publik Multilingual)
-- **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/seo-structured-data.md`
+### [x] `T-571` `[DONE]` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Baca Favicon & Validasi Logo Settings
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `middleware/uploadMiddleware.js` (`readFaviconSourceBuffer`, baris 231-243) menerima path absolut/`../` dan memiliki fallback `altPath = path.join(process.cwd(), cleanPath)` ke root proyek; `services/settingMediaService.js` menyimpan `site_logo_header`, `site_logo_footer` (baris 20), dan `site_favicon` (baris 54) tanpa `sanitizeSafePath()`, serta menulis `updates.site_favicon = source` di blok `catch` (baris 79) saat Sharp/reader gagal.
 - **File Terdampak (2 file):**
-  1. `tests/e2e/seo-content-analysis.spec.js`
-  2. `tests/e2e/seo-technical-public.spec.js` (baru)
+  1. `middleware/uploadMiddleware.js`
+  2. `services/settingMediaService.js`
 - **Langkah Kerja:**
-  1. Perluas `tests/e2e/seo-content-analysis.spec.js` untuk memverifikasi alur nyata di `/admin/seo-settings` (5 halaman statis), form Produk, dan form Artikel:
-     - Navigasi tab **SEO** & **Readability** via klik dan keyboard (`ArrowRight`/`ArrowLeft`/`Home`/`End`), skor/badge terpisah per tab, guard konten pendek, serta sinkronisasi dengan toggle `ID`/`EN`.
-     - Kemunculan 3 check SEO baru (`keyphrase-distribution`, `internal-links`, `external-links`) dan 5 check Readability.
-     - Validasi duplikasi live (termasuk entitas draft/nonaktif berlabel status) & konfirmasi simpan non-blocking (`FR-48`).
-     - Pengecekan responsivitas `320px`, `768px`, `1440px` (0 horizontal overflow, target sentuh tombol tab `>= 44px` di mobile, 0 console error, 0 page error).
-  2. Buat `tests/e2e/seo-technical-public.spec.js` untuk menguji 7 tipe rute publik versi ID & EN (`/`, `/en`, `/about`, `/en/about`, `/products`, `/en/products`, `/products/:slug`, `/en/products/:slug`, `/news`, `/en/news`, `/news/:slug`, `/en/news/:slug`, `/contact`, `/en/contact`) dan `/sitemap.xml`:
-     - Verifikasi `<link rel="canonical">`, `hreflang="id"`, `hreflang="en"`, `hreflang="x-default"` tanpa `?lang=`.
-     - Verifikasi JSON-LD parseable (`Organization` & `WebSite` di `/` & `/en`, `AboutPage`/`CollectionPage`/`ContactPage` di halaman statis, `Product` + `BreadcrumbList`, `Article` tanpa `/images/logo.png` + `BreadcrumbList`), 0 console error.
-  3. Jalankan gerbang kualitas penuh (`lint`, `lint:views`, `lint:i18n`, seluruh unit test SEO, dan Playwright terkait).
+  1. Perbarui `readFaviconSourceBuffer(source)` di `middleware/uploadMiddleware.js`: bila `source` bertipe string, validasi memakai `sanitizeSafePath(source, '')` untuk menolak path absolut OS, `..`, null byte, dan prefix di luar `/uploads/` atau `/images/`.
+  2. Selesaikan jalur fisik melalui `const publicDir = path.resolve(process.cwd(), 'public')`, `const uploadsDir = path.resolve(publicDir, 'uploads')`, `const imagesDir = path.resolve(publicDir, 'images')`, dan `const resolvedPath = path.resolve(publicDir, safeUrl.slice(1))`. Izinkan baca HANYA jika `resolvedPath.startsWith(uploadsDir + path.sep) || resolvedPath.startsWith(imagesDir + path.sep)`. Hapus total fallback `altPath` root proyek dan lempar `new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.')` tanpa menyertakan path disk server.
+  3. Di `services/settingMediaService.js`: impor `sanitizeSafePath` (`../utils/sanitizer.js`) dan `SettingValidationError` (`./settingFooterService.js`). Pada `applyLogoUpdates()` (`site_logo_header`, `site_logo_footer`) dan `resolveFaviconInput()` (`site_favicon`), izinkan string kosong (mengosongkan logo/memicu fallback favicon), dan lempar `SettingValidationError` (Keputusan `3a`) bila nilai non-kosong gagal `sanitizeSafePath()`.
+  4. Hapus baris `if (typeof source === 'string') updates.site_favicon = source;` di blok `catch` `applyFaviconUpdates()` agar kegagalan Sharp/reader tidak pernah menyimpan path mentah ke DB.
 - **Kontrak Data Eksplisit:**
-  - 0 console error, 0 uncaught pageerror, 0 horizontal overflow (`scrollWidth <= innerWidth`) pada viewport `320px`, `768px`, dan `1440px`.
-- **Referensi Pola:** `tests/e2e/seo-content-analysis.spec.js` dan `tests/test-seo-meta-en-url-e2e.js`.
-- **Batasan Negatif:** Dilarang memodifikasi data produksi/snapshot atau mengedit kode aplikasi di luar perbaikan tes; jika ditemukan bug kode, laporkan untuk ditangani pada task terkait.
-- **Skill Relevan:** `browser-testing-with-devtools`, `test-driven-development`.
-- **Verifikasi Deterministik:**
-  - `npm run lint && npm run lint:views && npm run lint:i18n`
-  - `node --test tests/test-seo-page-content.js tests/test-seo-readability-links.js tests/test-seo-content-analyzer.js tests/test-seo-analyzer-api.js tests/test-seo-cannibalization.js tests/test-t512-seo-middleware.js tests/test-seo-technical-multilingual.js`
-  - `npx playwright test tests/e2e/seo-content-analysis.spec.js tests/e2e/seo-technical-public.spec.js`
+  - Direktori baca sah `readFaviconSourceBuffer`: hanya `public/uploads/**` dan `public/images/**` (atau `Buffer` unggahan Multer).
+  - Input non-kosong invalid pada `site_logo_header`/`site_logo_footer`/`site_favicon`: melempar `SettingValidationError` -> ditangani `settingController.update` tanpa `model.updateMany()`.
+  - Kegagalan Sharp: `updates.site_favicon` tidak diisi nilai mentah `source`.
+- **Referensi Pola:** `services/settingService.js` (`SettingValidationError`), `utils/sanitizer.js` (`sanitizeSafePath`).
+- **Batasan Negatif:** Jangan mengubah dimensi favicon `[16, 32, 180, 192, 512]`, `syncRootFavicon`, atau view `views/admin/settings/partials/visual-identity-card.ejs`.
+- **Skill Relevan:** `security-and-hardening`.
+- **Verifikasi Deterministik:** `npm run lint && node --test tests/test-admin-batch3-services.js tests/test-security-audit-fixes.js`
+
+---
+
+### [x] `T-572` `[DONE]` `[Tier: Hydrogen Medium]` - Hardening `.htaccess` cPanel & Verifikasi Deploy Workflow
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `.htaccess` (baris 14-17) menyajikan berkas/direktori disk secara langsung via `RewriteCond %{REQUEST_FILENAME} -f [OR] -d` -> `RewriteRule ^ - [L]` sementara `.github/workflows/deploy.yml` men-deploy seluruh repo ke `$HOME/staging.euodoo.co.id`, membuka risiko paparan langsung `.env`, `.git/`, `package.json`, `database/seeds/snapshot.json`, `config/`, dan kode backend.
+- **File Terdampak (2 file):**
+  1. `.htaccess`
+  2. `.github/workflows/deploy.yml` *(hanya verifikasi/penyelarasan bila perlu menjaga urutan blok CloudLinux Passenger terhadap aturan blokir)*
+- **Langkah Kerja:**
+  1. Tambahkan `Options -Indexes` di bagian paling atas `.htaccess` (Keputusan `4a`).
+  2. Di dalam `<IfModule mod_rewrite.c>` **sebelum** redirect HTTPS dan sebelum `RewriteCond %{REQUEST_FILENAME} -f [OR] -d`:
+     - Izinkan eksplisit jalur AutoSSL: `RewriteRule ^\.well-known/acme-challenge/ - [L]`.
+     - Blokir seluruh dotfile/dotdir lainnya (`RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/` diikuti `RewriteRule (^|/)\. - [R=404,L]`).
+     - Blokir seluruh direktori backend/non-publik (`RewriteRule ^(config|controllers|database|locales|logs|middleware|models|node_modules|routes|scripts|services|tests|tmp|utils|views|changes|Design|scratch)(/|$) - [R=404,L,NC]`).
+     - Blokir seluruh berkas sensitif di root & ekstensi backend (`RewriteRule ^(app\.js|server\.js|package(-lock)?\.json|eslint\.config\.js|AGENTS\.md|README\.md|.*\.(sql|env|log|bak|yml|yaml|md))$ - [R=404,L,NC]`).
+  3. Pertahankan Force HTTPS, penyajian aset statis publik (`/uploads/`, `/css/`, `/js/`, `/images/`, `/videos/`, `/vendor/`, `/tinymce/`, `/favicon.ico`), `mod_expires`, `mod_headers`, dan `mod_deflate`.
+  4. Verifikasi blok preservasi `# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN/END` pada `.github/workflows/deploy.yml` (baris 54-67) agar tetap utuh saat git deploy tanpa memutus aturan blokir `.htaccess`.
+- **Kontrak Data Eksplisit:**
+  - `GET /.env`, `GET /.git/config`, `GET /package.json`, `GET /config/database.js`, `GET /database/seeds/snapshot.json`, `GET /server.js` -> HTTP `404` oleh aturan `.htaccess`.
+  - `GET /.well-known/acme-challenge/<token>` -> diizinkan (tidak diblokir aturan dotfile).
+  - Blok CloudLinux Passenger tetap dipertahankan saat deploy.
+- **Referensi Pola:** `.htaccess` (blok existing), `.github/workflows/deploy.yml` (baris 54-67).
+- **Batasan Negatif:** Jangan mengubah `DocumentRoot` cPanel, jalur virtualenv Node 24, `npm run migrate`/`npm run seed`, atau cache header aset publik di `app.js`.
+- **Skill Relevan:** `security-and-hardening`, `ci-cd-and-automation`.
+- **Verifikasi Deterministik:** `npm run lint` *(verifikasi regex/direktif `.htaccess` dan `deploy.yml` dilanjutkan secara otomatis di `T-574`)*
+
+---
+
+### [x] `T-573` `[DONE]` `[Tier: Argon Medium]` - Anti-Stored XSS Dialog/Toast Admin & Escape `size-table.ejs`
+- **Dugaan / Hasil Verifikasi Akar Masalah:** `public/js/admin.js` (baris 483 & 541) memakai `html: msg.includes('<') ? msg : msg.replace(/\n/g, '<br>')` sehingga pesan atau judul entitas berkarakter `<` dirender sebagai HTML mentah; `showAdminToast` (baris 440-443) memakai `toast.innerHTML` + hex inline pada `<svg>`; `public/js/media-picker.js` (baris 688-694) mengirim HTML tanpa flag opt-in; `views/admin/products/partials/size-table.ejs` (baris 27) merender `data-initial='<%- initialSizeTable %>'` mentah.
+- **File Terdampak (4 file):**
+  1. `public/js/admin.js`
+  2. `public/js/media-picker.js`
+  3. `public/css/admin/modals-overlays.css`
+  4. `views/admin/products/partials/size-table.ejs`
+- **Langkah Kerja:**
+  1. Di `public/js/admin.js` (`showAdminAlert` & `showAdminConfirm`): tambahkan dukungan flag eksplisit `isTrustedHtml === true` (dari objek opsi atau `extraOptions.isTrustedHtml`). Secara default (`!isTrustedHtml`), kirim `text: msg` ke `Swal.fire(...)` (bukan `html:`) dan tambahkan class `adm-swal-preline` pada `customClass.htmlContainer` agar baris baru `\n` (mis. `public/js/admin-bulk-delete.js`) tampil rapi. Hanya kirim `html: msg` (tanpa `adm-swal-preline`) jika `isTrustedHtml === true`.
+  2. Di `public/js/media-picker.js`: tambahkan `isTrustedHtml: true` pada panggilan `window.showAdminConfirm(...)` untuk peringatan media sedang digunakan (baris 688-694) dan pastikan seluruh nilai dinamis (`u.source`, `u.label`) melewati `escapeHtml()` (`&`, `<`, `>`, `"`, `'`).
+  3. Di `public/js/admin.js` (`showAdminToast`, baris 431-449): hapus `toast.innerHTML`; bangun ikon centang SVG statis melalui `document.createElementNS('http://www.w3.org/2000/svg', 'svg')` ber-class `adm-toast-icon`, `aria-hidden="true"`, `stroke="currentColor"` (tanpa hex inline), lalu buat `<span>` dengan `textContent = String(message ?? '')` dan pasang via `toast.replaceChildren(svg, span)`.
+  4. Di `public/css/admin/modals-overlays.css`: tambahkan `.adm-swal-preline { white-space: pre-line; }` dan `.adm-toast-icon { color: var(--emerald-border); flex-shrink: 0; }` memakai token `public/css/admin/tokens.css` (tanpa kode hex mentah).
+  5. Di `views/admin/products/partials/size-table.ejs` (baris 27, Keputusan `5a`): ubah `data-initial='<%- initialSizeTable %>'` menjadi `data-initial="<%= initialSizeTable %>"`.
+- **Kontrak Data Eksplisit:**
+  - Kontrak dialog aman: `showAdminConfirm({ title, text, isDanger, isTrustedHtml?: boolean })` & `showAdminAlert({ title, text, icon, isTrustedHtml?: boolean })` (default `isTrustedHtml = false` -> `Swal.fire({ text })`).
+  - Class CSS baru: `.adm-swal-preline` (`white-space: pre-line`), `.adm-toast-icon` (`color: var(--emerald-border)`).
+  - Toast fallback: zero `innerHTML`, zero hex inline.
+- **Referensi Pola:** `public/js/admin-size-table.js` (`createElementNS` SVG), `public/css/admin/tokens.css`.
+- **Batasan Negatif:** Jangan mengubah `public/js/admin-bulk-delete.js`, `public/css/tokens.css` (publik), maupun file homepage; dilarang menulis kode hex mentah atau inline style/handler baru.
+- **Skill Relevan:** `security-and-hardening`, `antislop-ui`.
+- **Verifikasi Deterministik:** `npm run lint && npm run lint:views && npm run lint:i18n && node --test tests/test-admin-css-modular.js`
+
+---
+
+### [x] `T-574` `[DONE]` `[Tier: Argon Medium]` - Unit Test Keamanan (`node:test`), Penyelarasan Suite `npm test`, & E2E Playwright
+- **Dugaan / Hasil Verifikasi Akar Masalah:** Belum ada pengujian otomatis terpadu untuk seluruh 5 temuan keamanan; selain itu peralihan penuh ke `express-session` + `express-mysql-session` (`1b`) memengaruhi `tests/test-admin-batch2-services.js` (kontrak return `authenticateAdmin`/`changeAdminPassword`) dan `tests/test-modul13-seo-audit.js` (helper cookie JWT manual) yang berjalan dalam `npm test`.
+- **File Terdampak (4 file):**
+  1. `tests/test-security-hardening-admin.js` *(baru, `node:test` mencakup seluruh 5 temuan)*
+  2. `tests/e2e/admin-security-hardening.spec.js` *(baru, Playwright QA regresi admin)*
+  3. `tests/test-admin-batch2-services.js` *(penyelarasan kontrak return `authenticateAdmin` & `changeAdminPassword`)*
+  4. `tests/test-modul13-seo-audit.js` *(penyelarasan helper autentikasi cookie dari JWT ke sesi `express-session` / login)*
+- **Langkah Kerja:**
+  1. Buat `tests/test-security-hardening-admin.js` (`node:test` + `assert/strict`) yang mencakup seluruh 5 temuan:
+     - **Pencabutan sesi MySQL (`1b` & `2a`):** login memutar `sessionID` (`regenerate`) dan menyimpan baris `sessions` dengan `user_id`; salinan cookie lama langsung ditolak (`401`/`302`) setelah `logout` (beserta verifikasi `Set-Cookie` clear memuat `Path=/`, `HttpOnly`, `SameSite=Lax`), setelah ganti password (perangkat lain ditolak, browser aktif tetap sah dengan `sessionID` baru), setelah ubah role/password oleh superadmin, serta setelah hapus akun; halaman publik (`/`) tidak membuat baris sesi baru maupun mengirim `Set-Cookie: euodoo_session`.
+     - **Path traversal delete & orphan Media Library (`3a`):** `LocalStorageDriver.delete('../../.env')` dan `/uploads/../../package.json` mengembalikan `false` tanpa menghapus berkas; `postService` & `productCrudService` menolak `body.image_url` invalid dengan `validation_error` (HTTP 400) dan mempertahankan aset Media Library yang terdaftar/terpakai saat update, single delete, maupun bulk delete.
+     - **Path traversal read favicon & Settings (`3a`):** `generateFaviconSet('../../.env')` dan `generateFaviconSet('/etc/passwd')` gagal tertutup tanpa membaca disk; `settingMediaService` melempar `SettingValidationError` untuk `site_favicon`/`site_logo_*` invalid dan tidak menulis path mentah ke `updates.site_favicon` saat Sharp gagal.
+     - **Aturan `.htaccess` (`4a`):** verifikasi direktif `Options -Indexes`, pengecualian `.well-known/acme-challenge/`, blokir dotfile dan direktori/berkas backend dengan `404` sebelum `-f`/`-d`, serta preservasi blok CloudLinux Passenger di `.github/workflows/deploy.yml`.
+     - **Anti-XSS dialog & `size-table.ejs` (`5a`):** render EJS `size-table.ejs` dengan payload `'` dan `"><img src=x onerror=alert(1)>` valid tanpa attribute breakout dan dapat di-`JSON.parse()` kembali; verifikasi `showAdminConfirm`/`showAdminAlert` memakai `text:` secara default (opt-in `isTrustedHtml: true` di `media-picker.js`) dan `showAdminToast` bebas `innerHTML` serta bebas hex inline.
+  2. Selaraskan `tests/test-admin-batch2-services.js` dan `tests/test-modul13-seo-audit.js` terhadap kontrak `express-session` baru.
+  3. Buat `tests/e2e/admin-security-hardening.spec.js` (Playwright) untuk QA regresi nyata: login -> logout (salinan cookie lama ditolak), ganti password (sesi perangkat kedua langsung terputus, browser aktif tetap menampilkan sukses), hapus kategori/produk/media-in-use (baris `\n` rapi & HTML media-in-use ter-escape tanpa eksekusi script), simpan & muat ulang tabel ukuran berisi karakter `'` dan `<img src=x onerror=...>`, pada viewport `320px` dan `1440px`, bahasa ID & EN, dengan 0 console error.
+- **Kontrak Data Eksplisit:** Seluruh data uji sementara (akun uji, produk/artikel uji, baris `sessions` uji, file dummy di `public/uploads/`) wajib dibersihkan dalam blok `finally`/`after`, serta `closeSessionStore()` & `pool.end()` dipanggil agar proses Node keluar bersih.
+- **Referensi Pola:** `tests/test-security-audit-fixes.js`, `tests/e2e/seo-content-analysis.spec.js`.
+- **Batasan Negatif:** Jangan mengubah kode produksi pada task ini (kecuali bug kecil pada helper tes); jangan menghapus atau mengubah konten CMS asli di database lokal.
+- **Skill Relevan:** `test-driven-development`, `security-and-hardening`.
+- **Verifikasi Deterministik:** `npm run lint && npm run lint:views && npm run lint:i18n && node --test tests/test-security-hardening-admin.js && npm test && npx playwright test tests/e2e/admin-security-hardening.spec.js`

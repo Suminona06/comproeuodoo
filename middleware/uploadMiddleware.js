@@ -6,6 +6,7 @@ import fs from 'fs';
 import { UPLOAD_CONFIG } from '../config/constants.js';
 import storage from '../config/storage.js';
 import logger from '../utils/logger.js';
+import { sanitizeSafePath } from '../utils/sanitizer.js';
 
 const memoryStorage = multer.memoryStorage();
 const tempDiskStorage = multer.diskStorage({
@@ -230,16 +231,24 @@ export const saveSettingUpload = async (file, prefix = 'setting') => {
 
 async function readFaviconSourceBuffer(source) {
   if (Buffer.isBuffer(source)) return source;
-  if (typeof source !== 'string' || !source.trim()) {
-    throw new Error('Sumber berkas favicon tidak valid.');
+  const safeUrl = sanitizeSafePath(source, '');
+  if (!safeUrl) {
+    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
   }
-  const trimmed = source.trim();
-  const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
-  const resolvedPath = path.isAbsolute(cleanPath) ? cleanPath : path.join(process.cwd(), 'public', cleanPath);
-  const altPath = path.join(process.cwd(), cleanPath);
-  if (fs.existsSync(resolvedPath)) return await fs.promises.readFile(resolvedPath);
-  if (fs.existsSync(altPath)) return await fs.promises.readFile(altPath);
-  throw new Error(`Berkas sumber favicon tidak ditemukan di: ${resolvedPath}`);
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const uploadsDir = path.resolve(publicDir, 'uploads');
+  const imagesDir = path.resolve(publicDir, 'images');
+  const resolvedPath = path.resolve(publicDir, safeUrl.slice(1));
+  const inAllowedDir = resolvedPath.startsWith(uploadsDir + path.sep)
+    || resolvedPath.startsWith(imagesDir + path.sep);
+  if (!inAllowedDir || !fs.existsSync(resolvedPath)) {
+    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+  }
+  const stat = await fs.promises.stat(resolvedPath);
+  if (!stat.isFile()) {
+    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+  }
+  return await fs.promises.readFile(resolvedPath);
 }
 
 async function syncRootFavicon(pngBuffer) {
