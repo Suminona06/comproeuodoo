@@ -52,23 +52,31 @@ export const userModel = {
     return new Date(user.locked_until) > new Date();
   },
 
-  async recordFailedAttempt(userId, currentAttempts) {
-    const nextAttempts = currentAttempts + 1;
-
-    if (nextAttempts >= 5) {
-      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
-      await execute(
-        'UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?',
-        [nextAttempts, lockedUntil, userId]
-      );
-      return { isLocked: true, lockedUntil, attemptsLeft: 0 };
-    }
-
+  async recordFailedAttempt(userId) {
     await execute(
-      'UPDATE users SET failed_attempts = ? WHERE id = ?',
-      [nextAttempts, userId]
+      `UPDATE users
+       SET locked_until = CASE
+             WHEN COALESCE(failed_attempts, 0) + 1 >= 5 THEN DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+             ELSE locked_until
+           END,
+           failed_attempts = COALESCE(failed_attempts, 0) + 1
+       WHERE id = ?`,
+      [userId]
     );
-    return { isLocked: false, lockedUntil: null, attemptsLeft: 5 - nextAttempts };
+    const rows = await query(
+      'SELECT failed_attempts, locked_until FROM users WHERE id = ? LIMIT 1',
+      [userId]
+    );
+    if (rows.length === 0) {
+      return { isLocked: false, lockedUntil: null, attemptsLeft: 0 };
+    }
+    const attempts = Number(rows[0].failed_attempts) || 0;
+    const isLocked = attempts >= 5;
+    return {
+      isLocked,
+      lockedUntil: isLocked ? rows[0].locked_until : null,
+      attemptsLeft: Math.max(0, 5 - attempts)
+    };
   },
 
   async resetFailedAttempts(userId) {

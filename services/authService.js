@@ -10,6 +10,9 @@ export const MIN_PASSWORD_LENGTH = 8;
 const BCRYPT_SALT_ROUNDS = 10;
 const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+const LOCK_DURATION_MINUTES = 15;
+const DUMMY_PASSWORD_HASH = '$2a$10$WVVoC0hxC/6G.OscfohjI.OybwUxe33EOG8PgPDM5vyaFEmWpnsSa';
+const GENERIC_AUTH_ERROR = 'Kombinasi email atau kata sandi tidak valid.';
 
 const asString = (val) => (typeof val === 'string' ? val : '');
 
@@ -93,30 +96,30 @@ export function validatePasswordChangeInput(rawBody) {
   return { currentPassword, newPassword };
 }
 
-async function resolveActiveFailedAttempts(model, user) {
-  if (!hasExpiredBruteForceLock(user, model)) {
-    return user.failed_attempts || 0;
+async function resetExpiredLockIfNeeded(model, user) {
+  if (hasExpiredBruteForceLock(user, model)) {
+    await model.resetFailedAttempts(user.id);
   }
-  await model.resetFailedAttempts(user.id);
-  return 0;
 }
 
-async function handleFailedLoginAttempt(model, user, currentAttempts) {
-  const attemptResult = await model.recordFailedAttempt(user.id, currentAttempts);
+async function handleFailedLoginAttempt(model, user, nowMs) {
+  const attemptResult = await model.recordFailedAttempt(user.id);
   if (attemptResult.isLocked) {
+    const lockedUntil = attemptResult.lockedUntil || (nowMs ?? Date.now()) + LOCK_DURATION_MINUTES * MINUTE_MS;
     return {
       status: 'locked',
-      statusCode: 403,
+      statusCode: 401,
       justLocked: true,
       email: user.email,
-      error: 'Akun terkunci selama 15 menit karena 5 kali kesalahan kata sandi berturut-turut.'
+      remainingMinutes: getRemainingLockMinutes(lockedUntil, nowMs),
+      error: GENERIC_AUTH_ERROR
     };
   }
   return {
     status: 'unauthorized',
     statusCode: 401,
     attemptsLeft: attemptResult.attemptsLeft,
-    error: `Kombinasi email atau kata sandi tidak valid. Sisa kesempatan: ${attemptResult.attemptsLeft} kali.`
+    error: GENERIC_AUTH_ERROR
   };
 }
 
@@ -136,25 +139,26 @@ export async function authenticateAdmin(rawBody, deps = {}) {
 
   const user = await model.findByEmail(input.email);
   if (!user) {
-    return { status: 'unauthorized', statusCode: 401, error: 'Kombinasi email atau kata sandi tidak valid.' };
+    await hasher.compare(input.password, DUMMY_PASSWORD_HASH);
+    return { status: 'unauthorized', statusCode: 401, error: GENERIC_AUTH_ERROR };
   }
 
   if (model.isAccountLocked(user)) {
     const remainingMinutes = getRemainingLockMinutes(user.locked_until, deps.nowMs);
     return {
       status: 'locked',
-      statusCode: 403,
+      statusCode: 401,
       justLocked: false,
       email: user.email,
       remainingMinutes,
-      error: `Akun terkunci sementara karena 5 kali percobaan gagal berturut-turut. Silakan coba kembali dalam ${remainingMinutes} menit.`
+      error: GENERIC_AUTH_ERROR
     };
   }
 
-  const currentAttempts = await resolveActiveFailedAttempts(model, user);
+  await resetExpiredLockIfNeeded(model, user);
   const isMatch = await hasher.compare(input.password, user.password_hash);
   if (!isMatch) {
-    return await handleFailedLoginAttempt(model, user, currentAttempts);
+    return await handleFailedLoginAttempt(model, user, deps.nowMs);
   }
 
   await model.resetFailedAttempts(user.id);
