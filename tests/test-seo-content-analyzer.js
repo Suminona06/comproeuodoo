@@ -248,6 +248,7 @@ describe('T-550: indonesianStemmer & seoContentAnalyzerService', () => {
     assert.equal(shortRes.grade, 'poor');
     assert.equal(shortRes.checks.find((c) => c.id === 'focus-keyphrase')?.status, 'poor');
     assert.equal(shortRes.checks.find((c) => c.id === 'title-keyphrase'), undefined);
+    assert.equal(shortRes.checks.find((c) => c.id === 'keyphrase-distribution'), undefined);
 
     const stopwordRes = await analyzeSeoContent({
       sourceType: 'page',
@@ -314,5 +315,137 @@ describe('T-550: indonesianStemmer & seoContentAnalyzerService', () => {
     assert.equal(byId.get('keyphrase-density')?.status, 'good');
     assert.ok(result.score >= 80, `Expected good score with affixed matches, got ${result.score}`);
     assert.equal(result.grade, 'good');
+  });
+
+  it('T-560: integrates keyphrase-distribution, internal/external links, and independent readability across page, product, and post (ID & EN)', async () => {
+    const idParagraphs = [
+      'Kami memproduksi kantong plastik ramah lingkungan untuk kebutuhan supermarket modern. Selain itu, bahan HDPE ini sangat kuat untuk penggunaan harian.',
+      'Oleh karena itu, banyak jaringan ritel memilih produksi kantong berkualitas tinggi dari pabrik kami. Kemudian, tim mutu kami memeriksa ketebalan setiap lembar.',
+      'Akhirnya, inovasi produksi kantong degradable membantu bisnis mengurangi jejak plastik secara nyata.'
+    ];
+    const enParagraphs = [
+      'We manufacture eco plastic bags for modern retail chains across the region. Moreover, our degradable resin keeps every bag durable for daily shopping.',
+      'Therefore, procurement teams select our eco plastic bags for consistent thickness and strength. Next, our engineers verify each batch before shipment.',
+      'Finally, reliable eco plastic bags support long-term sustainability targets for enterprise buyers.'
+    ];
+
+    const pageDeps = createStubContentDeps({
+      paragraphs: idParagraphs,
+      bodyText: idParagraphs.join(' '),
+      firstParagraph: idParagraphs[0],
+      links: {
+        internal: [{ href: '/products', text: 'Produk Kami' }],
+        external: [],
+        internalCount: 1,
+        externalCount: 0
+      }
+    });
+
+    const pageId = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Memproduksi Kantong Plastik Terbaik | PT Euodoo Plastic',
+      description: 'PT Euodoo memproduksi kantong plastik ramah lingkungan berkualitas tinggi untuk kebutuhan supermarket dan industri modern Indonesia.',
+      focusKeyphrase: 'produksi kantong',
+      secondaryKeywords: 'ramah lingkungan'
+    }, pageDeps);
+
+    const pageById = new Map(pageId.checks.map((c) => [c.id, c]));
+    assert.equal(pageById.get('keyphrase-distribution')?.status, 'good');
+    assert.equal(pageById.get('internal-links')?.status, 'good');
+    assert.equal(pageById.get('external-links')?.status, 'ok');
+    assert.equal(pageId.readability.isShortContent, false);
+    assert.equal(pageId.readability.checks.length, 5);
+    assert.equal(typeof pageId.readability.score, 'number');
+    assert.ok(['poor', 'ok', 'good'].includes(pageId.readability.grade));
+    assert.equal(
+      pageId.readability.summary.good + pageId.readability.summary.ok + pageId.readability.summary.poor,
+      pageId.readability.checks.length
+    );
+
+    const isolatedReadabilityRes = await analyzeSeoContent({
+      sourceType: 'page',
+      slot: 'home',
+      lang: 'id',
+      title: 'Memproduksi Kantong Plastik Terbaik | PT Euodoo Plastic',
+      description: 'PT Euodoo memproduksi kantong plastik ramah lingkungan berkualitas tinggi untuk kebutuhan supermarket dan industri modern Indonesia.',
+      focusKeyphrase: 'produksi kantong',
+      secondaryKeywords: 'ramah lingkungan'
+    }, {
+      ...pageDeps,
+      analyzeReadability: () => ({
+        score: 0,
+        grade: 'poor',
+        checks: [],
+        summary: { good: 0, ok: 0, poor: 5 },
+        metrics: {
+          sentenceCount: 0,
+          paragraphCount: 0,
+          longSentenceRatio: 0,
+          longParagraphCount: 0,
+          transitionRatio: 0,
+          passiveRatio: 0,
+          consecutiveStartsCount: 0
+        },
+        isShortContent: true
+      })
+    });
+    assert.equal(isolatedReadabilityRes.score, pageId.score, 'SEO score must stay independent from readability score');
+    assert.equal(isolatedReadabilityRes.readability.score, 0);
+
+    const productEn = await analyzeSeoContent({
+      sourceType: 'product',
+      entityId: 12,
+      lang: 'en',
+      title: 'Eco Plastic Bags for Modern Retail | PT Euodoo Plastic',
+      description: 'Durable eco plastic bags manufactured with degradable resin for supermarkets, wholesalers, and commercial packaging needs.',
+      focusKeyphrase: 'eco plastic bags',
+      heading: 'Eco Plastic Bags',
+      rawHtml: `<p>${enParagraphs[0]} <a href="/contact">Contact us</a></p><p>${enParagraphs[1]}</p><p>${enParagraphs[2]}</p>`,
+      coverImage: '/uploads/bag.webp',
+      coverAlt: 'Eco plastic bags sample'
+    }, createStubContentDeps());
+
+    const prodById = new Map(productEn.checks.map((c) => [c.id, c]));
+    assert.equal(prodById.get('keyphrase-distribution')?.status, 'good');
+    assert.equal(prodById.get('internal-links')?.status, 'good');
+    assert.equal(prodById.get('external-links')?.status, 'ok');
+    assert.equal(productEn.readability.isShortContent, false);
+    assert.equal(productEn.readability.checks.length, 5);
+    assert.equal(productEn.readability.metrics.paragraphCount, 3);
+
+    const postNoLinks = await analyzeSeoContent({
+      sourceType: 'post',
+      entityId: 55,
+      lang: 'id',
+      title: 'Panduan Memproduksi Kantong Ramah Lingkungan | PT Euodoo',
+      description: 'Pelajari proses memproduksi kantong ramah lingkungan untuk supermarket dan industri modern dengan standar mutu terpercaya.',
+      focusKeyphrase: 'produksi kantong',
+      heading: 'Panduan Memproduksi Kantong',
+      rawHtml: `<p>${idParagraphs[0]}</p><p>${idParagraphs[1]}</p><p>${idParagraphs[2]}</p>`
+    }, createStubContentDeps());
+    const postNoLinksById = new Map(postNoLinks.checks.map((c) => [c.id, c]));
+    assert.equal(postNoLinksById.get('internal-links')?.status, 'poor');
+    assert.equal(postNoLinksById.get('external-links')?.status, 'poor');
+
+    const postWithLinksEn = await analyzeSeoContent({
+      sourceType: 'post',
+      entityId: 56,
+      lang: 'en',
+      title: 'Guide to Eco Plastic Bags Manufacturing | PT Euodoo',
+      description: 'Read our practical guide on eco plastic bags manufacturing standards, testing workflows, and retail distribution.',
+      focusKeyphrase: 'eco plastic bags',
+      heading: 'Guide to Eco Plastic Bags',
+      rawHtml: `<p>${enParagraphs[0]} <a href="/products">Catalog</a></p><p>${enParagraphs[1]} <a href="https://example.org/research">Research</a></p><p>${enParagraphs[2]}</p>`
+    }, createStubContentDeps());
+    const postWithLinksById = new Map(postWithLinksEn.checks.map((c) => [c.id, c]));
+    assert.equal(postWithLinksById.get('keyphrase-distribution')?.status, 'good');
+    assert.equal(postWithLinksById.get('internal-links')?.status, 'good');
+    assert.equal(postWithLinksById.get('external-links')?.status, 'good');
+    assert.equal(postWithLinksEn.readability.checks.length, 5);
+    for (const check of postWithLinksEn.readability.checks) {
+      assert.equal(/<\/?[a-z][^>]*>/i.test(check.detail), false);
+    }
   });
 });

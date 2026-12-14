@@ -240,10 +240,17 @@ function findDuplicateBox(panel) {
   return panel.closest('.stg-seo-workspace')?.querySelector('[data-seo-dup-box]') || (slot ? document.querySelector(`[data-seo-dup-box][data-seo-slot="${slot}"]`) : null);
 }
 
+function formatConflictStatusTag(entityStatus) {
+  if (entityStatus === 'draft') return ' [Draft]';
+  if (entityStatus === 'inactive') return ' [Nonaktif]';
+  return '';
+}
+
 function createConflictNode(conflict) {
   const li = mkEl('li', 'stg-seo-audit-dup-item');
   const fieldText = conflict.matchedField === 'focusKeyphrase' ? 'Focus Keyphrase sama' : 'Judul SEO sama';
-  li.appendChild(mkEl('span', '', `${fieldText}: ${conflict.label || '-'} (${conflict.publicPath || '/'})`));
+  const statusTag = formatConflictStatusTag(conflict.entityStatus);
+  li.appendChild(mkEl('span', '', `${fieldText}: ${conflict.label || '-'}${statusTag} (${conflict.publicPath || '/'})`));
   const url = conflict.adminEditUrl;
   if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
     const link = mkEl('a', 'stg-seo-audit-dup-link', 'Buka editor');
@@ -364,16 +371,31 @@ function buildDuplicateModalConfig(conflicts) {
 }
 
 function extractModalConflicts(dupResult) {
-  if (typeof Swal === 'undefined' || !dupResult || !dupResult.hasConflict) return null;
+  if (!dupResult || !dupResult.hasConflict) return null;
   return Array.isArray(dupResult.conflicts) && dupResult.conflicts.length > 0 ? dupResult.conflicts : null;
+}
+
+function buildPlainConfirmMessage(conflicts) {
+  const lines = conflicts.slice(0, 5).map((item) => {
+    const fieldText = item.matchedField === 'focusKeyphrase' ? 'Focus Keyphrase sama' : 'Judul SEO sama';
+    return `- ${fieldText}: ${item.label || '-'}${formatConflictStatusTag(item.entityStatus)} (${item.publicPath || '/'})`;
+  });
+  return `Potensi Duplikasi SEO Terdeteksi:\n${lines.join('\n')}\n\nTetap simpan perubahan ini?`;
+}
+
+async function askDuplicateConfirmation(conflicts) {
+  if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+    const swalRes = await Swal.fire(buildDuplicateModalConfig(conflicts));
+    return Boolean(swalRes?.isConfirmed);
+  }
+  return typeof window.confirm === 'function' ? window.confirm(buildPlainConfirmMessage(conflicts)) : true;
 }
 
 export async function confirmSaveWithDuplicates(form, checkFn) {
   if (!form || form.dataset.seoDupConfirmed === '1' || typeof checkFn !== 'function') return true;
   const conflicts = extractModalConflicts(await checkFn().catch(() => null));
   if (!conflicts) return true;
-  const swalRes = await Swal.fire(buildDuplicateModalConfig(conflicts));
-  if (swalRes.isConfirmed) { form.dataset.seoDupConfirmed = '1'; form.submit(); return true; }
+  if (await askDuplicateConfirmation(conflicts)) { form.dataset.seoDupConfirmed = '1'; form.submit(); return true; }
   delete form.dataset.seoDupConfirmed;
   document.querySelector('[data-seo-dup-box]:not(.adm-d-none)')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   return false;

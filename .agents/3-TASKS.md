@@ -68,7 +68,7 @@
 
 ---
 
-### [ ] `T-560` `[Tier: Argon Medium]` Integrasikan Readability, Sebaran Keyphrase, & Audit Tautan ke Service & API Analyzer
+### [x] `T-560` `[DONE]` `[Tier: Argon Medium]` Integrasikan Readability, Sebaran Keyphrase, & Audit Tautan ke Service & API Analyzer
 - **Spec Terkait:** `.agents/tech/seo-analyzer.md`, `.agents/tech/seo-readability.md`
 - **File Terdampak (3 file):**
   1. `services/seoContentAnalyzerService.js`
@@ -91,7 +91,7 @@
 
 ---
 
-### [ ] `T-561` `[Tier: Hydrogen Medium]` Perluas Cakupan & Uji Regresi Cannibalization Guard (`FR-48`, Keputusan `3b`)
+### [x] `T-561` `[DONE]` `[Tier: Hydrogen Medium]` Perluas Cakupan & Uji Regresi Cannibalization Guard (`FR-48`, Keputusan `3b`)
 - **Spec Terkait:** `.agents/prd/seo-analyzer.md`, `.agents/tech/seo-analyzer.md`
 - **File Terdampak (3 file):**
   1. `services/seoCannibalizationService.js`
