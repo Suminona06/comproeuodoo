@@ -104,7 +104,7 @@
 
 ---
 
-### [ ] `T-571` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Baca Favicon & Validasi Logo Settings
+### [x] `T-571` `[DONE]` `[Tier: Argon Medium]` - Hardening Anti-Path Traversal Baca Favicon & Validasi Logo Settings
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `middleware/uploadMiddleware.js` (`readFaviconSourceBuffer`, baris 231-243) menerima path absolut/`../` dan memiliki fallback `altPath = path.join(process.cwd(), cleanPath)` ke root proyek; `services/settingMediaService.js` menyimpan `site_logo_header`, `site_logo_footer` (baris 20), dan `site_favicon` (baris 54) tanpa `sanitizeSafePath()`, serta menulis `updates.site_favicon = source` di blok `catch` (baris 79) saat Sharp/reader gagal.
 - **File Terdampak (2 file):**
   1. `middleware/uploadMiddleware.js`
@@ -125,7 +125,7 @@
 
 ---
 
-### [ ] `T-572` `[Tier: Hydrogen Medium]` - Hardening `.htaccess` cPanel & Verifikasi Deploy Workflow
+### [x] `T-572` `[DONE]` `[Tier: Hydrogen Medium]` - Hardening `.htaccess` cPanel & Verifikasi Deploy Workflow
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `.htaccess` (baris 14-17) menyajikan berkas/direktori disk secara langsung via `RewriteCond %{REQUEST_FILENAME} -f [OR] -d` -> `RewriteRule ^ - [L]` sementara `.github/workflows/deploy.yml` men-deploy seluruh repo ke `$HOME/staging.euodoo.co.id`, membuka risiko paparan langsung `.env`, `.git/`, `package.json`, `database/seeds/snapshot.json`, `config/`, dan kode backend.
 - **File Terdampak (2 file):**
   1. `.htaccess`

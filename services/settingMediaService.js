@@ -3,21 +3,36 @@ import path from 'node:path';
 import settingModel from '../models/settingModel.js';
 import { saveSettingUpload, generateFaviconSet } from '../middleware/uploadMiddleware.js';
 import logger from '../utils/logger.js';
+import { sanitizeSafePath } from '../utils/sanitizer.js';
+import { SettingValidationError } from './settingFooterService.js';
 
 const FAVICON_SIZES = [16, 32, 180, 192, 512];
 const LOGO_FIELDS = [
-  ['site_logo_header', 'logo_header_file', 'logo-header'],
-  ['site_logo_footer', 'logo_footer_file', 'logo-footer']
+  ['site_logo_header', 'logo_header_file', 'logo-header', 'logo header'],
+  ['site_logo_footer', 'logo_footer_file', 'logo-footer', 'logo footer']
 ];
 
 const getUploadedFile = (files, field) => (files && Array.isArray(files[field]) ? files[field][0] : null);
 
+function validateOptionalMediaPath(rawValue, fieldLabel) {
+  if (typeof rawValue !== 'string') {
+    throw new SettingValidationError(`Path ${fieldLabel} tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.`);
+  }
+  const trimmed = rawValue.trim();
+  if (!trimmed) return '';
+  const safePath = sanitizeSafePath(trimmed, '');
+  if (!safePath) {
+    throw new SettingValidationError(`Path ${fieldLabel} tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.`);
+  }
+  return safePath;
+}
+
 export async function applyLogoUpdates(updates, body, files, deps = {}) {
   const saveUpload = deps.saveSettingUpload || saveSettingUpload;
   const safeBody = body || {};
-  for (const [settingKey, fileField, uploadPrefix] of LOGO_FIELDS) {
+  for (const [settingKey, fileField, uploadPrefix, fieldLabel] of LOGO_FIELDS) {
     if (safeBody[settingKey] !== undefined) {
-      updates[settingKey] = String(safeBody[settingKey]).trim();
+      updates[settingKey] = validateOptionalMediaPath(safeBody[settingKey], fieldLabel);
     }
     const uploadedFile = getUploadedFile(files, fileField);
     if (!uploadedFile) continue;
@@ -49,12 +64,12 @@ async function resolveFaviconInput(updates, body, files, model) {
   if (uploadedFavicon) return { source: uploadedFavicon.buffer, isExplicit: true };
   if (body?.site_favicon === undefined) return { source: null, isExplicit: false };
 
+  const safeFavicon = validateOptionalMediaPath(body.site_favicon, 'favicon');
   const current = await model.getAll();
   const ready = hasFaviconPackage(current);
-  const raw = String(body.site_favicon).trim();
-  if (!raw) return { source: resolveFallbackFaviconSource(updates, current, ready), isExplicit: false };
-  if (ready && raw === (current.site_favicon_source || current.site_favicon)) return { source: null, isExplicit: false };
-  return { source: raw, isExplicit: true };
+  if (!safeFavicon) return { source: resolveFallbackFaviconSource(updates, current, ready), isExplicit: false };
+  if (ready && safeFavicon === (current.site_favicon_source || current.site_favicon)) return { source: null, isExplicit: false };
+  return { source: safeFavicon, isExplicit: true };
 }
 
 function storeFaviconSet(updates, faviconSet, source, isExplicit) {
@@ -76,6 +91,5 @@ export async function applyFaviconUpdates(updates, body, files, deps = {}) {
     storeFaviconSet(updates, faviconSet, source, isExplicit);
   } catch (faviconErr) {
     logger.warn(`Favicon generation error: ${faviconErr.message}`);
-    if (typeof source === 'string') updates.site_favicon = source;
   }
 }
