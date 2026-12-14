@@ -17,9 +17,19 @@
       : fallbackCanonical);
   const siteOriginMatch = /^https?:\/\/[^/]+/i.exec(canonicalUrl);
   const siteOrigin = siteOriginMatch ? siteOriginMatch[0] : 'https://euodoo.co.id';
+  const siteHomeUrl = currentLangCode === 'en' ? `${siteOrigin}/en` : siteOrigin;
   const schemaImage = (typeof seo !== 'undefined' && seo && seo.ogImage)
     ? seo.ogImage
     : (coverImg.startsWith('http') ? coverImg : `${siteOrigin}${coverImg}`);
+  const companyName = (typeof seo !== 'undefined' && seo && seo.companyName)
+    ? seo.companyName
+    : ((typeof settings !== 'undefined' && settings && settings.company_name) ? settings.company_name : 'PT Euodoo Plastic');
+  const orgLogoUrl = (typeof seo !== 'undefined' && seo && seo.orgLogoUrl)
+    ? seo.orgLogoUrl
+    : `${siteOrigin}/images/brands/brand-euodoo.webp`;
+  const articleDesc = postExcerpt || ((typeof seo !== 'undefined' && seo && seo.description) ? seo.description : '');
+  const publishedIso = post.published_at ? new Date(post.published_at).toISOString() : '';
+  const modifiedIso = post.updated_at ? new Date(post.updated_at).toISOString() : publishedIso;
 
   if (typeof seo !== 'undefined' && seo && typeof seo.addSchema === 'function') {
     seo.addSchema({
@@ -27,24 +37,37 @@
       '@type': 'Article',
       headline: postTitle || '',
       url: canonicalUrl,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl
+      },
       image: [schemaImage],
-      datePublished: post.published_at ? new Date(post.published_at).toISOString() : '',
-      dateModified: post.updated_at ? new Date(post.updated_at).toISOString() : (post.published_at ? new Date(post.published_at).toISOString() : ''),
+      datePublished: publishedIso,
+      dateModified: modifiedIso,
       author: {
         '@type': 'Organization',
-        name: 'PT Euodoo Plastic',
-        url: currentLangCode === 'en' ? `${siteOrigin}/en` : siteOrigin
+        name: companyName,
+        url: siteHomeUrl
       },
       publisher: {
         '@type': 'Organization',
-        name: 'PT Euodoo Plastic',
+        name: companyName,
         logo: {
           '@type': 'ImageObject',
-          url: `${siteOrigin}/images/logo.png`
+          url: orgLogoUrl
         }
       },
-      description: postExcerpt || ''
+      description: articleDesc
     });
+    if (typeof seo.buildBreadcrumbSchema === 'function') {
+      const homeLabel = typeof t === 'function' ? t('news_detail.breadcrumb_home') : (currentLangCode === 'en' ? 'Home' : 'Beranda');
+      const newsLabel = typeof t === 'function' ? t('news_detail.breadcrumb_news') : (currentLangCode === 'en' ? 'News' : 'Berita');
+      seo.addSchema(seo.buildBreadcrumbSchema([
+        { name: homeLabel, url: siteHomeUrl },
+        { name: newsLabel, url: `${siteOrigin}${toLocalePath('/news')}` },
+        { name: postTitle || '', url: canonicalUrl }
+      ]));
+    }
   }
 %>
 <%- include('../partials/header', { pageStyle: 'news-detail' }) %>

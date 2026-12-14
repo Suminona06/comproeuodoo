@@ -2,6 +2,14 @@ import { APP_CONFIG } from '../config/constants.js';
 import { safeJsonForHtml } from '../utils/sanitizer.js';
 import { buildAlternateUrls, stripLocalePrefix } from '../utils/localeUrl.js';
 import { resolvePageSeoMeta } from '../utils/pageSeoMeta.js';
+import {
+  resolveCompanyName,
+  resolveOrgLogo,
+  buildOrganizationSchema,
+  buildWebsiteSchema,
+  buildStaticPageSchema,
+  buildBreadcrumbSchema
+} from '../utils/seoSchemaBuilder.js';
 
 const DEFAULT_ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'euodoo.co.id', 'www.euodoo.co.id'];
 const HOST_HEADER_RE = /^[a-z0-9.-]+(:\d{1,5})?$/i;
@@ -42,76 +50,27 @@ export function resolveBaseUrl(req) {
   return `${resolveProtocol(req)}://${rawHost}`;
 }
 
-function isCardEnabled(val) {
-  return val !== '0' && val !== 0;
+function renderJsonLdScripts(schemas) {
+  if (schemas.length === 0) return '';
+  return schemas
+    .map((s) => `<script type="application/ld+json">\n${safeJsonForHtml(s, 2)}\n</script>`)
+    .join('\n');
 }
 
-function buildOrgAddresses(settings) {
-  const addresses = [];
-  if (isCardEnabled(settings.office_card_visible) && settings.office_address) {
-    addresses.push({ '@type': 'PostalAddress', streetAddress: settings.office_address, addressCountry: 'ID' });
-  }
-  if (isCardEnabled(settings.factory_card_visible) && settings.factory_address) {
-    addresses.push({ '@type': 'PostalAddress', streetAddress: settings.factory_address, addressCountry: 'ID' });
-  }
-  if (addresses.length > 0) return addresses;
-  return [{ '@type': 'PostalAddress', addressLocality: 'Bandung', postalCode: '40214', streetAddress: 'Jl. Paralon II No. 21 Cijerah', addressCountry: 'ID' }];
-}
-
-function buildOrgContactPoints(settings) {
-  const candidates = [
-    [settings.factory_card_visible, settings.factory_phone],
-    [settings.office_card_visible, settings.office_phone || settings.company_phone]
-  ];
-  const points = candidates
-    .filter(([visible, phone]) => isCardEnabled(visible) && phone)
-    .map(([, telephone]) => ({
-      '@type': 'ContactPoint',
-      telephone,
-      contactType: 'customer service',
-      availableLanguage: ['Indonesian', 'English']
-    }));
-  if (points.length > 0) return points;
-  return [{ '@type': 'ContactPoint', telephone: settings.company_phone || '+6222-6012519', contactType: 'customer service', availableLanguage: ['Indonesian', 'English'] }];
-}
-
-function resolveOrgLogo(baseUrl, settings) {
-  const raw = settings.site_logo_header || settings.site_logo_footer || '/images/brands/brand-euodoo.webp';
-  return raw.startsWith('/') ? `${baseUrl}${raw}` : raw;
-}
-
-function resolveOrgDescription(currentLang, settings) {
-  if (currentLang === 'en') {
-    return settings.footer_desc_en || settings.seo_meta_home_desc_en || settings.meta_description_en || '100% degradable eco-friendly HDPE and LLDPE plastic bags manufacturer based in Bandung, Indonesia.';
-  }
-  return settings.footer_desc_id || settings.seo_meta_home_desc_id || settings.meta_description_id || 'Produsen manufaktur kantong plastik ramah lingkungan 100% degradable HDPE dan LLDPE di Bandung, Indonesia.';
-}
-
-function buildOrganizationSchema(baseUrl, currentLang, settings = {}) {
-  const orgUrl = currentLang === 'en' ? `${baseUrl}/en` : baseUrl;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: settings.company_name || 'PT Euodoo Plastic',
-    alternateName: 'PT Euodoo',
-    url: orgUrl,
-    logo: resolveOrgLogo(baseUrl, settings),
-    description: resolveOrgDescription(currentLang, settings),
-    address: buildOrgAddresses(settings),
-    contactPoint: buildOrgContactPoints(settings)
-  };
-}
-
-function createSeoObject({ baseUrl, canonicalUrl, currentLang, alternateUrls, schemas, pageMeta, isAdmin }) {
+function createSeoObject(ctx) {
+  const { baseUrl, canonicalUrl, currentLang, alternateUrls, schemas, pageMeta, isAdmin, settings } = ctx;
   const title = pageMeta?.customTitle || '';
   const description = pageMeta?.customDescription || '';
   const ogImage = pageMeta?.customOgImage || `${baseUrl}/images/hero-factory-precision.webp`;
+  const companyName = resolveCompanyName(settings);
 
   return {
     title,
     description,
     keywords: 'kantong plastik ramah lingkungan, 100% degradable, oxium, kantong belanja hdpe, lldpe industri, karung woven, pt euodoo',
-    author: 'PT Euodoo Plastic',
+    author: companyName,
+    companyName,
+    orgLogoUrl: resolveOrgLogo(baseUrl, settings),
     robots: isAdmin ? 'noindex, nofollow' : 'index, follow',
     canonicalUrl,
     ogType: 'website',
@@ -121,14 +80,12 @@ function createSeoObject({ baseUrl, canonicalUrl, currentLang, alternateUrls, sc
     currentLang,
     alternateUrls,
     schemas,
+    buildBreadcrumbSchema,
     addSchema(schemaObj) {
       if (schemaObj) schemas.push(schemaObj);
     },
     renderJsonLd() {
-      if (schemas.length === 0) return '';
-      return schemas
-        .map((s) => `<script type="application/ld+json">\n${safeJsonForHtml(s, 2)}\n</script>`)
-        .join('\n');
+      return renderJsonLdScripts(schemas);
     }
   };
 }
@@ -161,9 +118,16 @@ function resolvePageMetaIfPublic(isAdmin, canonicalPath, currentLang, settings, 
   return resolvePageSeoMeta(canonicalPath, currentLang, settings, baseUrl);
 }
 
-function resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings) {
-  if (isAdmin || canonicalPath !== '/') return [];
-  return [buildOrganizationSchema(baseUrl, currentLang, settings)];
+function resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings, pageMeta) {
+  if (isAdmin) return [];
+  if (canonicalPath === '/') {
+    return [
+      buildOrganizationSchema(baseUrl, currentLang, settings),
+      buildWebsiteSchema(baseUrl, currentLang, settings)
+    ];
+  }
+  const staticSchema = buildStaticPageSchema(canonicalPath, baseUrl, currentLang, settings, pageMeta);
+  return staticSchema ? [staticSchema] : [];
 }
 
 /**
@@ -180,7 +144,7 @@ export const seoMiddleware = (req, res, next) => {
   const canonicalUrl = resolveCanonicalUrl(baseUrl, rawPath, currentLang, alternateUrls, isAdmin);
   const settings = res.locals?.settings || {};
   const pageMeta = resolvePageMetaIfPublic(isAdmin, canonicalPath, currentLang, settings, baseUrl);
-  const schemas = resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings);
+  const schemas = resolveInitialSchemas(isAdmin, canonicalPath, baseUrl, currentLang, settings, pageMeta);
 
   res.locals.seo = createSeoObject({
     baseUrl,
@@ -189,7 +153,8 @@ export const seoMiddleware = (req, res, next) => {
     alternateUrls,
     schemas,
     pageMeta,
-    isAdmin
+    isAdmin,
+    settings
   });
   next();
 };

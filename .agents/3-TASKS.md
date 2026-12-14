@@ -112,7 +112,7 @@
 
 ---
 
-### [ ] `T-562` `[Tier: Argon Medium]` Perbaikan & Pelengkapan JSON-LD Dinamis Frontend (`WebSite`, `Article`, Halaman Statis, & `BreadcrumbList`, Keputusan `4b`)
+### [x] `T-562` `[DONE]` `[Tier: Argon Medium]` Perbaikan & Pelengkapan JSON-LD Dinamis Frontend (`WebSite`, `Article`, Halaman Statis, & `BreadcrumbList`, Keputusan `4b`)
 - **Spec Terkait:** `.agents/prd/seo-security.md`, `.agents/tech/seo-structured-data.md`
 - **Dugaan Akar Masalah:**
   - Bug A.1: `resolveInitialSchemas` di `middleware/seoMiddleware.js` (baris 164-167) hanya memanggil `buildOrganizationSchema` untuk `canonicalPath === '/'` dan belum menginjeksi `WebSite`.

@@ -258,7 +258,17 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta inject
       canonicalPath: '/products',
       settings
     });
-    assert.equal(productsSeo.renderJsonLd(), '');
+    const productsSchema = parseOrganizationSchema(productsSeo);
+    assert.equal(productsSchema['@type'], 'CollectionPage');
+    assert.equal(productsSchema.url, 'https://euodoo.co.id/en/products');
+
+    const detailSeo = runSeoMiddleware({
+      originalUrl: '/en/products/hdpe-bag',
+      lang: 'en',
+      canonicalPath: '/products/hdpe-bag',
+      settings
+    });
+    assert.equal(detailSeo.renderJsonLd(), '');
   });
 
   it('applies custom title verbatim (no auto-append), description, and absolute ogImage across all 5 pages', () => {
