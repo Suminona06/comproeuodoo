@@ -27,6 +27,15 @@ function validateOptionalMediaPath(rawValue, fieldLabel) {
   return safePath;
 }
 
+async function uploadSettingAsset(saveUpload, uploadedFile, uploadPrefix, fieldLabel) {
+  try {
+    return await saveUpload(uploadedFile, uploadPrefix);
+  } catch (err) {
+    if (err instanceof SettingValidationError) throw err;
+    throw new SettingValidationError(`Unggahan ${fieldLabel} tidak valid: ${err.message}`);
+  }
+}
+
 export async function applyLogoUpdates(updates, body, files, deps = {}) {
   const saveUpload = deps.saveSettingUpload || saveSettingUpload;
   const safeBody = body || {};
@@ -36,7 +45,7 @@ export async function applyLogoUpdates(updates, body, files, deps = {}) {
     }
     const uploadedFile = getUploadedFile(files, fileField);
     if (!uploadedFile) continue;
-    const savedUrl = await saveUpload(uploadedFile, uploadPrefix);
+    const savedUrl = await uploadSettingAsset(saveUpload, uploadedFile, uploadPrefix, fieldLabel);
     if (savedUrl) updates[settingKey] = savedUrl;
   }
 }

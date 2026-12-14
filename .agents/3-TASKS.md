@@ -55,7 +55,7 @@
   - `node --test tests/test-admin-batch2-services.js`
   - `node --test tests/test-security-hardening-admin.js`
 
-### [ ] T-577 `[Tier: Argon Medium]` - Validasi Magic Bytes Upload Non-Sharp & Re-encode PNG di `uploadMiddleware.js`
+### [DONE] T-577 `[Tier: Argon Medium]` - Validasi Magic Bytes Upload Non-Sharp & Re-encode PNG di `uploadMiddleware.js`
 - **File Terdampak:** `middleware/uploadMiddleware.js`, `services/settingMediaService.js`
 - **Akar Masalah:** `mediaFilter` di `middleware/uploadMiddleware.js` L58-75 hanya memeriksa ekstensi dan `file.mimetype` dari klien; `saveVideoFile` (L167), `saveDocumentFile` (L176), serta `saveSettingUpload` (L217-227 untuk `.ico` & `.png`) langsung menyimpan byte mentah tanpa memeriksa signature biner atau memproses ulang `.png` melalui Sharp.
 - **Langkah Pengerjaan:**
