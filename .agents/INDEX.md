@@ -5,7 +5,7 @@
 ## 1. Dokumen Utama & Alur Kerja
 - [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 566 task terarsip `T-01`..`T-566`).
+- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (8 Task Open `T-567`..`T-574`; 566 task terarsip `T-01`..`T-566`).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -32,6 +32,7 @@
 | **Public Footer** | ACTIVE | 2026-12-09 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
 | **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-09 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-12-09 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
+| **Admin Auth & Storage Security** | ACTIVE | 2026-12-14 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
 | **Admin Products & RFQ** | ACTIVE | 2026-12-09 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-12-07 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
 | **Admin UI Pagination** | ACTIVE | 2026-11-30 | [prd/admin-ui-pagination.md](prd/admin-ui-pagination.md) | [tech/admin-ui-pagination.md](tech/admin-ui-pagination.md) | `views/partials/pagination.ejs`, `public/css/admin/pagination.css`, `public/js/pagination.js` |

@@ -3,7 +3,7 @@ Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: routes/adminRoutes.js
 # Tech Spec: Modul Admin & CMS (Admin CMS & Users)
 
 ## 1. Arsitektur & Keamanan Autentikasi
-Modul Admin CMS mengamankan akses backoffice melalui JWT (JSON Web Token) yang disimpan dalam Cookie HttpOnly, validasi peran RBAC, pembatasan serangan brute-force, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ).
+Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`express-session` + `express-mysql-session`), validasi peran RBAC langsung terhadap database, pembatasan serangan brute-force, penjaga batas path storage, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ) `[PENDING T-567..T-570]`.
 
 - **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1-3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `lead`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`) mengikuti `Route -> Controller -> Service -> Model` dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)).
 
@@ -32,43 +32,10 @@ Modul Admin CMS mengamankan akses backoffice melalui JWT (JSON Web Token) yang d
 
 ---
 
-## 3. Skema Data Terkait
+## 3. Skema Data, Sesi MySQL, RBAC & Batas Storage
 
-### Tabel `users`
-*File Migrasi:* `database/migrations/001_create_initial_schema.sql`, `003_upgrade_v2_schema.sql`
-
-| Kolom | Tipe | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `INT` | NO | Auto Inc | Primary Key |
-| `name` | `VARCHAR(100)` | NO | - | Nama lengkap staf |
-| `email` | `VARCHAR(150)` | NO | - | Unique email kredensial login |
-| `password_hash` | `VARCHAR(255)` | NO | - | Hash kata sandi bcrypt |
-| `role` | `ENUM('superadmin','admin','editor')` | YES | `'admin'` | Hak akses RBAC pengguna |
-| `failed_attempts`| `INT` | YES | `0` | Counter kesalahan login berturut-turut |
-| `locked_until` | `DATETIME` | YES | NULL | Stempel waktu kedaluwarsa akun terkunci |
-| `created_at` | `TIMESTAMP` | YES | Current Time | Waktu pembuatan akun |
-| `updated_at` | `TIMESTAMP` | YES | Current Time | Waktu update terakhir |
-
----
-
-## 4. Mekanisme Keamanan Sesi & RBAC
-
-1. **Penerbitan Token JWT & `services/authService.js`:**
-   - Saat login sukses, `services/authService.js` menerbitkan token JWT yang memuat payload `{ id, email, name, role }` serta opsi cookie sesi (`httpOnly: true`, `sameSite: 'lax'`, `secure: process.env.NODE_ENV === 'production'`, `maxAge: 3600000` / 1 jam), dan `controllers/admin/authController.js` memasangnya pada cookie `token`.
-   - Pada pergantian kata sandi (`authService.changeAdminPassword`), nilai `new_password` divalidasi secara konsisten dengan nilai yang di-hash (menolak input kosong/hanya spasi, `< 8` karakter tanpa memotong spasi valid secara diam-diam, ketidaksesuaian konfirmasi, serta kata sandi baru yang sama persis dengan kata sandi lama).
-2. **Middleware Verifikasi (`authMiddleware.js`):**
-   - Membaca token dari cookie. Jika valid, payload didekode dan disimpan ke `req.user` serta `res.locals.currentUser`.
-   - Jika token tidak valid atau kedaluwarsa, pengguna diarahkan ke `/admin/login`.
-3. **Middleware Peran (`roleMiddleware.js`):**
-   - Menerima parameter array peran yang diizinkan (misal `roleMiddleware(['superadmin'])`).
-   - Jika `req.user.role` tidak memenuhi syarat, server langsung merespons dengan HTTP 403 Forbidden (`views/admin/403.ejs`).
-4. **Proteksi Brute-Force & Reset Counter Kedaluwarsa:**
-   - Setelah 5 kali gagal memasukkan kata sandi, kolom `locked_until` diisi `NOW() + INTERVAL 15 MINUTE`.
-   - Selama masa terkunci, sistem menolak seluruh upaya login untuk akun tersebut dan mengembalikan pesan error countdown sisa menit.
-   - Apabila masa `locked_until` telah lewat (`!userModel.isAccountLocked(user)`) namun `user.locked_until !== null` atau `user.failed_attempts >= 5`, `authService` mereset counter kesalahan sebelumnya ke `0` terlebih dahulu sehingga kegagalan baru dihitung mulai dari percobaan ke-1 (`attemptsLeft: 4`).
-5. **Proteksi Noindex Total (`FR-35`):**
-   - `app.js` memasang header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` di `/admin` sebelum `csrfProtection`, sehingga mencakup seluruh rute admin, `loginLimiter`, `requireAuth`, `roleMiddleware`, CSRF HTML/JSON, API JSON, ekspor CSV, serta error 401/403/429/404/500.
-   - `views/admin/login.ejs`, `views/partials/admin-header.ejs`, `views/admin/403.ejs`, serta fallback HTML `csrfMiddleware.js`/`roleMiddleware.js`/`errorHandler.js` wajib menyertakan `<meta name="robots" content="noindex, nofollow">` (detail pada [tech/seo-security.md](seo-security.md)).
+- **Skema `users` & `sessions`, `express-session` + `express-mysql-session`, pencabutan sesi instan (logout, ganti password dengan regenerasi browser aktif, ubah role/email/password, hapus akun), brute-force lock, serta penjaga batas `LocalStorageDriver.delete()` & `deleteOrphanUploadFile()`** dirinci lengkap pada sub-modul [tech/admin-auth-security.md](admin-auth-security.md) `[PENDING T-567..T-570]`.
+- **Proteksi Noindex Total (`FR-35`):** `app.js` memasang header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` beserta `Cache-Control: no-store, no-cache, must-revalidate, private` di `/admin` sebelum `sessionMiddleware`, `csrfProtection`, `loginLimiter`, `requireAuth`, dan `roleMiddleware`; seluruh view admin & fallback HTML menyertakan `<meta name="robots" content="noindex, nofollow">` ([tech/seo-security.md](seo-security.md)).
 
 ---
 
