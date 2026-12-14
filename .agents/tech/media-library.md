@@ -17,8 +17,8 @@ Modul Media Library mengelola alur unggah berkas, kompresi gambar otomatis ke fo
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/admin/media` | `mediaController.index` | `requireAuth`, `roleMiddleware(['superadmin','admin','editor'])` | Antarmuka galeri berkas via `mediaService.getMediaLibraryViewData` |
 | `GET` | `/admin/media/api`, `/admin/api/media` | `mediaController.apiList` | `requireAuth`, `roleMiddleware` | API JSON daftar berkas untuk picker via `mediaService.getMediaPickerList` |
-| `POST` | `/admin/media/upload` | `mediaController.upload` | `requireAuth`, `roleMiddleware`, `uploadLargeMedia.single('file')` | Upload form via `mediaService.uploadAndCreateMedia` + `cleanupTempFile` |
-| `POST` | `/admin/api/media/upload`| `mediaController.apiUpload`| `requireAuth`, `roleMiddleware`, `uploadLargeMedia.single('file')` | Upload asinkron picker via `mediaService.uploadAndCreateMedia` + `cleanupTempFile` |
+| `POST` | `/admin/media/upload` | `mediaController.upload` | `requireAuth`, `roleMiddleware`, `uploadLargeMedia.single('file')`, `verifyCsrfToken` | `[PENDING T-588]` Upload form via `mediaService.uploadAndCreateMedia` + `cleanupTempFile` |
+| `POST` | `/admin/api/media/upload`| `mediaController.apiUpload`| `requireAuth`, `roleMiddleware`, `uploadLargeMedia.single('file')`, `verifyCsrfToken` | `[PENDING T-588]` Upload asinkron picker via `mediaService.uploadAndCreateMedia` + `cleanupTempFile` |
 | `POST` | `/admin/media/youtube` | `mediaController.addYoutube`| `requireAuth`, `roleMiddleware` | Daftarkan video YouTube via `mediaService.registerYoutubeMedia` |
 | `POST` | `/admin/api/media/check-usage`| `mediaController.apiCheckUsage`| `requireAuth`, `roleMiddleware` | Audit penggunaan via `mediaService.checkMediaUsage` |
 | `POST` / `DELETE` | `/admin/media/:id/delete`, `/admin/api/media/:id` | `mediaController.destroy` | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | Hapus berkas via `mediaService.deleteMediaItem` (`200/404/409/500`, dukung `force=true`) |
@@ -47,10 +47,11 @@ Modul Media Library mengelola alur unggah berkas, kompresi gambar otomatis ke fo
 ---
 
 ## 4. Pipeline Pemrosesan Sharp WebP & Driver Penyimpanan
-1. **Validasi Multer (`uploadMiddleware.js`):**
-   - Batas ukuran berkas maksimal: 30 MB (`UPLOAD_CONFIG.MAX_MEDIA_STREAM_SIZE` pada `uploadLargeMedia`).
+1. **Validasi Multer, Magic Bytes & CSRF (`uploadMiddleware.js`):**
+   - `[PENDING T-575]` Menggunakan `multer@^2.x` dengan batas berkas maksimal 30 MB (`UPLOAD_CONFIG.MAX_MEDIA_STREAM_SIZE` pada `uploadLargeMedia`).
    - MIME Whitelist: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/x-icon`, `image/vnd.microsoft.icon`, `video/mp4`, `video/webm`, `application/pdf` (SVG ditolak oleh `isSvgUpload` demi mencegah stored XSS).
-   - `uploadLargeMedia` menggunakan `tempDiskStorage` (`os.tmpdir()`) dan selalu dibersihkan via `cleanupTempFile(req.file)` di blok `finally`; unggah banyak (*multi-upload*) di Universal Media Picker maupun `/admin/media` mengirim antrean berkas **satu per satu secara berurutan** dari klien ke `POST /admin/api/media/upload` dengan header `X-CSRF-Token` dan `FormData` (`_csrf`, `file`) tanpa endpoint batch baru.
+   - `[PENDING T-577]` **Validasi Magic Bytes Biner:** Selain pemrosesan Sharp untuk raster, berkas non-Sharp (`saveVideoFile`, `saveDocumentFile`, `saveSettingUpload`) wajib lolos pembacaan header awal (baik dari `Buffer` maupun path temp `uploadLargeMedia`): PDF (`%PDF-`), MP4 (`ftyp` di offset 4..7), WebM (`1A 45 DF A3`), PNG (`89 50 4E 47 0D 0A 1A 0A` + re-encode Sharp di `saveSettingUpload`), dan ICO (`00 00 01 00` + entry `>= 1`). Penolakan pada temp file wajib memanggil `cleanupTempFile`.
+   - `[PENDING T-588]` `uploadLargeMedia` memakai `tempDiskStorage` (`os.tmpdir()`) diikuti `verifyCsrfToken` tepat sesudah `multer` (`cleanupTempFile` bila gagal) dan selalu dibersihkan via `cleanupTempFile(req.file)` di blok `finally`; unggah banyak di picker/media mengirim berkas berurutan ke `POST /admin/api/media/upload` dengan header `X-CSRF-Token` dan `FormData` (`_csrf`, `file`).
 2. **Transformasi Sharp:**
    - Gambar raster otomatis dikonversi ke WebP kualitas 82% dengan metadata orientasi EXIF dipertahankan (`.rotate()`).
    - Dimensi gambar dibatasi maksimal lebar 1920px untuk gambar banner/konten.
