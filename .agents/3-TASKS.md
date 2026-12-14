@@ -223,7 +223,7 @@
 
 ---
 
-### [ ] `T-566` `[Tier: Argon Medium]` Uji E2E Playwright & Regresi Lintas Viewport (Admin Panel SEO & Halaman Publik Multilingual)
+### [x] `T-566` `[DONE]` `[Tier: Argon Medium]` Uji E2E Playwright & Regresi Lintas Viewport (Admin Panel SEO & Halaman Publik Multilingual)
 - **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/seo-structured-data.md`
 - **File Terdampak (2 file):**
   1. `tests/e2e/seo-content-analysis.spec.js`
