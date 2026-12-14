@@ -2,6 +2,8 @@ Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/se
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
+*Rincian kontrak builder JSON-LD 7 tipe rute publik (`utils/seoSchemaBuilder.js`) berada pada [tech/seo-structured-data.md](seo-structured-data.md).*
+
 ## 1. Arsitektur & Komponen
 Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform melalui middleware injeksi metadata otomatis, generator sitemap/robots dinamis, serta lapisan pengaman Helmet, CSRF, dan Turnstile.
 
@@ -32,15 +34,16 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
    - `ogImage`: custom `og_image` halaman/entitas (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar utama/galeri/cover entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp`.
    - `canonicalUrl` & `alternateUrls`: dibangun berbasis path bersih oleh `buildAlternateUrls(baseUrl, canonicalPath)` (`id` & `xDefault` tanpa prefix, `en` berprefix `/en`, 0 `?lang=`). `publicProductService.js` & `news-detail.ejs` menyertakan prefix `/en` pada `canonicalUrl` saat `currentLang === 'en'`.
    - `robots`: default `'index, follow'`; otomatis `'noindex, nofollow'` pada `/admin` dan `/admin/*` (dan `'noindex, follow'` pada katalog terfilter).
-   - `jsonld`: `Organization` diinjeksi pada `canonicalPath === '/'` (mencakup `/` **dan** `/en`), dengan `description` & `url` sadar bahasa; dilewati pada `/admin*`.
+   - `jsonld` `[PENDING T-562]`: diinjeksi dari `utils/seoSchemaBuilder.js` (seluruh 5 halaman statis + helper untuk detail produk/berita; dilewati pada `/admin*`; detail di [tech/seo-structured-data.md](seo-structured-data.md)).
    - `resolvePublicPageKey()` pada `views/partials/head.ejs` men-strip prefix `/en` sebelum memetakan `PUBLIC_PAGE_STYLES` agar rute EN tidak jatuh ke `'404'`.
 
 ---
 
 ## 4. Generator Sitemap & Robots
-1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
+1. **`sitemap.xml` (`utils/sitemapGenerator.js`) `[PENDING T-563]`:**
    - Mengambil 5 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin` dan tanpa `/capabilities`.
    - Menerbitkan pasangan 2 blok `<url>` per rute (versi ID tanpa prefix & versi EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) berbasis path bersih tanpa `?lang=`.
+   - Normalisasi `<loc>` Beranda ID pada `renderBilingualUrlPair` wajib 100% identik karakter-per-karakter dengan `buildAlternateUrls` dan `<link rel="canonical">` pada HTML publik.
 2. **`robots.txt` & `sitemap.xml` (`controllers/public/seoController.js`):**
    - Menggunakan `resolveBaseUrl(req)` (menghormati `APP_BASE_URL` & `ALLOWED_HOSTS`) serta mempertahankan aturan `Disallow: /admin`, `Disallow: /admin/*`, `Disallow: /api/*`, dan `Sitemap: <APP_BASE_URL>/sitemap.xml`.
 
@@ -51,10 +54,5 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 - **Header & Meta Noindex Rute Admin (`FR-35`):**
   - `app.js` memasang middleware `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` pada mount `/admin` **sebelum** `csrfProtection`, `loginLimiter`, `requireAuth`, `roleMiddleware`, `notFoundHandler`, dan `errorHandler`, sehingga berlaku pada seluruh status kode (`200`, `302`, `400`, `401`, `403`, `429`, `404`, `500`), HTML, JSON API, maupun ekspor CSV di `/admin` dan `/admin/*`.
   - Tag `<meta name="robots" content="noindex, nofollow">` wajib hadir pada `views/admin/login.ejs`, `views/partials/admin-header.ejs`, `views/admin/403.ejs`, serta HTML fallback di `csrfMiddleware.js`, `roleMiddleware.js`, dan `errorHandler.js`.
-- **Verifikasi Cloudflare Turnstile (`utils/turnstileVerifier.js`):**
-  - Mengirimkan token `cf-turnstile-response` dari formulir POST publik ke endpoint Cloudflare: `https://challenges.cloudflare.com/turnstile/v0/siteverify`.
-  - Menggunakan `TURNSTILE_SECRET_KEY` dari environment. Jika token tidak valid, request ditolak dengan pesan peringatan bot.
-- **CSRF Token:** Token di-generate menggunakan `crypto.randomBytes(32)` dan diverifikasi pada seluruh rute mutasi state (`POST`, `PUT`, `DELETE`).
-- **Rate Limiting:**
-  - `loginLimiter`: Max 5 request per 15 menit untuk `/admin/login`.
-  - `leadLimiter`: Max 10 request per 15 menit untuk `/contact` dan `/leads`.
+- **Verifikasi Cloudflare Turnstile (`utils/turnstileVerifier.js`):** Mengirimkan token `cf-turnstile-response` ke `https://challenges.cloudflare.com/turnstile/v0/siteverify` dengan `TURNSTILE_SECRET_KEY`.
+- **CSRF Token & Rate Limiting:** CSRF via `crypto.randomBytes(32)` pada seluruh mutasi (`POST`, `PUT`, `DELETE`); `loginLimiter` maks 5/15 mnt (`/admin/login`), `leadLimiter` maks 10/15 mnt (`/contact`, `/leads`).

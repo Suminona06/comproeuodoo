@@ -1,9 +1,9 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-11 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-11 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
 ## 1. Ringkasan & Ruang Lingkup
-Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari internasional/lokal, penegakan metadata terstruktur, serta perlindungan aplikasi dari serangan spam, brute-force, dan injeksi data.
+Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari internasional/lokal, penegakan metadata terstruktur (JSON-LD), URL multi-bahasa bersih, serta perlindungan aplikasi dari serangan spam, brute-force, dan injeksi data. Pengaturan panel SEO CMS (`FR-43`, `FR-45`) dirinci di [prd/settings-seo.md](settings-seo.md), dan mesin analisis konten (`FR-46..FR-50`) di [prd/seo-analyzer.md](seo-analyzer.md).
 
 ---
 
@@ -18,41 +18,31 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
   - Petunjuk Robots (`index, follow` atau `noindex, nofollow`).
 - Middleware SEO menginjeksi `<title>`, `<meta name="description">`, Open Graph (`og:title`, `og:description`, `og:image`, `og:url`), Twitter Card, serta `hreflang` (`id`, `en`, `x-default`) berbasis path bersih (`/en/...`).
 
-### FR-21: Generator Otomatis Sitemap.xml & Robots.txt
-- `/sitemap.xml`: XML dinamis seluruh URL aktif statis, produk, dan artikel versi ID & EN (`/en/...`) lengkap dengan `lastmod` dan `xhtml:link` alternate timbal balik (`id`, `en`, `x-default`) tanpa `?lang=` dan tanpa `/admin`.
+### FR-21: Generator Otomatis Sitemap.xml & Robots.txt `[PENDING T-563]`
+- `/sitemap.xml`: XML dinamis seluruh URL aktif statis, produk, dan artikel versi ID & EN (`/en/...`) lengkap dengan `lastmod` dan `xhtml:link` alternate timbal balik (`id`, `en`, `x-default`) tanpa `?lang=` dan tanpa `/admin`. Seluruh `<loc>` dan `xhtml:link` wajib selaras karakter-per-karakter dengan `<link rel="canonical">` & `hreflang` pada output HTML publik.
 - `/robots.txt`: mengizinkan rute publik, mempertahankan `Disallow: /admin` & `Disallow: /admin/*`, serta merujuk sitemap berbasis `resolveBaseUrl`.
 
-### FR-43: Meta Title, Description (ID/EN), & OG Image 5 Halaman Publik
-- Halaman admin khusus **`SEO Settings`** di `/admin/seo-settings` (khusus Superadmin, tabel `settings`, tanpa DDL baru) untuk **5 halaman**: **Homepage**, **Products**, **About Us**, **News**, dan **Contact** (25 key; slot Capabilities dihapus).
-- Per halaman: **Meta Title (ID/EN)** maks `70` char, **Meta Description (ID/EN)** maks `160` char, dan **OG Image** opsional via Universal Media Picker (`1200x630`), lengkap dengan live counter dan sanitasi HTML.
-- Meta Title kustom dirender **persis apa adanya** (tanpa auto-append `| PT Euodoo Plastic`); field kosong otomatis fallback ke default sistem. Nilai dinamis mengisi `<title>`, `meta[name="description"]`, `og:*` (URL absolut `og:image`), dan `twitter:*` tanpa menimpa detail `/products/:slug` & `/news/:slug`.
-
-### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih
+### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih `[PENDING T-562, T-563]`
 - ID memakai URL tanpa prefix; EN memakai prefix `/en/...` (`/en`, `/en/products`, `/en/products/:slug`, `/en/about`, `/en/news`, `/en/news/:slug`, `/en/contact`).
 - URL selalu menang atas cookie (`/` selalu ID, `/en` selalu EN); `GET`/`HEAD` `?lang=en|id` redirect **301** ke path bersih target; `/lang/:code` redirect **302** ke padanan path bahasa target (anti-open-redirect).
-- `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD (`Organization` di `/` & `/en`, `Product`, `Article`), `/sitemap.xml`, switcher ID/EN, seluruh tautan internal publik, filter AJAX produk/berita, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
-
-### FR-45: Panel SEO Terpadu (OG Image, Counter 70/160, & Live Preview) Produk & Artikel
-- Form tambah/edit Produk (`/admin/products/create`, `/admin/products/:id/edit`) dan Artikel (`/admin/posts/create`, `/admin/posts/:id/edit`) memakai blok Pengaturan SEO 2 kolom (1 kolom `<= 1024px`) seragam `/admin/seo-settings`: kiri form `Judul SEO (ID/EN)` (`<= 70`), `Deskripsi SEO (ID/EN)` (`<= 160`), dan `Gambar OG (1200x630)` via Media Picker; kanan **Pratinjau Langsung** (SERP + OG Card + toggle `ID`/`EN`).
-- Perluasan Focus/Secondary Keywords, Live SEO Score `0-100`, peringatan piksel SERP, dan *Cannibalization Guard* (`FR-46..FR-48`) dirinci pada [prd/seo-analyzer.md](seo-analyzer.md).
+- `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD seluruh 7 tipe rute publik, `/sitemap.xml`, switcher ID/EN, seluruh tautan internal publik, filter AJAX produk/berita, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
 
 ### FR-35: Proteksi Noindex Total Area Admin (`/admin`, `/admin/login`, `/admin/*`)
-- Seluruh rute dan respons `/admin`, `/admin/login`, dan `/admin/*` (halaman login, dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF HTML/JSON pada `/admin/*`, JSON API admin, serta ekspor CSV) wajib mengirim HTTP header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` agar tidak diindeks oleh mesin pencari mana pun.
+- Seluruh rute dan respons `/admin`, `/admin/login`, dan `/admin/*` (halaman login, dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF HTML/JSON pada `/admin/*`, JSON API admin, serta ekspor CSV) wajib mengirim HTTP header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
 - Seluruh template head admin (`views/admin/login.ejs`, `views/partials/admin-header.ejs`, `views/admin/403.ejs`) serta respons HTML fallback error/CSRF untuk jalur `/admin*` wajib menyertakan `<meta name="robots" content="noindex, nofollow">`.
 - Middleware SEO otomatis menetapkan `res.locals.seo.robots = 'noindex, nofollow'` untuk seluruh path `/admin` dan `/admin/*` tanpa menyuntikkan skema JSON-LD publik.
 - Aturan `Disallow: /admin` dan `Disallow: /admin/*` pada `/robots.txt` tetap dipertahankan, `/sitemap.xml` bebas rute `/admin`, dan seluruh template publik tidak memuat tautan `/admin`.
 
-### JSON-LD Structured Data
-- Menginjeksi skema data terstruktur Schema.org berbasis JSON-LD pada setiap template view:
-  - Beranda: Skema `Organization` & `WebSite`.
-  - Halaman Produk: Skema `Product` (nama, deskripsi, merek, gambar, spesifikasi).
-  - Halaman Berita: Skema `Article` (judul, tanggal publikasi, penulis, gambar).
+### JSON-LD Structured Data (7 Tipe Rute Publik ID & EN) `[PENDING T-562, T-563]`
+- Menginjeksi skema data terstruktur Schema.org berbasis JSON-LD dinamis pada `<head>` tanpa mengubah layout maupun DOM visual halaman publik:
+  - **Beranda (`/` & `/en`):** Skema `Organization` & `WebSite` dwibahasa (`inLanguage`, `url`, `description` sadar bahasa).
+  - **Halaman Statis lain (ID & EN):** `AboutPage` (`/about`), `CollectionPage` (`/products`, `/news`), dan `ContactPage` (`/contact`).
+  - **Detail Produk (`/products/:slug` & `/en/products/:slug`):** Skema `Product` (nama, deskripsi, merek dinamis dari `settings`, gambar, kategori) + `BreadcrumbList` dinamis.
+  - **Detail Berita (`/news/:slug` & `/en/news/:slug`):** Skema `Article` (judul, tanggal publikasi/modifikasi, `mainEntityOfPage`, `author.name`, `publisher.name`, dan `publisher.logo.url` dinamis dari `settings` tanpa path hardcode `/images/logo.png`) + `BreadcrumbList` dinamis.
 
 ### Proteksi Keamanan Aplikasi
 - **Cross-Site Request Forgery (CSRF):** Validasi token CSRF pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`).
-- **Rate Limiting:**
-  - Login Admin: maksimal 5 percobaan gagal per IP/akun dalam 15 menit.
-  - Pengiriman Formulir Kontak/RFQ: maksimal 10 submisi per IP dalam 15 menit guna mencegah spam bot.
+- **Rate Limiting:** Login Admin maks 5 percobaan gagal per IP/akun per 15 menit; Formulir Kontak/RFQ maks 10 submisi per IP per 15 menit.
 - **Cloudflare Turnstile CAPTCHA:** Verifikasi token interaktif tak kasat mata (*invisible CAPTCHA*) pada pengiriman formulir kontak publik.
 - **Sanitasi HTML Anti-XSS:** Pembersihan kode berbahaya pada seluruh input teks dan konten rich text editor TinyMCE.
 
@@ -62,10 +52,10 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 
 | Keputusan | Alasan 1 Kalimat | Tanggal |
 | :--- | :--- | :--- |
-| **Sitemap XML Dinamis Terkoneksi Database** | Memastikan setiap produk dan artikel baru langsung terindeks mesin pencari tanpa perlu pembaruan file manual. | 2026-09-29 |
-| **Proteksi Cloudflare Turnstile** | Melindungi tim penjualan dari serangan spam formulir RFQ tanpa membebani pengalaman pengguna seperti CAPTCHA gambar tradisional. | 2026-10-06 |
+| **Sitemap XML Dinamis Terkoneksi Database** | Memastikan setiap produk dan artikel baru langsung terindeks mesin pencari tanpa pembaruan file manual. | 2026-09-29 |
+| **Proteksi Cloudflare Turnstile** | Melindungi tim penjualan dari spam formulir RFQ tanpa membebani pengguna seperti CAPTCHA gambar. | 2026-10-06 |
 | **Penegakan Tag Hreflang Dwibahasa** | Mencegah penalti mesin pencari atas halaman berstruktur serupa dalam dua bahasa (ID & EN). | 2026-09-29 |
-| **Penyeragaman Identitas Meta Title `PT Euodoo Plastic`** | Menyatukan konsistensi merek pada `<title>`, `og:site_name`, fallback error, dan `settings.company_name` tanpa mengubah perilaku custom `meta_title` produk/berita. | 2026-11-17 |
-| **Proteksi Berlapis `X-Robots-Tag` + `Disallow: /admin` (FR-35)** | Menutup akses crawling (`robots.txt`) sekaligus menjamin seluruh respons `/admin/*` (termasuk error/CSRF/API/CSV) menolak pengindeksan mesin pencari. | 2026-11-17 |
-| **Meta SEO + OG Image 5 Halaman & Entitas Tanpa Auto-Append (FR-43, FR-45)** | Memberi tim CMS kendali penuh judul `<= 70` char, deskripsi `<= 160` char, OG Image via Media Picker, serta Live Preview SERP/OG yang 100% sinkron dengan output publik tanpa migrasi DDL baru. | 2026-12-09 |
-| **URL Multi-Bahasa Prefix `/en/...` & URL Menang atas Cookie (FR-44)** | Mengikuti standar Google Search Central, aman dari bentrok `:slug`, dan menjamin URL konsisten bagi crawler, cache, dan share link lewat redirect 301 dari `?lang=`. | 2026-12-07 |
+| **Penyeragaman Identitas Meta Title `PT Euodoo Plastic`** | Menyatukan konsistensi merek pada `<title>`, `og:site_name`, fallback error, dan `settings.company_name`. | 2026-11-17 |
+| **Proteksi Berlapis `X-Robots-Tag` + `Disallow: /admin` (FR-35)** | Menutup crawling sekaligus menjamin seluruh respons `/admin/*` menolak pengindeksan mesin pencari. | 2026-11-17 |
+| **URL Multi-Bahasa Prefix `/en/...` & URL Menang atas Cookie (FR-44)** | Mengikuti standar Google Search Central dan menjamin URL konsisten lewat redirect 301 dari `?lang=`. | 2026-12-07 |
+| **Pelengkapan JSON-LD Seluruh 7 Tipe Rute Publik (ID & EN)** | Memberikan struktur data Schema.org penuh (`WebSite`, `Article` dinamis, `BreadcrumbList`, halaman statis) tanpa risiko regresi visual. | 2026-12-12 |
