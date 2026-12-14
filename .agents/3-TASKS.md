@@ -174,7 +174,7 @@
 
 ---
 
-### [ ] `T-574` `[Tier: Argon Medium]` - Unit Test Keamanan (`node:test`), Penyelarasan Suite `npm test`, & E2E Playwright
+### [x] `T-574` `[DONE]` `[Tier: Argon Medium]` - Unit Test Keamanan (`node:test`), Penyelarasan Suite `npm test`, & E2E Playwright
 - **Dugaan / Hasil Verifikasi Akar Masalah:** Belum ada pengujian otomatis terpadu untuk seluruh 5 temuan keamanan; selain itu peralihan penuh ke `express-session` + `express-mysql-session` (`1b`) memengaruhi `tests/test-admin-batch2-services.js` (kontrak return `authenticateAdmin`/`changeAdminPassword`) dan `tests/test-modul13-seo-audit.js` (helper cookie JWT manual) yang berjalan dalam `npm test`.
 - **File Terdampak (4 file):**
   1. `tests/test-security-hardening-admin.js` *(baru, `node:test` mencakup seluruh 5 temuan)*
