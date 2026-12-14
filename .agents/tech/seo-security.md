@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
@@ -34,13 +34,13 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
    - `ogImage`: custom `og_image` halaman/entitas (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar utama/galeri/cover entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp`.
    - `canonicalUrl` & `alternateUrls`: dibangun berbasis path bersih oleh `buildAlternateUrls(baseUrl, canonicalPath)` (`id` & `xDefault` tanpa prefix, `en` berprefix `/en`, 0 `?lang=`). `publicProductService.js` & `news-detail.ejs` menyertakan prefix `/en` pada `canonicalUrl` saat `currentLang === 'en'`.
    - `robots`: default `'index, follow'`; otomatis `'noindex, nofollow'` pada `/admin` dan `/admin/*` (dan `'noindex, follow'` pada katalog terfilter).
-   - `jsonld` `[PENDING T-562]`: diinjeksi dari `utils/seoSchemaBuilder.js` (seluruh 5 halaman statis + helper untuk detail produk/berita; dilewati pada `/admin*`; detail di [tech/seo-structured-data.md](seo-structured-data.md)).
+   - `jsonld`: diinjeksi dari `utils/seoSchemaBuilder.js` (seluruh 5 halaman statis + helper untuk detail produk/berita; dilewati pada `/admin*`; detail di [tech/seo-structured-data.md](seo-structured-data.md)).
    - `resolvePublicPageKey()` pada `views/partials/head.ejs` men-strip prefix `/en` sebelum memetakan `PUBLIC_PAGE_STYLES` agar rute EN tidak jatuh ke `'404'`.
 
 ---
 
 ## 4. Generator Sitemap & Robots
-1. **`sitemap.xml` (`utils/sitemapGenerator.js`) `[PENDING T-563]`:**
+1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
    - Mengambil 5 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`), `products (WHERE status = 'published' AND is_active = 1)`, dan `posts (WHERE status = 'published')` non-`noindex` tanpa URL `/admin` dan tanpa `/capabilities`.
    - Menerbitkan pasangan 2 blok `<url>` per rute (versi ID tanpa prefix & versi EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`hreflang="id"`, `hreflang="en"`, `hreflang="x-default"`) berbasis path bersih tanpa `?lang=`.
    - Normalisasi `<loc>` Beranda ID pada `renderBilingualUrlPair` wajib 100% identik karakter-per-karakter dengan `buildAlternateUrls` dan `<link rel="canonical">` pada HTML publik.

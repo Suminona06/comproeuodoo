@@ -2301,3 +2301,39 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-557: Pengujian Integrasi API, Persistensi Entitas, & E2E Playwright Multi-Viewport (`320px-1440px`) [DONE]
 - **File Terdampak:** `tests/test-seo-analyzer-api.js`, `tests/e2e/seo-content-analysis.spec.js`, `tests/test-entity-seo-validation.js`, `tests/test-t512-seo-middleware.js`
 - **Verifikasi:** Suite integrasi API/RBAC/CSRF/cannibalization (5/5), E2E Playwright multi-viewport (`320px-1440px`) 3/3 lulus, `lint`, `lint:views`, `lint:i18n`, `test:seed`, dan `npm test` lulus 100%. Selesai 2026-12-11.
+
+### T-558: Perluas Parser HTML Konten untuk Ekstraksi Paragraf & Tautan Internal/Eksternal [DONE]
+- **File Terdampak:** `services/seoPageContentService.js`, `tests/test-seo-page-content.js`
+- **Verifikasi:** Ekstraksi `paragraphs` bebas noise dan klasifikasi `links` internal/eksternal (eksklusi `mailto:`/`tel:`/`#`/`javascript:`); `lint` & `test-seo-page-content.js` lulus. Selesai 2026-12-12.
+
+### T-559: Bangun Modul Readability Dwibahasa (ID/EN) & Helper Check Sebaran Keyphrase + Tautan [DONE]
+- **File Terdampak:** `utils/seoReadabilityAnalyzer.js`, `utils/seoDistributionLinksChecks.js`, `tests/test-seo-readability-links.js`
+- **Verifikasi:** 5 evaluator readability dwibahasa + guard `< 3` kalimat, 3 check sebaran keyphrase & tautan internal/eksternal; `lint` & `test-seo-readability-links.js` lulus. Selesai 2026-12-12.
+
+### T-560: Integrasikan Readability, Sebaran Keyphrase, & Audit Tautan ke Service & API Analyzer [DONE]
+- **File Terdampak:** `services/seoContentAnalyzerService.js`, `tests/test-seo-content-analyzer.js`, `tests/test-seo-analyzer-api.js`
+- **Verifikasi:** Integrasi 3 check SEO baru & objek `readability` terpisah ke kontrak `POST /admin/seo-analyzer/analyze`; `lint` & unit test terkait lulus. Selesai 2026-12-12.
+
+### T-561: Perluas Cakupan & Uji Regresi Cannibalization Guard (`FR-48`, Keputusan `3b`) [DONE]
+- **File Terdampak:** `services/seoCannibalizationService.js`, `tests/test-seo-cannibalization.js`
+- **Verifikasi:** Deteksi konflik lintas 5 halaman statis, seluruh `products` (aktif/nonaktif), & seluruh `posts` (`published`/`draft`) dengan `entityStatus` + filter RBAC `adminEditUrl`; `lint` & `test-seo-cannibalization.js` lulus. Selesai 2026-12-12.
+
+### T-562: Perbaikan & Pelengkapan JSON-LD Dinamis Frontend (`WebSite`, `Article`, Halaman Statis, & `BreadcrumbList`) [DONE]
+- **File Terdampak:** `utils/seoSchemaBuilder.js`, `middleware/seoMiddleware.js`, `views/public/news-detail.ejs`, `views/public/product-detail.ejs`
+- **Verifikasi:** Builder Schema.org bersama untuk 7 tipe rute publik ID/EN tanpa path hardcode `/images/logo.png`; `lint`, `lint:views`, & `test-t512-seo-middleware.js` lulus. Selesai 2026-12-12.
+
+### T-563: Verifikasi & Sinkronisasi Teknis Multilingual (`canonical`, `hreflang`, `/sitemap.xml`) + Unit Test JSON-LD [DONE]
+- **File Terdampak:** `utils/sitemapGenerator.js`, `tests/test-seo-technical-multilingual.js`
+- **Verifikasi:** Paritas 100% `canonical`, `hreflang`, `/sitemap.xml`, dan JSON-LD lintas 14 URL publik (7 tipe x ID/EN); `lint` & `test-seo-technical-multilingual.js` lulus. Selesai 2026-12-12.
+
+### T-564: Implementasi Tab SEO & Readability pada View EJS Panel Kanan & Client JS [DONE]
+- **File Terdampak:** `views/admin/seo-settings/partials/seo-live-preview.ejs`, `views/partials/admin-seo-panel.ejs`, `public/js/admin-seo-analyzer.js`
+- **Verifikasi:** Navigasi tab WAI-ARIA (klik + keyboard), badge skor terpisah, 8 label check baru, guard konten pendek, & status `[Draft]`/`[Nonaktif]`; `lint` & `lint:views` lulus. Selesai 2026-12-14.
+
+### T-565: Styling Token CSS Tab Audit & Simetri Kamus i18n (`locales/id.json` & `locales/en.json`) [DONE]
+- **File Terdampak:** `public/css/admin/seo-panel.css`, `locales/id.json`, `locales/en.json`
+- **Verifikasi:** Tokenisasi `.stg-seo-audit-tab*` 0 hex + WCAG AA + touch target `>= 44px` + simetri 15 kunci i18n baru; `lint` & `lint:i18n` lulus. Selesai 2026-12-14.
+
+### T-566: Uji E2E Playwright & Regresi Lintas Viewport (Admin Panel SEO & Halaman Publik Multilingual) [DONE]
+- **File Terdampak:** `tests/e2e/seo-content-analysis.spec.js`, `tests/e2e/seo-technical-public.spec.js`
+- **Verifikasi:** `lint`, `lint:views`, `lint:i18n`, 48/48 SEO unit tests, dan 4/4 Playwright E2E multi-viewport (`320px-1440px`) lulus 100%. Selesai 2026-12-14.

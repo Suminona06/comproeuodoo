@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-11 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
@@ -18,11 +18,11 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
   - Petunjuk Robots (`index, follow` atau `noindex, nofollow`).
 - Middleware SEO menginjeksi `<title>`, `<meta name="description">`, Open Graph (`og:title`, `og:description`, `og:image`, `og:url`), Twitter Card, serta `hreflang` (`id`, `en`, `x-default`) berbasis path bersih (`/en/...`).
 
-### FR-21: Generator Otomatis Sitemap.xml & Robots.txt `[PENDING T-563]`
+### FR-21: Generator Otomatis Sitemap.xml & Robots.txt
 - `/sitemap.xml`: XML dinamis seluruh URL aktif statis, produk, dan artikel versi ID & EN (`/en/...`) lengkap dengan `lastmod` dan `xhtml:link` alternate timbal balik (`id`, `en`, `x-default`) tanpa `?lang=` dan tanpa `/admin`. Seluruh `<loc>` dan `xhtml:link` wajib selaras karakter-per-karakter dengan `<link rel="canonical">` & `hreflang` pada output HTML publik.
 - `/robots.txt`: mengizinkan rute publik, mempertahankan `Disallow: /admin` & `Disallow: /admin/*`, serta merujuk sitemap berbasis `resolveBaseUrl`.
 
-### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih `[PENDING T-562, T-563]`
+### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih
 - ID memakai URL tanpa prefix; EN memakai prefix `/en/...` (`/en`, `/en/products`, `/en/products/:slug`, `/en/about`, `/en/news`, `/en/news/:slug`, `/en/contact`).
 - URL selalu menang atas cookie (`/` selalu ID, `/en` selalu EN); `GET`/`HEAD` `?lang=en|id` redirect **301** ke path bersih target; `/lang/:code` redirect **302** ke padanan path bahasa target (anti-open-redirect).
 - `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD seluruh 7 tipe rute publik, `/sitemap.xml`, switcher ID/EN, seluruh tautan internal publik, filter AJAX produk/berita, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
@@ -33,7 +33,7 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 - Middleware SEO otomatis menetapkan `res.locals.seo.robots = 'noindex, nofollow'` untuk seluruh path `/admin` dan `/admin/*` tanpa menyuntikkan skema JSON-LD publik.
 - Aturan `Disallow: /admin` dan `Disallow: /admin/*` pada `/robots.txt` tetap dipertahankan, `/sitemap.xml` bebas rute `/admin`, dan seluruh template publik tidak memuat tautan `/admin`.
 
-### JSON-LD Structured Data (7 Tipe Rute Publik ID & EN) `[PENDING T-562, T-563]`
+### JSON-LD Structured Data (7 Tipe Rute Publik ID & EN)
 - Menginjeksi skema data terstruktur Schema.org berbasis JSON-LD dinamis pada `<head>` tanpa mengubah layout maupun DOM visual halaman publik:
   - **Beranda (`/` & `/en`):** Skema `Organization` & `WebSite` dwibahasa (`inLanguage`, `url`, `description` sadar bahasa).
   - **Halaman Statis lain (ID & EN):** `AboutPage` (`/about`), `CollectionPage` (`/products`, `/news`), dan `ContactPage` (`/contact`).
