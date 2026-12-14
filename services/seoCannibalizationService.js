@@ -141,6 +141,7 @@ function buildPageCandidates(lang, settings, locales, draftPages, userRole) {
       label: slotObj.label,
       publicPath: localizePath(slotObj.path, lang),
       adminEditUrl: editUrl,
+      entityStatus: 'published',
       titleKey: normalizeCompareKey(effectiveTitle),
       focusKey: normalizeCompareKey(rawFocus)
     };
@@ -149,6 +150,14 @@ function buildPageCandidates(lang, settings, locales, draftPages, userRole) {
 
 function pickEntityLocalizedField(row, lang, enKey, idKey) {
   return lang === 'en' ? (row[enKey] || row[idKey]) : row[idKey];
+}
+
+function resolveEntityStatus(row) {
+  const status = String(row?.status || '').trim().toLowerCase();
+  if (status === 'draft') return 'draft';
+  if (Number(row?.is_active ?? 1) === 0) return 'inactive';
+  if (status && status !== 'published') return 'inactive';
+  return 'published';
 }
 
 function mapEntityCandidate(row, lang, companyName, userRole, spec) {
@@ -164,6 +173,7 @@ function mapEntityCandidate(row, lang, companyName, userRole, spec) {
     label: entityName || `${spec.fallbackPrefix}${row.id}`,
     publicPath: localizePath(`${spec.publicPrefix}${row.slug || row.id}`, lang),
     adminEditUrl: resolveAdminEditUrl(spec.sourceType, row.id, userRole),
+    entityStatus: resolveEntityStatus(row),
     titleKey: normalizeCompareKey(effectiveTitle),
     focusKey: normalizeCompareKey(focusRaw)
   };
@@ -192,7 +202,8 @@ function pushConflictIfMatch(conflicts, candidate, targetKey, candidateKey, matc
     label: candidate.label,
     publicPath: candidate.publicPath,
     adminEditUrl: candidate.adminEditUrl,
-    matchedField
+    matchedField,
+    entityStatus: candidate.entityStatus || 'published'
   });
 }
 
@@ -222,12 +233,12 @@ async function loadCannibalizationData(deps) {
     loadTableRows(
       deps.products,
       queryFn,
-      'SELECT id, slug, name_id, name_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en FROM products WHERE is_active = 1'
+      'SELECT id, slug, name_id, name_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, is_active, status FROM products'
     ),
     loadTableRows(
       deps.posts,
       queryFn,
-      "SELECT id, slug, title_id, title_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en FROM posts WHERE status = 'published'"
+      'SELECT id, slug, title_id, title_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, status FROM posts'
     )
   ]);
   return { settings: settings || {}, products: products || [], posts: posts || [] };

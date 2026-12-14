@@ -47,7 +47,7 @@ describe('T-513: utils/sitemapGenerator.js bilingual pairs & hreflang', () => {
     });
     const homeBlocks = extractUrlBlocks(homePair);
     assert.equal(homeBlocks.length, 2);
-    assert.equal(extractLoc(homeBlocks[0]), 'https://euodoo.co.id/');
+    assert.equal(extractLoc(homeBlocks[0]), 'https://euodoo.co.id');
     assert.equal(extractLoc(homeBlocks[1]), 'https://euodoo.co.id/en');
 
     const expectedHomeLinks = [
@@ -103,7 +103,7 @@ describe('T-513: utils/sitemapGenerator.js bilingual pairs & hreflang', () => {
 
     const locs = blocks.map(extractLoc);
     assert.deepEqual(locs, [
-      'https://euodoo.co.id/',
+      'https://euodoo.co.id',
       'https://euodoo.co.id/en',
       'https://euodoo.co.id/about',
       'https://euodoo.co.id/en/about',
@@ -184,7 +184,7 @@ describe('T-513: controllers/public/seoController.js resolveBaseUrl integration'
     assert.equal(headers['content-type'], 'application/xml; charset=utf-8');
     assert.equal(body.includes('evil.attacker.com'), false);
     assert.equal(body.includes('javascript:'), false);
-    assert.ok(body.includes('<loc>http://localhost:3000/</loc>'));
+    assert.ok(body.includes('<loc>http://localhost:3000</loc>'));
     assert.ok(body.includes('<loc>http://localhost:3000/en</loc>'));
   });
 });

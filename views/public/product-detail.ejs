@@ -25,7 +25,14 @@
   const rfqText = typeof t === 'function' ? t('product_detail.submit_rfq') : (lang === 'en' ? 'Submit RFQ Form' : 'Kirim Formulir RFQ');
 
   const schemaCanonicalUrl = (typeof seo !== 'undefined' && seo && seo.canonicalUrl) ? seo.canonicalUrl : (typeof canonicalUrl !== 'undefined' ? canonicalUrl : toLocalePath('/products/' + encodeURIComponent(product.slug || product.id)));
-  const schemaImage = (typeof seo !== 'undefined' && seo && seo.ogImage) ? seo.ogImage : ((typeof ogImage !== 'undefined' && ogImage) ? ogImage : mainImage);
+  const siteOriginMatch = /^https?:\/\/[^/]+/i.exec(schemaCanonicalUrl);
+  const siteOrigin = siteOriginMatch ? siteOriginMatch[0] : 'https://euodoo.co.id';
+  const siteHomeUrl = lang === 'en' ? `${siteOrigin}/en` : siteOrigin;
+  const companyName = (typeof seo !== 'undefined' && seo && seo.companyName)
+    ? seo.companyName
+    : ((typeof settings !== 'undefined' && settings && settings.company_name) ? settings.company_name : 'PT Euodoo Plastic');
+  const rawSchemaImage = (typeof seo !== 'undefined' && seo && seo.ogImage) ? seo.ogImage : ((typeof ogImage !== 'undefined' && ogImage) ? ogImage : mainImage);
+  const schemaImage = rawSchemaImage && rawSchemaImage.startsWith('/') ? `${siteOrigin}${rawSchemaImage}` : rawSchemaImage;
   const schemaDescription = (shortDesc && shortDesc.trim()) || (typeof metaDescription !== 'undefined' ? metaDescription : '') || ((typeof seo !== 'undefined' && seo && seo.description) ? seo.description : '');
   if (typeof seo !== 'undefined' && seo && typeof seo.addSchema === 'function') {
     seo.addSchema({
@@ -35,9 +42,23 @@
       description: schemaDescription,
       image: schemaImage ? [schemaImage] : [],
       url: schemaCanonicalUrl,
-      brand: { '@type': 'Brand', name: (typeof settings !== 'undefined' && settings && settings.company_name) ? settings.company_name : 'PT Euodoo Plastic' },
+      brand: { '@type': 'Brand', name: companyName },
       ...(catName ? { category: catName } : {})
     });
+    if (typeof seo.buildBreadcrumbSchema === 'function') {
+      const homeLabel = typeof t === 'function' ? t('product_detail.breadcrumb_home') : (lang === 'en' ? 'Home' : 'Beranda');
+      const productsLabel = typeof t === 'function' ? t('product_detail.breadcrumb_products') : (lang === 'en' ? 'Products' : 'Produk');
+      const breadcrumbItems = [
+        { name: homeLabel, url: siteHomeUrl },
+        { name: productsLabel, url: `${siteOrigin}${toLocalePath('/products')}` }
+      ];
+      if (catName) {
+        const catUrl = catSlug ? `${siteOrigin}${toLocalePath('/products?category=' + encodeURIComponent(catSlug))}` : `${siteOrigin}${toLocalePath('/products')}`;
+        breadcrumbItems.push({ name: catName, url: catUrl });
+      }
+      breadcrumbItems.push({ name: prodName || '', url: schemaCanonicalUrl });
+      seo.addSchema(seo.buildBreadcrumbSchema(breadcrumbItems));
+    }
   }
 %>
 <%- include('../partials/header', { pageStyle: 'product-detail' }) %>

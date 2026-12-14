@@ -1,24 +1,19 @@
 import { analyzeContent } from '@power-seo/content-analysis';
 import settingModel from '../models/settingModel.js';
 import {
-  SEO_META_TITLE_MAX_LEN,
-  SEO_META_DESC_MAX_LEN,
-  SEO_SECONDARY_KW_MAX_ITEMS,
-  normalizeFocusKeyphrase,
-  normalizeSecondaryKeywords
+  SEO_META_TITLE_MAX_LEN, SEO_META_DESC_MAX_LEN, SEO_SECONDARY_KW_MAX_ITEMS,
+  normalizeFocusKeyphrase, normalizeSecondaryKeywords
 } from '../utils/pageSeoMeta.js';
 import { resolveDefaultPageSeo } from '../utils/seoDefaultResolver.js';
 import {
-  FOCUS_KEYPHRASE_MIN_LEN,
-  SCORE_CAP_INVALID_KEYPHRASE,
-  SCORE_CAP_ZERO_OCCURRENCES,
-  cleanPlainText,
-  normalizeTokenText,
-  hasPhraseMatch,
-  countPhraseOccurrences,
-  validateFocusKeyphrase
+  FOCUS_KEYPHRASE_MIN_LEN, SCORE_CAP_INVALID_KEYPHRASE, SCORE_CAP_ZERO_OCCURRENCES,
+  cleanPlainText, normalizeTokenText, hasPhraseMatch, countPhraseOccurrences, validateFocusKeyphrase
 } from '../utils/seoKeyphraseMatcher.js';
 import { extractStaticPageContent, extractEntityFormContent } from './seoPageContentService.js';
+import { analyzeReadability } from '../utils/seoReadabilityAnalyzer.js';
+import {
+  evaluateKeyphraseDistributionCheck, evaluateInternalLinksCheck, evaluateExternalLinksCheck
+} from '../utils/seoDistributionLinksChecks.js';
 import logger from '../utils/logger.js';
 
 export const TITLE_MAX_RECOMMENDED_PX = 580;
@@ -227,6 +222,7 @@ function evaluateKeyphrasePlacementChecks(meta, content, focusKw, lang) {
   ));
   const { check: densityCheck, hits } = evaluateDensityCheck(content.bodyText, content.wordCount, focusKw, lang);
   list.push(densityCheck);
+  list.push(evaluateKeyphraseDistributionCheck(content.bodyText, focusKw, lang));
   if (content.images.length > 0) {
     const altMatch = content.images.some((img) => hasPhraseMatch(img.alt, focusKw, lang));
     list.push(buildCheck('image-keyphrase', altMatch ? 'good' : 'ok', 'admin_seo_analyzer.check_image_keyphrase',
@@ -271,7 +267,7 @@ async function loadTargetContent(input, lang, deps) {
   });
 }
 
-function runEngineAndChecks({ meta, content, focusKw, secondaryItems, slot, lang, deps }) {
+function runEngineAndChecks({ meta, content, focusKw, secondaryItems, slot, sourceType, lang, deps }) {
   const engineFn = deps.analyzeContent || analyzeContent;
   const engineRes = engineFn({
     title: meta.title, metaDescription: meta.description, focusKeyphrase: focusKw,
@@ -288,7 +284,9 @@ function runEngineAndChecks({ meta, content, focusKw, secondaryItems, slot, lang
     evaluateWordCountCheck(content.wordCount, lang),
     evaluateImageAltCheck(content.images, engineMap, lang),
     ...keyphraseChecks,
-    evaluateSecondaryCheck(meta, content, secondaryItems, lang)
+    evaluateSecondaryCheck(meta, content, secondaryItems, lang),
+    evaluateInternalLinksCheck(content.links, lang),
+    evaluateExternalLinksCheck(content.links, sourceType, lang)
   ];
   return { titlePixelEstimate, ...computeScoreAndSummary(weighted, scoreCap) };
 }
@@ -311,16 +309,16 @@ export async function analyzeSeoContent(input = {}, deps = {}) {
   const content = await loadTargetContent(safeInput, lang, deps);
   const focusKw = normalizeFocusKeyphrase(safeInput.focusKeyphrase).value;
   const secondaryItems = parseSecondaryItems(safeInput.secondaryKeywords);
-  const analysis = runEngineAndChecks({ meta: effectiveMeta, content, focusKw, secondaryItems, slot: safeInput.slot, lang, deps });
+  const analysis = runEngineAndChecks({
+    meta: effectiveMeta, content, focusKw, secondaryItems,
+    slot: safeInput.slot, sourceType: safeInput.sourceType, lang, deps
+  });
+  const readability = (deps.analyzeReadability || analyzeReadability)(content, lang, { sourceType: safeInput.sourceType });
 
   return {
-    score: analysis.score,
-    grade: analysis.grade,
-    lang,
-    effectiveMeta,
-    titlePixelEstimate: analysis.titlePixelEstimate,
-    checks: analysis.checks,
-    summary: analysis.summary,
+    score: analysis.score, grade: analysis.grade, lang, effectiveMeta,
+    titlePixelEstimate: analysis.titlePixelEstimate, checks: analysis.checks,
+    summary: analysis.summary, readability,
     degraded: Boolean(settingsDegraded || content.degraded)
   };
 }

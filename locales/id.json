@@ -410,6 +410,13 @@
     "dup_confirm_text": "Judul SEO atau Focus Keyphrase sama dengan halaman publik lain. Anda tetap bisa menyimpan atau memperbaikinya terlebih dahulu.",
     "dup_confirm_keep": "Tetap Simpan",
     "dup_confirm_fix": "Perbaiki",
+    "dup_status_draft": "Draft",
+    "dup_status_inactive": "Nonaktif",
+    "tab_seo": "SEO",
+    "tab_readability": "Readability",
+    "tablist_aria": "Kategori analisis konten",
+    "readability_score_aria": "Skor keterbacaan konten",
+    "readability_short_content": "Konten kurang dari 3 kalimat; beberapa pemeriksaan keterbacaan bersifat informatif.",
     "validation_focus_kw_max": "Focus Keyphrase maksimal {max} karakter.",
     "validation_secondary_kw_items": "Secondary Keywords maksimal {maxItems} frasa kata kunci.",
     "validation_secondary_kw_max": "Secondary Keywords maksimal {max} karakter.",
@@ -425,7 +432,15 @@
     "check_heading_keyphrase": "Focus Keyphrase di Subjudul H2/H3",
     "check_keyphrase_intro": "Focus Keyphrase di Paragraf Pembuka",
     "check_keyphrase_density": "Kepadatan Kata Kunci",
+    "check_keyphrase_distribution": "Sebaran Focus Keyphrase",
     "check_image_keyphrase": "Focus Keyphrase di Alt Gambar",
-    "check_secondary_keyphrases": "Cakupan Secondary Keywords"
+    "check_secondary_keyphrases": "Cakupan Secondary Keywords",
+    "check_internal_links": "Tautan Internal",
+    "check_external_links": "Tautan Eksternal",
+    "check_readability_sentence_length": "Panjang Kalimat",
+    "check_readability_paragraph_length": "Panjang Paragraf",
+    "check_readability_transition_words": "Kata Transisi",
+    "check_readability_passive_voice": "Kalimat Pasif",
+    "check_readability_consecutive_sentences": "Variasi Awal Kalimat"
   }
 }

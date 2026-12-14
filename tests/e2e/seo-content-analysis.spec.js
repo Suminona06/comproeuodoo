@@ -113,7 +113,7 @@ async function assertMultiViewportAndTouch(page, workspaceSelector, label) {
       const ws = document.querySelector(sel);
       const cols = ws ? getComputedStyle(ws).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length : 0;
       const overflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-      const targets = ws ? [...ws.querySelectorAll('.stg-seo-lang-btn, .stg-seo-audit-retry, .media-picker-ctrls .btn-open-media-picker, .stg-seo-audit-dup-link')] : [];
+      const targets = ws ? [...ws.querySelectorAll('.stg-seo-lang-btn, .stg-seo-audit-tab, .stg-seo-audit-retry, .media-picker-ctrls .btn-open-media-picker, .stg-seo-audit-dup-link')] : [];
       const shortTargets = targets
         .filter((el) => {
           const style = getComputedStyle(el);
@@ -187,21 +187,101 @@ async function verifySerpPixelAndSystemDefault(page, panel, titleInput, countEl,
   await expect(panel.locator('[data-seo-audit-state-text]')).toContainText('bawaan sistem');
 }
 
+const NEW_SEO_LINK_CHECKS = ['internal-links', 'external-links'];
+const READABILITY_CHECKS = [
+  'readability-sentence-length',
+  'readability-paragraph-length',
+  'readability-transition-words',
+  'readability-passive-voice',
+  'readability-consecutive-sentences'
+];
+
+async function verifyAuditTabsAndKeyboard(page, panel, { expectShortContent = false, expectKeyphraseDistribution = false } = {}) {
+  const seoTab = panel.locator('[data-seo-audit-tab="seo"]');
+  const readTab = panel.locator('[data-seo-audit-tab="readability"]');
+  const seoPanel = panel.locator('[data-seo-audit-tabpanel="seo"]');
+  const readPanel = panel.locator('[data-seo-audit-tabpanel="readability"]');
+  const meter = panel.locator('[data-seo-audit-meter]');
+  const scoreEl = panel.locator('[data-seo-audit-score]');
+  const seoBadgeText = panel.locator('[data-seo-audit-tab-badge-text="seo"]');
+  const readBadgeText = panel.locator('[data-seo-audit-tab-badge-text="readability"]');
+
+  await expect(seoBadgeText).toHaveText(/^\d{1,3}$/);
+  await expect(readBadgeText).toHaveText(/^\d{1,3}$/);
+  const seoScore = (await seoBadgeText.textContent())?.trim() || '0';
+  const readScore = (await readBadgeText.textContent())?.trim() || '0';
+
+  await expect(seoTab).toHaveAttribute('aria-selected', 'true');
+  await expect(readTab).toHaveAttribute('aria-selected', 'false');
+  await expect(seoPanel).toBeVisible();
+  await expect(readPanel).toBeHidden();
+
+  for (const id of NEW_SEO_LINK_CHECKS) {
+    await expect(panel.locator(`[data-seo-audit-list="seo"] [data-check-id="${id}"]`)).toBeVisible();
+  }
+  if (expectKeyphraseDistribution) {
+    await expect(panel.locator('[data-seo-audit-list="seo"] [data-check-id="keyphrase-distribution"]')).toBeVisible();
+  }
+
+  await readTab.click();
+  await expect(readTab).toHaveAttribute('aria-selected', 'true');
+  await expect(readTab).toHaveAttribute('tabindex', '0');
+  await expect(seoTab).toHaveAttribute('aria-selected', 'false');
+  await expect(seoTab).toHaveAttribute('tabindex', '-1');
+  await expect(readPanel).toBeVisible();
+  await expect(seoPanel).toBeHidden();
+  await expect(meter).toHaveAttribute('aria-label', 'Skor keterbacaan konten');
+  await expect(scoreEl).toHaveText(`${readScore} / 100`);
+
+  for (const id of READABILITY_CHECKS) {
+    await expect(panel.locator(`[data-seo-audit-list="readability"] [data-check-id="${id}"]`)).toBeVisible();
+  }
+  if (expectShortContent) {
+    await expect(panel.locator('[data-seo-audit-state-text]')).toContainText('Konten kurang dari 3 kalimat');
+  }
+
+  await readTab.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(seoTab).toHaveAttribute('aria-selected', 'true');
+  await expect(seoTab).toBeFocused();
+  await expect(meter).toHaveAttribute('aria-label', 'Skor analisis SEO');
+  await expect(scoreEl).toHaveText(`${seoScore} / 100`);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(readTab).toHaveAttribute('aria-selected', 'true');
+  await expect(readTab).toBeFocused();
+
+  await page.keyboard.press('Home');
+  await expect(seoTab).toHaveAttribute('aria-selected', 'true');
+  await expect(seoTab).toBeFocused();
+
+  await page.keyboard.press('End');
+  await expect(readTab).toHaveAttribute('aria-selected', 'true');
+  await expect(readTab).toBeFocused();
+
+  await seoTab.click();
+  await expect(seoTab).toHaveAttribute('aria-selected', 'true');
+}
+
 async function verifyLangToggleSync(page, panel, expectedEnUrlPart, expectedIdUrlPart) {
   await waitForAnalyzeResponse(page, () => panel.locator('.stg-seo-lang-btn[data-preview-lang="en"]').click());
   await expect(panel.locator('[data-preview-url]')).toContainText(expectedEnUrlPart);
   await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
-  const enItemsText = await panel.locator('[data-seo-audit-list]').textContent();
-  expect(enItemsText).toMatch(/Title|Meta description|Content|Focus keyphrase/i);
+  const enSeoText = await panel.locator('[data-seo-audit-list="seo"]').textContent();
+  const enReadText = await panel.locator('[data-seo-audit-list="readability"]').textContent();
+  expect(enSeoText).toMatch(/Title|Meta description|Content|Focus keyphrase/i);
+  expect(enReadText).toMatch(/sentence|paragraph|transition|passive|consecutive/i);
 
   await waitForAnalyzeResponse(page, () => panel.locator('.stg-seo-lang-btn[data-preview-lang="id"]').click());
   await expect(panel.locator('[data-preview-url]')).toContainText(expectedIdUrlPart);
   await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
-  const idItemsText = await panel.locator('[data-seo-audit-list]').textContent();
-  expect(idItemsText).toMatch(/Judul|Deskripsi|Konten|Focus Keyphrase/i);
+  const idSeoText = await panel.locator('[data-seo-audit-list="seo"]').textContent();
+  const idReadText = await panel.locator('[data-seo-audit-list="readability"]').textContent();
+  expect(idSeoText).toMatch(/Judul|Deskripsi|Konten|Focus Keyphrase/i);
+  expect(idReadText).toMatch(/kalimat|paragraf|transisi|pasif|awal/i);
 }
 
-test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
+test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeAll(async () => {
@@ -255,6 +335,7 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     );
 
     await verifyLangToggleSync(page, homePanel, 'euodoo.co.id/en', 'euodoo.co.id');
+    await verifyAuditTabsAndKeyboard(page, homePanel);
 
     const pickedOg = await pickOgViaModal(page, 'seo_meta_home_og_image', 0);
     await expect(homePanel.locator('[data-preview-og-img]')).toHaveAttribute('src', pickedOg);
@@ -267,7 +348,8 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     await expect(productsPanel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
 
     const runId = Date.now();
-    await page.locator('#seo_meta_products_focus_kw_id').fill(`kantong industri ${runId}`);
+    await waitForAnalyzeResponse(page, () => page.locator('#seo_meta_products_focus_kw_id').fill(`kantong industri ${runId}`));
+    await verifyAuditTabsAndKeyboard(page, productsPanel, { expectKeyphraseDistribution: true });
     await page.locator('#seo_meta_products_focus_kw_en').fill(`industrial bag ${runId}`);
     await page.locator('#seo_meta_products_secondary_kw_id').fill('kemasan retail, plastik degradable');
     await page.locator('#seo_meta_products_secondary_kw_en').fill('retail packaging, degradable plastic');
@@ -286,14 +368,27 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     assertNoPageErrors(errors);
   });
 
-  test('/admin/products/create & edit: keywords persist, >580px warning, ID/EN sync, OG picker, 320-1440px', async ({ context, page }) => {
+  test('/admin/products/create & edit: tabs, short-content guard, inactive duplicate badge, keywords persist, 320-1440px', async ({ context, page }) => {
     const errors = attachMonitors(page);
     await authenticateContext(context);
+
+    const runId = Date.now();
+    const inactiveDupKw = `frasa produk nonaktif ${runId}`;
+    const inactiveProductId = await productModel.create({
+      name_id: `Produk Nonaktif Duplikat ${runId}`,
+      name_en: `Inactive Duplicate Product ${runId}`,
+      slug: `produk-nonaktif-duplikat-${runId}`,
+      short_description_id: 'Produk nonaktif untuk uji duplikasi.',
+      focus_keyphrase_id: inactiveDupKw,
+      is_active: 0
+    });
+    cleanup.productIds.push(inactiveProductId);
 
     await waitForAnalyzeResponse(page, () => page.goto(`${baseUrl}/admin/products/create`, { waitUntil: 'load' }));
     const panel = page.locator('[data-seo-preview-slot="product"]');
     await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
 
+    await verifyAuditTabsAndKeyboard(page, panel, { expectShortContent: true });
     await assertMultiViewportAndTouch(page, '.stg-seo-workspace', '/admin/products/create');
 
     await verifySerpPixelAndSystemDefault(
@@ -310,7 +405,6 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     await expect(page.locator('#product_image_url')).toHaveValue(thumbUrl);
     await expect(panel.locator('[data-preview-og-img]')).toHaveAttribute('src', ogUrl);
 
-    const runId = Date.now();
     const nameId = `Kantong Uji Analyzer ${runId}`;
     const nameEn = `Analyzer Test Bag ${runId}`;
     await selectFirstCategory(page, 'category_id');
@@ -322,7 +416,13 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
     await expect(panel.locator('[data-preview-title]')).toHaveText(`${nameId} | ${companyName}`);
     await verifyLangToggleSync(page, panel, '/en/products/', '/products/');
 
-    await page.locator('#focus_keyphrase_id').fill(`kantong uji ${runId}`);
+    await waitForDuplicateResponse(page, () => page.locator('#focus_keyphrase_id').fill(inactiveDupKw));
+    const dupBox = page.locator('[data-seo-dup-box]');
+    await expect(dupBox).not.toHaveClass(/adm-d-none/);
+    await expect(dupBox).toContainText('[Nonaktif]');
+
+    await waitForDuplicateResponse(page, () => page.locator('#focus_keyphrase_id').fill(`kantong uji ${runId}`));
+    await expect(dupBox).toHaveClass(/adm-d-none/);
     await page.locator('#focus_keyphrase_en').fill(`test bag ${runId}`);
     await page.locator('#secondary_keywords_id').fill('plastik hdpe, kemasan ramah lingkungan');
     await page.locator('#secondary_keywords_en').fill('hdpe plastic, eco packaging');
@@ -360,7 +460,7 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
       title_en: `Duplicate Source Article ${runId}`,
       slug: `artikel-sumber-duplikat-${runId}`,
       content_id: '<p>Konten artikel sumber untuk uji duplikasi.</p>',
-      status: 'published',
+      status: 'draft',
       meta_title_id: dupTitle,
       focus_keyphrase_id: dupFocusKw
     });
@@ -393,7 +493,7 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
 
     await waitForAnalyzeResponse(page, async () => {
       await page.evaluate((kw) => {
-        const html = `<p>Paragraf pembuka membahas ${kw} dengan kemasan ramah lingkungan.</p><h2>Subjudul ${kw}</h2><p>Detail produksi plastik degradable.</p>`;
+        const html = `<p>Paragraf pembuka membahas ${kw} dengan kemasan ramah lingkungan. Selain itu, <a href="/products">katalog produk kami</a> mendukung kebutuhan retail modern.</p><h2>Subjudul ${kw}</h2><p>Detail produksi plastik degradable terus ditingkatkan setiap tahun. Oleh karena itu, standar mutu kami merujuk pada <a href="https://example.org/eco-standard">panduan ramah lingkungan</a>. Akhirnya, ${kw} siap digunakan berbagai industri.</p>`;
         const tiny = window.tinymce?.get('content_id');
         if (tiny) {
           tiny.setContent(html);
@@ -412,14 +512,20 @@ test.describe('T-557: SEO Content Analysis Multi-Viewport E2E', () => {
 
     await verifyLangToggleSync(page, panel, `/en/news/${slug}`, `/news/${slug}`);
 
-    await waitForDuplicateResponse(page, async () => {
-      await page.locator('#meta_title_id').fill(dupTitle);
-      await page.locator('#focus_keyphrase_id').fill(dupFocusKw);
-    });
+    await Promise.all([
+      waitForAnalyzeResponse(page, async () => {
+        await page.locator('#meta_title_id').fill(dupTitle);
+        await page.locator('#focus_keyphrase_id').fill(dupFocusKw);
+      }),
+      page.waitForResponse((res) => res.url().includes('/admin/seo-analyzer/check-duplicate') && res.request().method() === 'POST')
+    ]);
+
+    await verifyAuditTabsAndKeyboard(page, panel, { expectShortContent: false, expectKeyphraseDistribution: true });
 
     const dupBox = page.locator('[data-seo-dup-box]');
     await expect(dupBox).not.toHaveClass(/adm-d-none/);
     await expect(dupBox).toContainText('Terdeteksi potensi duplikasi metadata SEO');
+    await expect(dupBox).toContainText('[Draft]');
     await expect(dupBox.locator('.stg-seo-audit-dup-link')).toHaveCount(2);
     await expect(dupBox.locator('.stg-seo-audit-dup-link').first()).toHaveAttribute('href', `/admin/posts/${existingPostId}/edit`);
 

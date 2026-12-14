@@ -13,8 +13,13 @@ const CHECK_LABELS = Object.freeze({
   word_count: 'Jumlah Kata Konten', image_alt: 'Atribut Alt Gambar', focus_keyphrase: 'Focus Keyphrase Target',
   title_keyphrase: 'Focus Keyphrase di Judul SEO', meta_desc_keyphrase: 'Focus Keyphrase di Deskripsi SEO', h1_keyphrase: 'Focus Keyphrase di Heading H1',
   heading_keyphrase: 'Focus Keyphrase di Subjudul H2/H3', keyphrase_intro: 'Focus Keyphrase di Paragraf Pembuka', keyphrase_density: 'Kepadatan Kata Kunci',
-  image_keyphrase: 'Focus Keyphrase di Alt Gambar', secondary_keyphrases: 'Cakupan Secondary Keywords'
+  keyphrase_distribution: 'Sebaran Focus Keyphrase', image_keyphrase: 'Focus Keyphrase di Alt Gambar', secondary_keyphrases: 'Cakupan Secondary Keywords',
+  internal_links: 'Tautan Internal', external_links: 'Tautan Eksternal',
+  readability_sentence_length: 'Panjang Kalimat', readability_paragraph_length: 'Panjang Paragraf',
+  readability_transition_words: 'Kata Transisi', readability_passive_voice: 'Kalimat Pasif',
+  readability_consecutive_sentences: 'Variasi Awal Kalimat'
 });
+const TAB_METER_ARIA = Object.freeze({ seo: 'Skor analisis SEO', readability: 'Skor keterbacaan konten' });
 const GLYPH_PATHS = Object.freeze({
   good: 'M13.2 4.3a1 1 0 0 1 .1 1.4l-6 6.8a1 1 0 0 1-1.46.04L2.7 9.4a1 1 0 1 1 1.4-1.42l2.37 2.34 5.3-6.02a1 1 0 0 1 1.42-.08z',
   ok: 'M8 2.2c.36 0 .7.2.88.52l5.45 9.6c.38.67-.1 1.5-.88 1.5H2.55c-.78 0-1.26-.83-.88-1.5l5.45-9.6A1 1 0 0 1 8 2.2zM7.3 6.1v3.7h1.4V6.1H7.3zm-.05 4.8v1.5h1.5v-1.5h-1.5z',
@@ -31,7 +36,9 @@ const SWAL_CLASSES = Object.freeze({ popup: 'swal2-custom-popup', title: 'swal2-
 const panelStates = new WeakMap();
 
 function getPanelState(panel) {
-  if (!panelStates.has(panel)) panelStates.set(panel, { analyzeTimer: null, dupTimer: null, analyzeController: null, dupController: null, scoreRaf: null, options: {} });
+  if (!panelStates.has(panel)) {
+    panelStates.set(panel, { analyzeTimer: null, dupTimer: null, analyzeController: null, dupController: null, scoreRaf: null, activeTab: 'seo', lastData: null, options: {} });
+  }
   return panelStates.get(panel);
 }
 
@@ -119,10 +126,10 @@ function buildPayload(panel, lang, options, isDuplicate) {
   };
 }
 
-function createStatusIcon(status, className, isBadge = false) {
+function createStatusIcon(status, className, isBadge = false, size = 14) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   const map = isBadge ? BADGE_PATHS : GLYPH_PATHS;
-  const attrs = { class: className, width: 14, height: 14, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true' };
+  const attrs = { class: className, width: size, height: size, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true' };
   Object.entries(attrs).forEach(([k, v]) => svg.setAttribute(k, String(v)));
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('fill-rule', 'evenodd');
@@ -130,6 +137,16 @@ function createStatusIcon(status, className, isBadge = false) {
   path.setAttribute('d', map[status] || map.ok);
   svg.appendChild(path);
   return svg;
+}
+
+function updateTabBadge(root, tabKey, score, grade) {
+  const badgeEl = root.querySelector(`[data-seo-audit-tab-badge="${tabKey}"]`);
+  if (!badgeEl) return;
+  const hasScore = typeof score === 'number' && Number.isFinite(score) && Boolean(GRADE_LABELS[grade]) && grade !== 'idle';
+  const safeGrade = hasScore ? grade : 'idle';
+  badgeEl.setAttribute('data-grade', safeGrade);
+  badgeEl.querySelector('svg')?.replaceWith(createStatusIcon(safeGrade, 'stg-seo-audit-tab-badge-icon', true, 12));
+  setSelText(root, `[data-seo-audit-tab-badge-text="${tabKey}"]`, hasScore ? String(Math.max(0, Math.min(100, Math.round(score)))) : '--');
 }
 
 function setGradeBadge(root, grade) {
@@ -196,6 +213,13 @@ function resolveReadyStateSummary(result) {
   return sum ? `Ringkasan: ${sum.good} baik, ${sum.ok} cukup, ${sum.poor} perlu perbaikan.` : 'Analisis selesai.';
 }
 
+function resolveReadabilityStateSummary(readability) {
+  if (!readability) return 'Analisis keterbacaan selesai.';
+  if (readability.isShortContent) return 'Konten kurang dari 3 kalimat; beberapa pemeriksaan keterbacaan bersifat informatif.';
+  const sum = readability.summary;
+  return sum ? `Ringkasan keterbacaan: ${sum.good} baik, ${sum.ok} cukup, ${sum.poor} perlu perbaikan.` : 'Analisis keterbacaan selesai.';
+}
+
 function animateScoreText(state, scoreEl, targetScore) {
   const parsed = Number.parseInt(scoreEl.dataset.scoreVal || '', 10);
   const start = Number.isFinite(parsed) ? parsed : 0;
@@ -224,15 +248,55 @@ function updateScoreMeter(panel, root, score, grade) {
   if (fillEl) { fillEl.style.width = `${score}%`; fillEl.setAttribute('data-grade', grade || 'idle'); }
 }
 
+function syncActiveTabHeader(panel, root, data) {
+  const activeTab = getPanelState(panel).activeTab;
+  const isRead = activeTab === 'readability';
+  const target = isRead ? (data.readability || {}) : data;
+  const score = Math.max(0, Math.min(100, Number(target.score) || 0));
+  const grade = target.grade || 'idle';
+  root.querySelector('[data-seo-audit-meter]')?.setAttribute('aria-label', TAB_METER_ARIA[activeTab] || TAB_METER_ARIA.seo);
+  updateScoreMeter(panel, root, score, grade);
+  setGradeBadge(root, grade);
+  setAuditState(root, 'ready', isRead ? resolveReadabilityStateSummary(data.readability) : resolveReadyStateSummary(data));
+}
+
+function setActiveTab(panel, tabName, { focus = false } = {}) {
+  const root = panel.querySelector('[data-seo-audit-root]');
+  if (!root) return;
+  const state = getPanelState(panel);
+  const nextTab = tabName === 'readability' ? 'readability' : 'seo';
+  state.activeTab = nextTab;
+  root.querySelectorAll('[data-seo-audit-tab]').forEach((btn) => {
+    const active = btn.getAttribute('data-seo-audit-tab') === nextTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.setAttribute('tabindex', active ? '0' : '-1');
+    if (focus && active) btn.focus();
+  });
+  root.querySelectorAll('[data-seo-audit-tabpanel]').forEach((tp) => {
+    tp.hidden = tp.getAttribute('data-seo-audit-tabpanel') !== nextTab;
+  });
+  root.querySelector('[data-seo-audit-meter]')?.setAttribute('aria-label', TAB_METER_ARIA[nextTab]);
+  if (state.lastData && root.getAttribute('data-busy') !== '1') syncActiveTabHeader(panel, root, state.lastData);
+}
+
+function syncAuditCheckLists(root, data) {
+  const seoList = root.querySelector('[data-seo-audit-list="seo"]') || root.querySelector('[data-seo-audit-list]');
+  if (seoList) syncCheckList(seoList, data.checks);
+  const readList = root.querySelector('[data-seo-audit-list="readability"]');
+  if (readList) syncCheckList(readList, data.readability?.checks || []);
+}
+
 function renderAnalysisResult(panel, data) {
   const root = panel.querySelector('[data-seo-audit-root]');
   if (!root || !data) return;
+  getPanelState(panel).lastData = data;
   root.removeAttribute('data-busy');
-  updateScoreMeter(panel, root, Math.max(0, Math.min(100, Number(data.score) || 0)), data.grade);
-  setGradeBadge(root, data.grade);
-  setAuditState(root, 'ready', resolveReadyStateSummary(data));
-  const listEl = root.querySelector('[data-seo-audit-list]');
-  if (listEl) syncCheckList(listEl, data.checks);
+  updateTabBadge(root, 'seo', Number(data.score), data.grade);
+  const read = data.readability;
+  updateTabBadge(root, 'readability', read ? Number(read.score) : Number.NaN, read?.grade || 'idle');
+  syncAuditCheckLists(root, data);
+  syncActiveTabHeader(panel, root, data);
 }
 
 function findDuplicateBox(panel) {
@@ -240,10 +304,17 @@ function findDuplicateBox(panel) {
   return panel.closest('.stg-seo-workspace')?.querySelector('[data-seo-dup-box]') || (slot ? document.querySelector(`[data-seo-dup-box][data-seo-slot="${slot}"]`) : null);
 }
 
+function formatConflictStatusTag(entityStatus) {
+  if (entityStatus === 'draft') return ' [Draft]';
+  if (entityStatus === 'inactive') return ' [Nonaktif]';
+  return '';
+}
+
 function createConflictNode(conflict) {
   const li = mkEl('li', 'stg-seo-audit-dup-item');
   const fieldText = conflict.matchedField === 'focusKeyphrase' ? 'Focus Keyphrase sama' : 'Judul SEO sama';
-  li.appendChild(mkEl('span', '', `${fieldText}: ${conflict.label || '-'} (${conflict.publicPath || '/'})`));
+  const statusTag = formatConflictStatusTag(conflict.entityStatus);
+  li.appendChild(mkEl('span', '', `${fieldText}: ${conflict.label || '-'}${statusTag} (${conflict.publicPath || '/'})`));
   const url = conflict.adminEditUrl;
   if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
     const link = mkEl('a', 'stg-seo-audit-dup-link', 'Buka editor');
@@ -284,8 +355,11 @@ async function runAnalysis(panel) {
     if (state.analyzeController === controller) renderAnalysisResult(panel, data);
   } catch (err) {
     if (err.name === 'AbortError') return;
+    state.lastData = null;
     root.removeAttribute('data-busy');
     setGradeBadge(root, 'idle');
+    updateTabBadge(root, 'seo', Number.NaN, 'idle');
+    updateTabBadge(root, 'readability', Number.NaN, 'idle');
     setAuditState(root, 'error', err.message || 'Gagal memuat analisis konten SEO. Silakan coba lagi.');
   }
 }
@@ -301,6 +375,30 @@ async function runDuplicateCheck(panel) {
     if (err.name !== 'AbortError') renderDuplicateBanner(panel, { hasConflict: false, conflicts: [] });
     return { hasConflict: false, conflicts: [] };
   }
+}
+
+function resolveNextTabIndex(key, idx, total) {
+  if (key === 'ArrowRight') return (idx + 1) % total;
+  if (key === 'ArrowLeft') return (idx - 1 + total) % total;
+  if (key === 'Home') return 0;
+  return key === 'End' ? total - 1 : -1;
+}
+
+function bindAuditTabListeners(panel) {
+  const tablist = panel.querySelector('[data-seo-audit-tablist]');
+  if (!tablist) return;
+  tablist.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-seo-audit-tab]');
+    if (btn) setActiveTab(panel, btn.getAttribute('data-seo-audit-tab'));
+  });
+  tablist.addEventListener('keydown', (e) => {
+    const target = e.target.closest('[data-seo-audit-tab]');
+    const tabs = target ? [...tablist.querySelectorAll('[data-seo-audit-tab]')] : [];
+    const nextIdx = tabs.length ? resolveNextTabIndex(e.key, tabs.indexOf(target), tabs.length) : -1;
+    if (nextIdx === -1) return;
+    e.preventDefault();
+    setActiveTab(panel, tabs[nextIdx].getAttribute('data-seo-audit-tab'), { focus: true });
+  });
 }
 
 function bindPanelListeners(panel) {
@@ -319,6 +417,7 @@ function bindPanelListeners(panel) {
   });
   panel.addEventListener('seo-preview:lang-change', () => triggerSlotAnalysis(panel));
   panel.querySelector('[data-seo-audit-retry]')?.addEventListener('click', () => triggerSlotAnalysis(panel));
+  bindAuditTabListeners(panel);
 }
 
 export function triggerSlotAnalysis(panel, options) {
@@ -364,16 +463,31 @@ function buildDuplicateModalConfig(conflicts) {
 }
 
 function extractModalConflicts(dupResult) {
-  if (typeof Swal === 'undefined' || !dupResult || !dupResult.hasConflict) return null;
+  if (!dupResult || !dupResult.hasConflict) return null;
   return Array.isArray(dupResult.conflicts) && dupResult.conflicts.length > 0 ? dupResult.conflicts : null;
+}
+
+function buildPlainConfirmMessage(conflicts) {
+  const lines = conflicts.slice(0, 5).map((item) => {
+    const fieldText = item.matchedField === 'focusKeyphrase' ? 'Focus Keyphrase sama' : 'Judul SEO sama';
+    return `- ${fieldText}: ${item.label || '-'}${formatConflictStatusTag(item.entityStatus)} (${item.publicPath || '/'})`;
+  });
+  return `Potensi Duplikasi SEO Terdeteksi:\n${lines.join('\n')}\n\nTetap simpan perubahan ini?`;
+}
+
+async function askDuplicateConfirmation(conflicts) {
+  if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+    const swalRes = await Swal.fire(buildDuplicateModalConfig(conflicts));
+    return Boolean(swalRes?.isConfirmed);
+  }
+  return typeof window.confirm === 'function' ? window.confirm(buildPlainConfirmMessage(conflicts)) : true;
 }
 
 export async function confirmSaveWithDuplicates(form, checkFn) {
   if (!form || form.dataset.seoDupConfirmed === '1' || typeof checkFn !== 'function') return true;
   const conflicts = extractModalConflicts(await checkFn().catch(() => null));
   if (!conflicts) return true;
-  const swalRes = await Swal.fire(buildDuplicateModalConfig(conflicts));
-  if (swalRes.isConfirmed) { form.dataset.seoDupConfirmed = '1'; form.submit(); return true; }
+  if (await askDuplicateConfirmation(conflicts)) { form.dataset.seoDupConfirmed = '1'; form.submit(); return true; }
   delete form.dataset.seoDupConfirmed;
   document.querySelector('[data-seo-dup-box]:not(.adm-d-none)')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   return false;

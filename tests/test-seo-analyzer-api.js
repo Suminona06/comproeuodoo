@@ -354,9 +354,59 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     assert.ok(['poor', 'ok', 'good'].includes(analyzeOk.json.data.grade));
     assert.equal(analyzeOk.json.data.titlePixelEstimate.maxRecommendedPx, 580);
     assert.ok(Array.isArray(analyzeOk.json.data.checks) && analyzeOk.json.data.checks.length > 0);
-    for (const check of analyzeOk.json.data.checks) {
-      assert.equal(/[<>]/.test(check.detail), false);
+    const analyzeCheckIds = new Set(analyzeOk.json.data.checks.map((c) => c.id));
+    assert.equal(analyzeCheckIds.has('keyphrase-distribution'), true);
+    assert.equal(analyzeCheckIds.has('internal-links'), true);
+    assert.equal(analyzeCheckIds.has('external-links'), true);
+    assert.equal(analyzeOk.json.data.checks.find((c) => c.id === 'external-links')?.status, 'poor');
+    assert.equal(typeof analyzeOk.json.data.readability?.score, 'number');
+    assert.ok(['poor', 'ok', 'good'].includes(analyzeOk.json.data.readability?.grade));
+    assert.equal(analyzeOk.json.data.readability?.checks?.length, 5);
+    assert.equal(typeof analyzeOk.json.data.readability?.isShortContent, 'boolean');
+    assert.equal(typeof analyzeOk.json.data.readability?.metrics?.sentenceCount, 'number');
+    for (const check of [...analyzeOk.json.data.checks, ...analyzeOk.json.data.readability.checks]) {
+      assert.equal(/<\/?[a-z][^>]*>/i.test(check.detail), false);
     }
+
+    const pageEnRes = await postAnalyzerJson(baseUrl, '/admin/seo-analyzer/analyze', {
+      roleCookie: superCookie,
+      csrfCookie: csrfCtx.csrfCookie,
+      csrfToken: csrfCtx.csrfToken,
+      body: {
+        sourceType: 'page',
+        slot: 'home',
+        lang: 'en',
+        title: 'Eco Friendly Plastic Bags Manufacturer | PT Euodoo Plastic',
+        description: 'PT Euodoo Plastic manufactures 100% degradable eco friendly plastic bags for supermarkets and industrial partners.',
+        focusKeyphrase: 'plastic bags'
+      }
+    });
+    assert.equal(pageEnRes.status, 200);
+    assert.equal(pageEnRes.json.data.lang, 'en');
+    assert.ok(pageEnRes.json.data.checks.some((c) => c.id === 'keyphrase-distribution'));
+    assert.ok(pageEnRes.json.data.checks.some((c) => c.id === 'internal-links'));
+    assert.ok(pageEnRes.json.data.checks.some((c) => c.id === 'external-links'));
+    assert.equal(pageEnRes.json.data.readability.checks.length, 5);
+
+    const productEnRes = await postAnalyzerJson(baseUrl, '/admin/seo-analyzer/analyze', {
+      roleCookie: adminCookie,
+      csrfCookie: csrfCtx.csrfCookie,
+      csrfToken: csrfCtx.csrfToken,
+      body: {
+        sourceType: 'product',
+        lang: 'en',
+        title: 'Degradable HDPE Carrier Bag | PT Euodoo Plastic',
+        description: 'Strong degradable HDPE carrier bags built for retail supermarkets and industrial distribution.',
+        focusKeyphrase: 'carrier bag',
+        heading: 'Degradable HDPE Carrier Bag',
+        rawHtml: '<p>Our carrier bag is durable for supermarkets. Moreover, it degrades cleanly. <a href="/contact">Request quote</a></p><p>Therefore, retail chains rely on this carrier bag every day.</p><p>Finally, every carrier bag passes strict quality checks.</p>'
+      }
+    });
+    assert.equal(productEnRes.status, 200);
+    assert.equal(productEnRes.json.data.checks.find((c) => c.id === 'internal-links')?.status, 'good');
+    assert.equal(productEnRes.json.data.checks.find((c) => c.id === 'external-links')?.status, 'ok');
+    assert.equal(productEnRes.json.data.readability.isShortContent, false);
+    assert.equal(productEnRes.json.data.readability.checks.length, 5);
 
     const badPayloads = [
       { sourceType: 'unknown', lang: 'id' },
@@ -473,9 +523,9 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
 
     const draftPostId = await postModel.create({
       type: 'berita',
-      title_id: `Draft Ignored ${runId}`,
-      title_en: `Draft Ignored ${runId}`,
-      slug: `draft-ignored-${runId}`,
+      title_id: `Draft Conflict ${runId}`,
+      title_en: `Draft Conflict ${runId}`,
+      slug: `draft-conflict-${runId}`,
       status: 'draft',
       meta_title_id: `Draft Meta ${runId}`,
       focus_keyphrase_id: `frasa draft ${runId}`
@@ -495,8 +545,12 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     });
     assert.equal(httpDup.status, 200);
     assert.equal(httpDup.json.data.hasConflict, true);
-    assert.equal(httpDup.json.data.conflicts.length, 1);
-    assert.equal(httpDup.json.data.conflicts[0].sourceType, 'product');
-    assert.equal(httpDup.json.data.conflicts[0].adminEditUrl, `/admin/products/${dupProdId}/edit`);
+    assert.equal(httpDup.json.data.conflicts.length, 2);
+    const prodConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'product');
+    const postConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'post');
+    assert.equal(prodConflict?.adminEditUrl, `/admin/products/${dupProdId}/edit`);
+    assert.equal(prodConflict?.entityStatus, 'published');
+    assert.equal(postConflict?.adminEditUrl, `/admin/posts/${draftPostId}/edit`);
+    assert.equal(postConflict?.entityStatus, 'draft');
   });
 });
