@@ -150,7 +150,7 @@
 
 ---
 
-### [ ] `T-573` `[Tier: Argon Medium]` - Anti-Stored XSS Dialog/Toast Admin & Escape `size-table.ejs`
+### [x] `T-573` `[DONE]` `[Tier: Argon Medium]` - Anti-Stored XSS Dialog/Toast Admin & Escape `size-table.ejs`
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `public/js/admin.js` (baris 483 & 541) memakai `html: msg.includes('<') ? msg : msg.replace(/\n/g, '<br>')` sehingga pesan atau judul entitas berkarakter `<` dirender sebagai HTML mentah; `showAdminToast` (baris 440-443) memakai `toast.innerHTML` + hex inline pada `<svg>`; `public/js/media-picker.js` (baris 688-694) mengirim HTML tanpa flag opt-in; `views/admin/products/partials/size-table.ejs` (baris 27) merender `data-initial='<%- initialSizeTable %>'` mentah.
 - **File Terdampak (4 file):**
   1. `public/js/admin.js`

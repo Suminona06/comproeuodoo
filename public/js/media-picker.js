@@ -48,7 +48,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str || '')
+    return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -688,6 +688,7 @@
           ? await window.showAdminConfirm({
               title: isEn ? 'Media Is In Use!' : 'Media Sedang Digunakan!',
               text: warningHtml,
+              isTrustedHtml: true,
               isDanger: true,
               confirmButtonText: `<svg class="adm-btn-icon adm-btn-icon-trash" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg> <span>${isEn ? 'Force Delete' : 'Tetap Hapus'}</span>`,
               cancelButtonText: `<svg class="adm-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> <span>${isEn ? 'Cancel' : 'Batal'}</span>`
