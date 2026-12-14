@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] `T-568` `[Tier: Argon Medium]` - Pemasangan `sessionMiddleware` di `/admin` & Revokasi Sesi pada `authService` dan `userService`
+### [x] `T-568` `[DONE]` `[Tier: Argon Medium]` - Pemasangan `sessionMiddleware` di `/admin` & Revokasi Sesi pada `authService` dan `userService`
 - **Dugaan / Hasil Verifikasi Akar Masalah:** `app.js` (baris 125) memasang `optionalAuth` global berbasis JWT tanpa `express-session`; `services/authService.js` menerbitkan JWT stateless dan tidak mencabut sesi saat ganti password; `services/userService.js` memperbarui `role`/`password`/`email` dan menghapus user tanpa membersihkan baris sesi `user_id` di MySQL.
 - **File Terdampak (3 file):**
   1. `app.js`

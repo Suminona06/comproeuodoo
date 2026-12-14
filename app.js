@@ -16,6 +16,7 @@ import { i18nMiddleware } from './middleware/i18nMiddleware.js';
 import { settingsMiddleware } from './middleware/settingsMiddleware.js';
 import { seoMiddleware } from './middleware/seoMiddleware.js';
 import { getCookieSecret, validateProductionSecrets } from './config/secrets.js';
+import { sessionMiddleware } from './config/session.js';
 import { safeJsonForHtml } from './utils/sanitizer.js';
 import { stripLocalePrefix } from './utils/localeUrl.js';
 
@@ -119,10 +120,10 @@ app.use('/admin', (req, res, next) => {
   res.setHeader('Expires', '0');
   next();
 });
+app.use('/admin', sessionMiddleware, optionalAuth);
 
-// CSRF Protection & Global Auth Context & i18n
+// CSRF Protection & i18n
 app.use(csrfProtection);
-app.use(optionalAuth);
 app.use(i18nMiddleware);
 
 // Global Settings & Normalized WhatsApp Floating Data Injector
