@@ -75,9 +75,9 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
         async resetFailedAttempts(userId) {
           calls.push(['reset', userId]);
         },
-        async recordFailedAttempt(userId, currentAttempts) {
-          calls.push(['record', userId, currentAttempts]);
-          return { isLocked: false, lockedUntil: null, attemptsLeft: 5 - (currentAttempts + 1) };
+        async recordFailedAttempt(userId) {
+          calls.push(['record', userId]);
+          return { isLocked: false, lockedUntil: null, attemptsLeft: 4 };
         }
       };
       const mockBcrypt = {
@@ -93,10 +93,12 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
 
       assert.equal(res.status, 'unauthorized');
       assert.equal(res.statusCode, 401);
+      assert.equal(res.error, 'Kombinasi email atau kata sandi tidak valid.');
+      assert.equal(res.error.includes('Sisa kesempatan'), false);
       assert.equal(res.attemptsLeft, 4);
       assert.deepEqual(calls, [
         ['reset', 7],
-        ['record', 7, 0]
+        ['record', 7]
       ]);
     });
 
@@ -117,7 +119,8 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
         { userModel: mockUserModel, nowMs }
       );
       assert.equal(res.status, 'locked');
-      assert.equal(res.statusCode, 403);
+      assert.equal(res.statusCode, 401);
+      assert.equal(res.error, 'Kombinasi email atau kata sandi tidak valid.');
       assert.equal(res.remainingMinutes, 8);
       assert.equal(getRemainingLockMinutes(lockedUntil, nowMs), 8);
       assert.equal(hasExpiredBruteForceLock({ locked_until: lockedUntil }, mockUserModel), false);

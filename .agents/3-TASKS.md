@@ -35,7 +35,7 @@
   - `node --test tests/test-security-audit-fixes.js`
   - `npm audit --omit=dev --audit-level=high`
 
-### [ ] T-576 `[Tier: Argon Medium]` - Atomic `recordFailedAttempt` & Hardening Anti-Enumerasi Autentikasi
+### [DONE] T-576 `[Tier: Argon Medium]` - Atomic `recordFailedAttempt` & Hardening Anti-Enumerasi Autentikasi
 - **File Terdampak:** `models/userModel.js`, `services/authService.js`, `controllers/admin/authController.js`
 - **Akar Masalah:** `models/userModel.js` L55-72 menghitung `currentAttempts + 1` di JavaScript dari nilai baca lama sehingga rawan *race condition* pada request paralel; `services/authService.js` L138-140 langsung return tanpa `bcrypt.compare` saat email tidak ditemukan (memungkinkan timing attack) dan L119 membocorkan `Sisa kesempatan: ${attemptResult.attemptsLeft} kali`.
 - **Langkah Pengerjaan:**
