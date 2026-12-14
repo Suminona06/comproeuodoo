@@ -13,7 +13,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [ ] `T-567` `[Tier: Argon Medium]` - Dependensi Sesi MySQL, Migrasi `sessions`, & Konfigurasi Store/Model Sesi
+### [x] `T-567` `[DONE]` `[Tier: Argon Medium]` - Dependensi Sesi MySQL, Migrasi `sessions`, & Konfigurasi Store/Model Sesi
 - **Dugaan / Hasil Verifikasi Akar Masalah:** Aplikasi belum memiliki session store server-side (`express-session` dan `express-mysql-session` belum terpasang di `package.json`, belum ada tabel `sessions` di `database/migrations/`), sehingga status sesi admin tidak dapat dicabut di server.
 - **File Terdampak (4 file):**
   1. `package.json` *(serta `package-lock.json` otomatis dari `npm install express-session express-mysql-session`)*
