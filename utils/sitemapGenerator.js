@@ -45,10 +45,9 @@ function renderUrlEntry(loc, meta, alternateBlock) {
 
 export function renderBilingualUrlPair(cleanBaseUrl, routePath, meta) {
   const alternates = buildAlternateUrls(cleanBaseUrl, routePath);
-  const idLoc = routePath === '/' ? `${cleanBaseUrl}/` : alternates.id;
   const alternateBlock = renderAlternateLinks(alternates);
   return [
-    renderUrlEntry(idLoc, meta, alternateBlock),
+    renderUrlEntry(alternates.id, meta, alternateBlock),
     renderUrlEntry(alternates.en, meta, alternateBlock)
   ].join('\n');
 }

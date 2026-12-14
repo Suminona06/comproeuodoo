@@ -11,11 +11,10 @@ import {
 } from '../utils/pageSeoMeta.js';
 import { seoMiddleware } from '../middleware/seoMiddleware.js';
 
-function parseOrganizationSchema(seo) {
+function parseAllJsonLdSchemas(seo) {
   const html = seo.renderJsonLd();
-  const match = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
-  assert.ok(match, 'Expected JSON-LD script tag');
-  return JSON.parse(match[1]);
+  const matches = [...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g)];
+  return matches.map((m) => JSON.parse(m[1]));
 }
 
 function runSeoMiddleware({ originalUrl, lang, canonicalPath, cookies = {}, settings = {} }) {
@@ -221,9 +220,10 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta inject
     assert.equal(noReqLangSeo.currentLang, 'id', 'Must ignore req.cookies when req.lang is absent');
   });
 
-  it('injects language-aware Organization JSON-LD on both / and /en, and omits it on subpages', () => {
+  it('injects language-aware Organization + WebSite JSON-LD on / & /en, static schemas on 4 static pages, and none on detail routes', () => {
     const settings = {
       company_name: 'PT Euodoo Plastic',
+      site_logo_header: '/uploads/settings/logo-header.webp',
       footer_desc_id: 'Produsen plastik biodegradable Indonesia.',
       footer_desc_en: 'Indonesian biodegradable plastic manufacturer.'
     };
@@ -235,10 +235,16 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta inject
       settings
     });
     assert.equal(idHomeSeo.canonicalUrl, 'https://euodoo.co.id');
-    const idOrg = parseOrganizationSchema(idHomeSeo);
-    assert.equal(idOrg['@type'], 'Organization');
+    const idHomeSchemas = parseAllJsonLdSchemas(idHomeSeo);
+    assert.deepEqual(idHomeSchemas.map((s) => s['@type']), ['Organization', 'WebSite']);
+    const [idOrg, idWebSite] = idHomeSchemas;
     assert.equal(idOrg.url, 'https://euodoo.co.id');
+    assert.equal(idOrg.logo, 'https://euodoo.co.id/uploads/settings/logo-header.webp');
     assert.equal(idOrg.description, 'Produsen plastik biodegradable Indonesia.');
+    assert.equal(idWebSite.url, 'https://euodoo.co.id');
+    assert.equal(idWebSite.inLanguage, 'id-ID');
+    assert.equal(idWebSite.description, 'Produsen plastik biodegradable Indonesia.');
+    assert.equal(idWebSite.publisher.logo.url, 'https://euodoo.co.id/uploads/settings/logo-header.webp');
 
     const enHomeSeo = runSeoMiddleware({
       originalUrl: '/en',
@@ -247,20 +253,49 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta inject
       settings
     });
     assert.equal(enHomeSeo.canonicalUrl, 'https://euodoo.co.id/en');
-    const enOrg = parseOrganizationSchema(enHomeSeo);
-    assert.equal(enOrg['@type'], 'Organization');
+    const enHomeSchemas = parseAllJsonLdSchemas(enHomeSeo);
+    assert.deepEqual(enHomeSchemas.map((s) => s['@type']), ['Organization', 'WebSite']);
+    const [enOrg, enWebSite] = enHomeSchemas;
     assert.equal(enOrg.url, 'https://euodoo.co.id/en');
     assert.equal(enOrg.description, 'Indonesian biodegradable plastic manufacturer.');
+    assert.equal(enWebSite.url, 'https://euodoo.co.id/en');
+    assert.equal(enWebSite.inLanguage, 'en-US');
+    assert.equal(enWebSite.description, 'Indonesian biodegradable plastic manufacturer.');
 
-    const productsSeo = runSeoMiddleware({
-      originalUrl: '/en/products',
-      lang: 'en',
-      canonicalPath: '/products',
-      settings
-    });
-    const productsSchema = parseOrganizationSchema(productsSeo);
-    assert.equal(productsSchema['@type'], 'CollectionPage');
-    assert.equal(productsSchema.url, 'https://euodoo.co.id/en/products');
+    const staticCases = [
+      ['/about', 'AboutPage'],
+      ['/products', 'CollectionPage'],
+      ['/news', 'CollectionPage'],
+      ['/contact', 'ContactPage']
+    ];
+    for (const [routePath, expectedType] of staticCases) {
+      const idStaticSeo = runSeoMiddleware({
+        originalUrl: routePath,
+        lang: 'id',
+        canonicalPath: routePath,
+        settings
+      });
+      const idSchemas = parseAllJsonLdSchemas(idStaticSeo);
+      assert.equal(idSchemas.length, 1);
+      assert.equal(idSchemas[0]['@type'], expectedType);
+      assert.equal(idSchemas[0].url, `https://euodoo.co.id${routePath}`);
+      assert.equal(idSchemas[0].inLanguage, 'id-ID');
+      assert.equal(idSchemas[0].isPartOf['@type'], 'WebSite');
+      assert.equal(idSchemas[0].isPartOf.url, 'https://euodoo.co.id');
+
+      const enStaticSeo = runSeoMiddleware({
+        originalUrl: `/en${routePath}`,
+        lang: 'en',
+        canonicalPath: routePath,
+        settings
+      });
+      const enSchemas = parseAllJsonLdSchemas(enStaticSeo);
+      assert.equal(enSchemas.length, 1);
+      assert.equal(enSchemas[0]['@type'], expectedType);
+      assert.equal(enSchemas[0].url, `https://euodoo.co.id/en${routePath}`);
+      assert.equal(enSchemas[0].inLanguage, 'en-US');
+      assert.equal(enSchemas[0].isPartOf.url, 'https://euodoo.co.id/en');
+    }
 
     const detailSeo = runSeoMiddleware({
       originalUrl: '/en/products/hdpe-bag',
@@ -269,6 +304,9 @@ describe('T-512: middleware/seoMiddleware.js Fix A.1 & 5-page custom meta inject
       settings
     });
     assert.equal(detailSeo.renderJsonLd(), '');
+    assert.equal(detailSeo.companyName, 'PT Euodoo Plastic');
+    assert.equal(detailSeo.orgLogoUrl, 'https://euodoo.co.id/uploads/settings/logo-header.webp');
+    assert.equal(typeof detailSeo.buildBreadcrumbSchema, 'function');
   });
 
   it('applies custom title verbatim (no auto-append), description, and absolute ogImage across all 5 pages', () => {

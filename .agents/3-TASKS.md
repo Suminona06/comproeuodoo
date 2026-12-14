@@ -146,7 +146,7 @@
 
 ---
 
-### [ ] `T-563` `[Tier: Hydrogen Medium]` Verifikasi & Sinkronisasi Teknis Multilingual (`canonical`, `hreflang`, `/sitemap.xml`) + Unit Test JSON-LD
+### [x] `T-563` `[DONE]` `[Tier: Hydrogen Medium]` Verifikasi & Sinkronisasi Teknis Multilingual (`canonical`, `hreflang`, `/sitemap.xml`) + Unit Test JSON-LD
 - **Spec Terkait:** `.agents/tech/seo-security.md`, `.agents/tech/seo-structured-data.md`
 - **Dugaan Celah:**
   - `utils/sitemapGenerator.js` baris 48 memakai `${cleanBaseUrl}/` (dengan trailing slash) untuk `<loc>` Beranda ID, sedangkan `buildAlternateUrls` menghasilkan URL Beranda ID tanpa trailing slash (`${cleanBaseUrl}`), berpotensi memicu ketidakselarasan kecil antara `<loc>` sitemap dan `<link rel="canonical">` / `hreflang`.
