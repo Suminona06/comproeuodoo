@@ -49,10 +49,31 @@ export const notFoundHandler = (req, res, next) => {
   }
 };
 
-function renderDevErrorHtml(statusCode, err, showDebugDetails) {
-  const safeMsg = showDebugDetails
-    ? escapeHtml(err.message)
-    : 'Terjadi kendala pada sistem kami. Tim teknis sedang menanganinya.';
+const MULTER_ERROR_MESSAGES = {
+  LIMIT_FILE_SIZE: 'Ukuran berkas melebihi batas maksimal yang diizinkan.',
+  LIMIT_FILE_COUNT: 'Jumlah berkas yang diunggah melebihi batas maksimal.',
+  LIMIT_UNEXPECTED_FILE: 'Field berkas yang diunggah tidak sesuai atau melebihi batas.',
+  LIMIT_PART_COUNT: 'Jumlah bagian formulir melebihi batas yang diizinkan.',
+  LIMIT_FIELD_KEY: 'Nama field formulir terlalu panjang.',
+  LIMIT_FIELD_VALUE: 'Nilai field formulir terlalu panjang.',
+  LIMIT_FIELD_COUNT: 'Jumlah field formulir melebihi batas yang diizinkan.'
+};
+
+function resolveUploadClientError(err) {
+  if (err?.name === 'MulterError') {
+    return MULTER_ERROR_MESSAGES[err.code]
+      || 'Gagal memproses berkas yang diunggah. Pastikan format dan ukuran sesuai.';
+  }
+  if (typeof err?.message === 'string' && err.message.startsWith('Format berkas ')) {
+    return err.message;
+  }
+  return null;
+}
+
+function renderDevErrorHtml(statusCode, err, showDebugDetails, clientMessage = null) {
+  const resolvedMessage = clientMessage
+    || (showDebugDetails ? err.message : 'Terjadi kendala pada sistem kami. Tim teknis sedang menanganinya.');
+  const safeMsg = escapeHtml(resolvedMessage);
   const safeStackHtml = showDebugDetails && err.stack ? `<pre>${escapeHtml(err.stack)}</pre>` : '';
   return `
     <!DOCTYPE html>
@@ -83,11 +104,21 @@ function renderDevErrorHtml(statusCode, err, showDebugDetails) {
   `;
 }
 
+function isJsonRequest(req) {
+  return Boolean(req.xhr || req.headers.accept?.includes('application/json') || req.path.startsWith('/api/'));
+}
+
+function resolveJsonErrorMessage(uploadErrorMessage, err, showDebugDetails) {
+  if (uploadErrorMessage) return uploadErrorMessage;
+  return showDebugDetails ? err.message : 'Terjadi kesalahan internal pada server.';
+}
+
 /**
  * Global Error Handler Middleware
  */
 export const errorHandler = (err, req, res, _next) => {
-  const statusCode = err.status || err.statusCode || 500;
+  const uploadErrorMessage = resolveUploadClientError(err);
+  const statusCode = uploadErrorMessage ? 400 : (err.status || err.statusCode || 500);
   const showDebugDetails = process.env.NODE_ENV === 'development';
 
   logger.error(err.message, {
@@ -97,14 +128,13 @@ export const errorHandler = (err, req, res, _next) => {
     stack: err.stack
   });
 
-  const isJson = req.xhr || req.headers.accept?.includes('application/json') || req.path.startsWith('/api/');
-  if (isJson) {
+  if (isJsonRequest(req)) {
     return res.status(statusCode).json({
       success: false,
-      error: showDebugDetails ? err.message : 'Terjadi kesalahan internal pada server.',
+      error: resolveJsonErrorMessage(uploadErrorMessage, err, showDebugDetails),
       ...(showDebugDetails && { stack: err.stack })
     });
   }
 
-  return res.status(statusCode).send(renderDevErrorHtml(statusCode, err, showDebugDetails));
+  return res.status(statusCode).send(renderDevErrorHtml(statusCode, err, showDebugDetails, uploadErrorMessage));
 };

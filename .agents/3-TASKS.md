@@ -14,7 +14,7 @@
 
 *Proposal Sumber:* [changes/2026-12-14_security-hardening-audit.md](../changes/2026-12-14_security-hardening-audit.md)
 
-### [ ] T-575 `[Tier: Argon Medium]` - Upgrade `multer@^2.x` & Aktifkan Blocking Production Audit di CI
+### [DONE] T-575 `[Tier: Argon Medium]` - Upgrade `multer@^2.x` & Aktifkan Blocking Production Audit di CI
 - **File Terdampak:** `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `middleware/errorHandler.js`
 - **Akar Masalah:** `package.json` L57 masih mengunci `multer: ^1.4.5-lts.1` yang terdampak kerentanan multipart parser, sedangkan `.github/workflows/ci.yml` L37 menelan kegagalan `npm audit` dengan `|| echo "::warning::..."`.
 - **Langkah Pengerjaan:**

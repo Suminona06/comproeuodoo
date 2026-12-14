@@ -33,5 +33,5 @@ jobs:
       - name: Verify Seed Snapshot and Media Assets
         run: npm run test:seed
 
-      - name: Security Audit (High Severity Report)
-        run: npm audit --audit-level=high || echo "::warning::High severity vulnerabilities detected in dependencies"
+      - name: Security Audit (Production High/Critical)
+        run: npm audit --omit=dev --audit-level=high
