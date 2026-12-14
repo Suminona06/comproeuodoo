@@ -410,6 +410,13 @@
     "dup_confirm_text": "The SEO Title or Focus Keyphrase matches another public page. You can still save or edit it first.",
     "dup_confirm_keep": "Save Anyway",
     "dup_confirm_fix": "Fix",
+    "dup_status_draft": "Draft",
+    "dup_status_inactive": "Inactive",
+    "tab_seo": "SEO",
+    "tab_readability": "Readability",
+    "tablist_aria": "Content analysis categories",
+    "readability_score_aria": "Content readability score",
+    "readability_short_content": "Content has fewer than 3 sentences; some readability checks are informational.",
     "validation_focus_kw_max": "Focus Keyphrase must be at most {max} characters.",
     "validation_secondary_kw_items": "Secondary Keywords must have at most {maxItems} phrases.",
     "validation_secondary_kw_max": "Secondary Keywords must be at most {max} characters.",
@@ -425,7 +432,15 @@
     "check_heading_keyphrase": "Focus Keyphrase in H2/H3 Subheadings",
     "check_keyphrase_intro": "Focus Keyphrase in First Paragraph",
     "check_keyphrase_density": "Keyphrase Density",
+    "check_keyphrase_distribution": "Focus Keyphrase Distribution",
     "check_image_keyphrase": "Focus Keyphrase in Image Alt",
-    "check_secondary_keyphrases": "Secondary Keywords Coverage"
+    "check_secondary_keyphrases": "Secondary Keywords Coverage",
+    "check_internal_links": "Internal Links",
+    "check_external_links": "External Links",
+    "check_readability_sentence_length": "Sentence Length",
+    "check_readability_paragraph_length": "Paragraph Length",
+    "check_readability_transition_words": "Transition Words",
+    "check_readability_passive_voice": "Passive Voice",
+    "check_readability_consecutive_sentences": "Consecutive Sentence Starts"
   }
 }

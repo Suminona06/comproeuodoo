@@ -169,7 +169,7 @@
 
 ---
 
-### [ ] `T-564` `[Tier: Argon Medium]` Implementasi Tab SEO & Readability pada View EJS Panel Kanan & Client JS
+### [x] `T-564` `[DONE]` `[Tier: Argon Medium]` Implementasi Tab SEO & Readability pada View EJS Panel Kanan & Client JS
 - **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/conventions.md`
 - **File Terdampak (3 file):**
   1. `views/admin/seo-settings/partials/seo-live-preview.ejs`
@@ -196,7 +196,7 @@
 
 ---
 
-### [ ] `T-565` `[Tier: Hydrogen Medium]` Styling Token CSS Tab Audit & Simetri Kamus i18n (`locales/id.json` & `locales/en.json`)
+### [x] `T-565` `[DONE]` `[Tier: Hydrogen Medium]` Styling Token CSS Tab Audit & Simetri Kamus i18n (`locales/id.json` & `locales/en.json`)
 - **Spec Terkait:** `.agents/tech/seo-readability.md`, `.agents/tech/conventions.md`
 - **File Terdampak (3 file):**
   1. `public/css/admin/seo-panel.css`

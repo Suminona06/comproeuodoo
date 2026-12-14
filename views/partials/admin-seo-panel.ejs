@@ -168,6 +168,22 @@
       <div class="stg-seo-audit-meter" role="progressbar" aria-label="Skor analisis SEO" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-seo-audit-meter>
         <span class="stg-seo-audit-meter-fill" data-seo-audit-meter-fill></span>
       </div>
+      <div class="stg-seo-audit-tabs" role="tablist" aria-label="Kategori analisis konten" data-seo-audit-tablist>
+        <button type="button" class="stg-seo-audit-tab is-active" role="tab" id="seo-tab-seo-<%= seoSlot %>" aria-selected="true" aria-controls="seo-panel-seo-<%= seoSlot %>" tabindex="0" data-seo-audit-tab="seo">
+          <span class="stg-seo-audit-tab-label">SEO</span>
+          <span class="stg-seo-audit-tab-badge" data-seo-audit-tab-badge="seo" data-grade="idle">
+            <svg class="stg-seo-audit-tab-badge-icon" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.65 3.25h1.3v3.1l2.1 1.25-.66 1.12-2.74-1.64V5.25z"></path></svg>
+            <span data-seo-audit-tab-badge-text="seo">--</span>
+          </span>
+        </button>
+        <button type="button" class="stg-seo-audit-tab" role="tab" id="seo-tab-readability-<%= seoSlot %>" aria-selected="false" aria-controls="seo-panel-readability-<%= seoSlot %>" tabindex="-1" data-seo-audit-tab="readability">
+          <span class="stg-seo-audit-tab-label">Readability</span>
+          <span class="stg-seo-audit-tab-badge" data-seo-audit-tab-badge="readability" data-grade="idle">
+            <svg class="stg-seo-audit-tab-badge-icon" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.65 3.25h1.3v3.1l2.1 1.25-.66 1.12-2.74-1.64V5.25z"></path></svg>
+            <span data-seo-audit-tab-badge-text="readability">--</span>
+          </span>
+        </button>
+      </div>
       <div class="stg-seo-audit-state" data-seo-audit-state data-state="empty" role="status" aria-live="polite">
         <span class="stg-seo-audit-live-dot" aria-hidden="true"></span>
         <span data-seo-audit-state-text>Analisis berjalan otomatis saat konten atau metadata diubah.</span>
@@ -175,7 +191,12 @@
           <span>Coba Lagi</span>
         </button>
       </div>
-      <ul class="stg-seo-audit-list" data-seo-audit-list aria-live="polite"></ul>
+      <div class="stg-seo-audit-tabpanel" role="tabpanel" id="seo-panel-seo-<%= seoSlot %>" aria-labelledby="seo-tab-seo-<%= seoSlot %>" data-seo-audit-tabpanel="seo">
+        <ul class="stg-seo-audit-list" data-seo-audit-list="seo" aria-live="polite"></ul>
+      </div>
+      <div class="stg-seo-audit-tabpanel" role="tabpanel" id="seo-panel-readability-<%= seoSlot %>" aria-labelledby="seo-tab-readability-<%= seoSlot %>" data-seo-audit-tabpanel="readability" hidden>
+        <ul class="stg-seo-audit-list" data-seo-audit-list="readability" aria-live="polite"></ul>
+      </div>
     </section>
   </aside>
 </div>
