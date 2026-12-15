@@ -175,7 +175,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-585 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 6 (User Forms, Ganti Sandi, Login)
+### [DONE] T-585 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 6 (User Forms, Ganti Sandi, Login)
 - **File Terdampak:** `views/admin/users/create.ejs`, `views/admin/users/edit.ejs`, `views/admin/change-password.ejs`, `views/admin/login.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari atribut `action` form pada `users/create.ejs`, `users/edit.ejs`, `change-password.ejs`, dan `login.ejs`.

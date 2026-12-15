@@ -16,7 +16,7 @@
 <div class="form-card adm-usr-form-card">
   <div class="form-card-title">Formulir Pendaftaran Pengguna</div>
 
-  <form action="/admin/users?_csrf=<%= csrfToken %>" method="POST" novalidate>
+  <form action="/admin/users" method="POST" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="form-row-2">
       <div class="form-group">

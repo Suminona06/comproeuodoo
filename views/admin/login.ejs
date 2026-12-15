@@ -57,7 +57,7 @@
           </div>
         <% } %>
 
-        <form action="/admin/login?_csrf=<%= csrfToken %>" method="POST" novalidate>
+        <form action="/admin/login" method="POST" novalidate>
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
           <div class="form-group">
