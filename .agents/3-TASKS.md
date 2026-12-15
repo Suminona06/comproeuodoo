@@ -282,7 +282,7 @@
   - `node tests/test-revisi-admin-v2-kelompok-b.js`
   - `node tests/test-revisi-admin-v2-kelompok-c.js`
 
-### [ ] T-592 `[Tier: Argon Medium]` - E2E Playwright Hardening & Regresi Penuh (ID & EN, 320px-1440px)
+### [DONE] T-592 `[Tier: Argon Medium]` - E2E Playwright Hardening & Regresi Penuh (ID & EN, 320px-1440px)
 - **File Terdampak:** `tests/e2e/admin-security-hardening.spec.js`
 - **Langkah Pengerjaan:**
   1. Perluas `tests/e2e/admin-security-hardening.spec.js` untuk menguji:

@@ -570,6 +570,7 @@ test.describe('T-574 & T-592: Admin Security Hardening E2E Regression', () => {
       const res403 = await editorPage.goto(`${baseUrl}/admin/users`, { waitUntil: 'load' });
       expect(res403.status()).toBe(403);
       assertStrictScriptCspHeader(res403, '/admin/403');
+      await assertNoHorizontalOverflow(editorPage, '/admin/403');
       expect(
         editorErrors.console.filter((msg) => !msg.includes('status of 403 (Forbidden)'))
       ).toEqual([]);
