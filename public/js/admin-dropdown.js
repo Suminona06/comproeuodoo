@@ -376,7 +376,7 @@
         if (iconSvg) {
           mediaHtml = `<span class="eu-dd-item-media" aria-hidden="true">${iconSvg}</span>`;
         } else if (iconUrl) {
-          mediaHtml = `<span class="eu-dd-item-media" aria-hidden="true"><img src="${escapeHtml(iconUrl)}" alt="" onerror="this.style.display='none'"></span>`;
+          mediaHtml = `<span class="eu-dd-item-media" aria-hidden="true"><img src="${escapeHtml(iconUrl)}" alt=""></span>`;
         }
 
         optionsHtml += `
@@ -464,6 +464,14 @@
         selectOption(dd, item);
       }
     });
+
+    // Hide failed option icons via capture listener (CSP compliant)
+    panel.addEventListener('error', (e) => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.closest && img.closest('.eu-dd-item-media')) {
+        img.style.display = 'none';
+      }
+    }, true);
 
     // 3. Search Box Input Filtering
     if (searchInput) {

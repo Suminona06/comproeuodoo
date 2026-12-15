@@ -79,7 +79,7 @@
   - `node --test tests/test-security-audit-fixes.js`
   - `node --test tests/test-security-hardening-admin.js`
 
-### [ ] T-578 `[Tier: Hydrogen Medium]` - Hapus `onerror` Inline & Query `?_csrf=` pada Client JS Admin
+### [DONE] T-578 `[Tier: Hydrogen Medium]` - Hapus `onerror` Inline & Query `?_csrf=` pada Client JS Admin
 - **File Terdampak:** `public/js/admin-dropdown.js`, `public/js/admin-editor.js`, `public/js/admin.js`
 - **Akar Masalah:** `public/js/admin-dropdown.js` L379 menyisipkan atribut `onerror="this.style.display='none'"` dalam template HTML string yang melanggar `script-src-attr` ketat; `public/js/admin-editor.js` L22 mengirim token CSRF via `?_csrf=` query string; `public/js/admin.js` L974-986 menyuntikkan `?_csrf=` ke seluruh atribut `action` form admin.
 - **Langkah Pengerjaan:**
