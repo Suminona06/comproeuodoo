@@ -90,6 +90,65 @@ export const cleanupTempFile = async (file) => {
   if (file?.path) await fs.promises.unlink(file.path).catch(() => {});
 };
 
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const WEBM_SIGNATURE = [0x1a, 0x45, 0xdf, 0xa3];
+const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d];
+const ICO_SIGNATURE = [0x00, 0x00, 0x01, 0x00];
+const MP4_FTYP_BYTES = [0x66, 0x74, 0x79, 0x70];
+
+function matchesBytesAt(buf, signature, offset = 0) {
+  if (!Buffer.isBuffer(buf) || buf.length < offset + signature.length) return false;
+  return signature.every((byte, idx) => buf[offset + idx] === byte);
+}
+
+export const readFileHeaderBytes = async (source, byteLength = 64) => {
+  if (Buffer.isBuffer(source)) {
+    return source.subarray(0, byteLength);
+  }
+  if (typeof source !== 'string' || !source) {
+    return Buffer.alloc(0);
+  }
+  const handle = await fs.promises.open(source, 'r');
+  try {
+    const headerBuf = Buffer.alloc(byteLength);
+    const { bytesRead } = await handle.read(headerBuf, 0, byteLength, 0);
+    return headerBuf.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+};
+
+export function validateMagicBytes(headerBuf, expectedKind) {
+  if (!Buffer.isBuffer(headerBuf)) return false;
+  if (expectedKind === 'pdf') return matchesBytesAt(headerBuf, PDF_SIGNATURE);
+  if (expectedKind === 'webm') return matchesBytesAt(headerBuf, WEBM_SIGNATURE);
+  if (expectedKind === 'png') return matchesBytesAt(headerBuf, PNG_SIGNATURE);
+  if (expectedKind === 'mp4') {
+    return headerBuf.length >= 8
+      && headerBuf.readUInt32BE(0) >= 8
+      && matchesBytesAt(headerBuf, MP4_FTYP_BYTES, 4);
+  }
+  if (expectedKind === 'ico') {
+    if (!matchesBytesAt(headerBuf, ICO_SIGNATURE) || headerBuf.length < 6) return false;
+    const imageCount = headerBuf.readUInt16LE(4);
+    return imageCount >= 1 && headerBuf.length >= 6 + imageCount * 16;
+  }
+  return false;
+}
+
+async function assertValidMagicBytes(source, expectedKind, errorMessage, byteLength = 64) {
+  let headerBuf;
+  try {
+    headerBuf = await readFileHeaderBytes(source, byteLength);
+  } catch {
+    if (typeof source === 'string') await cleanupTempFile({ path: source });
+    throw new Error(errorMessage);
+  }
+  if (validateMagicBytes(headerBuf, expectedKind)) return;
+  if (typeof source === 'string') await cleanupTempFile({ path: source });
+  throw new Error(errorMessage);
+}
+
 function persistUploadSource(source, filename, mimeType, subFolder) {
   return typeof source === 'string'
     ? storage.saveFromFile(source, filename, mimeType, subFolder)
@@ -166,6 +225,12 @@ function resolveVideoFormat(originalName = '', mimeType = '') {
 
 export const saveVideoFile = async (source, originalName = '', subFolder = 'banners', mimeType = '') => {
   const { ext, mimeType: resolvedMime } = resolveVideoFormat(originalName, mimeType);
+  const expectedKind = resolvedMime === 'video/webm' ? 'webm' : 'mp4';
+  await assertValidMagicBytes(
+    source,
+    expectedKind,
+    'Isi berkas video tidak valid atau tidak sesuai format MP4/WebM.'
+  );
   const filename = `video-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
 
   const saved = await persistUploadSource(source, filename, resolvedMime, subFolder);
@@ -174,6 +239,11 @@ export const saveVideoFile = async (source, originalName = '', subFolder = 'bann
 };
 
 export const saveDocumentFile = async (source, _originalName = '', subFolder = 'media') => {
+  await assertValidMagicBytes(
+    source,
+    'pdf',
+    'Isi berkas dokumen tidak valid atau bukan berkas PDF yang sah.'
+  );
   const filename = `doc-${Date.now()}-${Math.round(Math.random() * 1e9)}.pdf`;
 
   const saved = await persistUploadSource(source, filename, 'application/pdf', subFolder);
@@ -202,6 +272,27 @@ export const deleteUploadedFile = async (fileUrl) => {
   return await storage.delete(fileUrl);
 };
 
+async function saveSettingIco(buffer, prefix) {
+  await assertValidMagicBytes(
+    buffer,
+    'ico',
+    'Isi berkas ikon (.ico) tidak valid.',
+    Math.max(64, buffer.length)
+  );
+  const saved = await storage.save(buffer, `${prefix}-${Date.now()}.ico`, 'image/x-icon', 'settings');
+  return saved.url;
+}
+
+async function saveSettingPng(buffer, prefix) {
+  await assertValidMagicBytes(buffer, 'png', 'Isi berkas PNG tidak valid.');
+  const processedPng = await sharp(buffer)
+    .resize(800, 800, { fit: 'inside', withoutEnlargement: true })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  const saved = await storage.save(processedPng, `${prefix}-${Date.now()}.png`, 'image/png', 'settings');
+  return saved.url;
+}
+
 /**
  * Save settings media (favicon, logo header, logo footer)
  * Preserves transparency and supports ICO, PNG, WebP
@@ -211,21 +302,15 @@ export const saveSettingUpload = async (file, prefix = 'setting') => {
   if (isSvgUpload(file.originalname, file.mimetype)) {
     throw new Error('Format berkas SVG tidak diizinkan.');
   }
-  const ext = path.extname(file.originalname).toLowerCase();
-  const subFolder = 'settings';
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const mime = String(file.mimetype || '').toLowerCase();
 
-  if (ext === '.ico' || file.mimetype === 'image/x-icon' || file.mimetype === 'image/vnd.microsoft.icon') {
-    const filename = `${prefix}-${Date.now()}.ico`;
-    const saved = await storage.save(file.buffer, filename, 'image/x-icon', subFolder);
-    return saved.url;
+  if (ext === '.ico' || mime === 'image/x-icon' || mime === 'image/vnd.microsoft.icon') {
+    return await saveSettingIco(file.buffer, prefix);
   }
-
-  if (ext === '.png' || file.mimetype === 'image/png') {
-    const filename = `${prefix}-${Date.now()}.png`;
-    const saved = await storage.save(file.buffer, filename, 'image/png', subFolder);
-    return saved.url;
+  if (ext === '.png' || mime === 'image/png') {
+    return await saveSettingPng(file.buffer, prefix);
   }
-
   return await processAndSaveWebP(file.buffer, 'settings', { maxWidth: 800, maxHeight: 800, quality: 90 });
 };
 
@@ -292,6 +377,8 @@ export default {
   uploadMedia,
   uploadLargeMedia,
   cleanupTempFile,
+  readFileHeaderBytes,
+  validateMagicBytes,
   processAndSaveWebP,
   processAndSaveImage,
   saveSettingUpload,

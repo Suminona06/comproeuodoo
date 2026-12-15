@@ -7,7 +7,7 @@
   </div>
 </div>
 
-<form action="/admin/settings?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" novalidate>
+<form action="/admin/settings" method="POST" enctype="multipart/form-data" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
   <%- include('./partials/visual-identity-card', { settings }) %>

@@ -16,7 +16,8 @@
 <div class="form-card adm-banner-form-card">
   <div class="form-card-title">Pengaturan Banner Hero</div>
 
-  <form action="/admin/banners?_csrf=<%= csrfToken %>" method="POST" novalidate>
+  <form action="/admin/banners" method="POST" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="form-row-2">
       <div class="form-group">
         <label class="form-label" for="title_id">Judul Headline (Bahasa Indonesia) *</label>

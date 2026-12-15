@@ -10,7 +10,7 @@ import { APP_CONFIG } from './config/constants.js';
 import publicRoutes from './routes/publicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
-import { csrfProtection } from './middleware/csrfMiddleware.js';
+import { initCsrfToken, verifyCsrfToken } from './middleware/csrfMiddleware.js';
 import { optionalAuth } from './middleware/authMiddleware.js';
 import { i18nMiddleware } from './middleware/i18nMiddleware.js';
 import { settingsMiddleware } from './middleware/settingsMiddleware.js';
@@ -47,8 +47,8 @@ app.use(
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        scriptSrc: ["'self'", "'unsafe-inline'", 'https://challenges.cloudflare.com'],
-        scriptSrcAttr: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", 'https://challenges.cloudflare.com'],
+        scriptSrcAttr: ["'none'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: ["'self'"],
@@ -122,8 +122,8 @@ app.use('/admin', (req, res, next) => {
 });
 app.use('/admin', sessionMiddleware, optionalAuth);
 
-// CSRF Protection & i18n
-app.use(csrfProtection);
+// CSRF Token Initialization & i18n
+app.use(initCsrfToken);
 app.use(i18nMiddleware);
 
 // Global Settings & Normalized WhatsApp Floating Data Injector
@@ -161,7 +161,7 @@ app.use((req, res, next) => {
 // Mount Routes (prevent proxy/CDN caching of bilingual HTML while keeping ETag validation & long-lived static assets)
 app.use('/admin', adminRoutes);
 app.get('/en/', normalizeEnRootSlash);
-app.use(['/en', '/'], publicCacheMiddleware, publicRoutes);
+app.use(['/en', '/'], publicCacheMiddleware, verifyCsrfToken, publicRoutes);
 
 // Error Handlers
 app.use(notFoundHandler);

@@ -19,11 +19,14 @@
   function uploadImageHandler(blobInfo, progress) {
     return new Promise((resolve, reject) => {
       const csrfToken = getCsrfToken();
-      const uploadUrl = '/admin/posts/upload-image?_csrf=' + encodeURIComponent(csrfToken);
+      const uploadUrl = '/admin/posts/upload-image';
 
       const xhr = new XMLHttpRequest();
       xhr.withCredentials = true;
       xhr.open('POST', uploadUrl);
+      if (csrfToken) {
+        xhr.setRequestHeader('X-CSRF-Token', csrfToken);
+      }
 
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable && typeof progress === 'function') {
@@ -65,6 +68,9 @@
 
       const formData = new FormData();
       formData.append('file', blobInfo.blob(), blobInfo.filename());
+      if (csrfToken) {
+        formData.append('_csrf', csrfToken);
+      }
       xhr.send(formData);
     });
   }
@@ -88,6 +94,8 @@
       menubar: false,
       branding: false,
       promotion: false,
+      relative_urls: false,
+      remove_script_host: true,
       skin: 'oxide',
       content_css: 'default',
       content_style: `

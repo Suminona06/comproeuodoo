@@ -83,6 +83,7 @@ async function runKelompokCTests() {
   const maliciousInputEn = `<h2>Safe Title</h2><script>alert('xss-en')</script><p onmouseenter="bad()">English text</p>`;
 
   const postFormData = new FormData();
+  postFormData.append('_csrf', csrfToken);
   postFormData.append('type', 'berita');
   postFormData.append('title_id', 'Artikel Uji Sanitasi XSS');
   postFormData.append('title_en', 'XSS Sanitization Test Article');
@@ -91,9 +92,12 @@ async function runKelompokCTests() {
   postFormData.append('content_id', maliciousInputId);
   postFormData.append('content_en', maliciousInputEn);
 
-  const createRes = await fetch(`${BASE_URL}/admin/posts?_csrf=${csrfToken}`, {
+  const createRes = await fetch(`${BASE_URL}/admin/posts`, {
     method: 'POST',
-    headers: { 'Cookie': authCookieHeader },
+    headers: {
+      'Cookie': authCookieHeader,
+      'X-CSRF-Token': csrfToken
+    },
     body: postFormData,
     redirect: 'manual'
   });

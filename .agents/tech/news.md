@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
 
 # Tech Spec: Modul Berita & Publikasi (News & Articles)
 
@@ -44,7 +44,7 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 - Konten HTML disanitasi menggunakan `sanitize-html` di server sebelum disimpan.
 - Query parameter (`type`, `category`, `search`, `page`) divalidasi whitelist di server.
 - `services/postCategoryService.js` memakai `utils/slugHelper.js` untuk normalisasi slug kategori, menerapkan guard `NaN` pada `sort_order`, memvalidasi whitelist `type` (`['berita', 'blog']`) selaras `postCategoryModel` pada `index`/`store`/`update`, serta menerapkan guard `not_found` pada `destroy`.
-- Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; input `body.image_url` non-kosong wajib lolos `sanitizeSafePath()` (tolak `validation_error` HTTP `400`) dan pembersihan berkas memakai `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)) `[PENDING T-570]`; form `views/admin/posts/{create,edit}.ejs` memakai partial `views/partials/admin-seo-panel.ejs` + `admin-entity-seo.js` ([tech/settings-seo.md](settings-seo.md)).
+- Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; input `body.image_url` non-kosong wajib lolos `sanitizeSafePath()` (tolak `validation_error` HTTP `400`) dan pembersihan berkas memakai `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)); form `views/admin/posts/{create,edit}.ejs` memakai partial `views/partials/admin-seo-panel.ejs` + `admin-entity-seo.js` ([tech/settings-seo.md](settings-seo.md)).
 
 ---
 

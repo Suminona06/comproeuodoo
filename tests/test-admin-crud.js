@@ -141,7 +141,7 @@ async function runTests() {
     // 6. Test Product Creation, Update, and Deletion via Model & HTTP
     console.log('\n[6] Product CRUD Lifecycle');
     // Get a category id
-    const cats = await query('SELECT id FROM categories LIMIT 1');
+    const cats = await query('SELECT id FROM product_categories ORDER BY id ASC LIMIT 1');
     const categoryId = cats[0].id;
     const testSlug = `produk-tes-cms-${Date.now()}`;
 

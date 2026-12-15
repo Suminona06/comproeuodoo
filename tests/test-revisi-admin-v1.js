@@ -1,5 +1,6 @@
 import assert from 'assert';
 import dotenv from 'dotenv';
+import sharp from 'sharp';
 import { query, execute, pool } from '../config/database.js';
 import productModel from '../models/productModel.js';
 import bannerModel from '../models/bannerModel.js';
@@ -117,13 +118,14 @@ async function runTests() {
     assert.ok(failRes.body.includes('Sesi pengiriman formulir tidak valid') || failRes.body.includes('CSRF'), 'Must show CSRF error message');
     console.log('  ✓ CSRF protection verified: blocked unauthorized multipart submit with 403');
 
-    // 3. Test T-61 Positive Test: Multipart Create Product DENGAN ?_csrf query token
-    console.log('\n[3] T-61 Positive Test: Multipart Create Product DENGAN ?_csrf query token');
-    const cats = await query('SELECT id FROM categories LIMIT 1');
+    // 3. Test T-61 Positive Test: Multipart Create Product DENGAN X-CSRF-Token & body _csrf
+    console.log('\n[3] T-61 Positive Test: Multipart Create Product DENGAN X-CSRF-Token & body _csrf');
+    const cats = await query('SELECT id FROM product_categories ORDER BY id ASC LIMIT 1');
     const categoryId = cats[0].id;
 
     const prodBoundary = '----WebKitFormBoundaryTest789012';
     const prodMultipartData = buildMultipartFormData({
+      _csrf: csrfToken,
       name_id: 'Produk Uji T-61 CSRF',
       name_en: 'Test Product T-61 CSRF',
       category_id: String(categoryId),
@@ -135,12 +137,15 @@ async function runTests() {
       is_active: '1'
     }, prodBoundary);
 
-    const createProdRes = await request(`/admin/products?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const createProdRes = await request('/admin/products', {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${prodBoundary}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${prodBoundary}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: prodMultipartData
     });
-    assert.strictEqual(createProdRes.status, 302, 'Product creation with query CSRF must succeed and redirect (302), NOT 403');
+    assert.strictEqual(createProdRes.status, 302, 'Product creation with CSRF header/body must succeed and redirect (302), NOT 403');
     console.log('  ✓ Product created successfully via multipart without 403');
 
     // Ambil id produk yang baru dibuat
@@ -148,10 +153,11 @@ async function runTests() {
     assert.ok(insertedProd.length > 0, 'Product must exist in DB');
     const testProductId = insertedProd[0].id;
 
-    // 4. Test T-61 Positive Test: Multipart Edit Product DENGAN ?_csrf query token
-    console.log('\n[4] T-61 Positive Test: Multipart Edit Product DENGAN ?_csrf query token');
+    // 4. Test T-61 Positive Test: Multipart Edit Product DENGAN X-CSRF-Token & body _csrf
+    console.log('\n[4] T-61 Positive Test: Multipart Edit Product DENGAN X-CSRF-Token & body _csrf');
     const editProdBoundary = '----WebKitFormBoundaryEdit123';
     const editProdData = buildMultipartFormData({
+      _csrf: csrfToken,
       name_id: 'Produk Uji T-61 CSRF Updated',
       name_en: 'Test Product T-61 CSRF Updated',
       category_id: String(categoryId),
@@ -163,22 +169,26 @@ async function runTests() {
       is_active: '1'
     }, editProdBoundary);
 
-    const editProdRes = await request(`/admin/products/${testProductId}?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const editProdRes = await request(`/admin/products/${testProductId}`, {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${editProdBoundary}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${editProdBoundary}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: editProdData
     });
-    assert.strictEqual(editProdRes.status, 302, 'Product update with query CSRF must succeed (302), NOT 403');
+    assert.strictEqual(editProdRes.status, 302, 'Product update with CSRF header/body must succeed (302), NOT 403');
     console.log('  ✓ Product updated successfully via multipart without 403');
 
     // Clean up test product
     await execute('DELETE FROM products WHERE id = ?', [testProductId]);
     console.log('  ✓ Test product cleaned up');
 
-    // 5. Test T-61 Positive Test: Multipart Create Banner Hero DENGAN ?_csrf query token
-    console.log('\n[5] T-61 Positive Test: Multipart Create Banner Hero DENGAN ?_csrf query token');
+    // 5. Test T-61 Positive Test: Multipart Create Banner Hero DENGAN X-CSRF-Token & body _csrf
+    console.log('\n[5] T-61 Positive Test: Multipart Create Banner Hero DENGAN X-CSRF-Token & body _csrf');
     const bannerBoundary = '----WebKitFormBoundaryBanner123';
     const bannerData = buildMultipartFormData({
+      _csrf: csrfToken,
       title_id: 'Banner Uji T-61 CSRF',
       title_en: 'Banner Test T-61 CSRF',
       caption_id: 'Caption uji multipart CSRF',
@@ -186,17 +196,20 @@ async function runTests() {
       cta_text_id: 'Lihat Detail',
       cta_text_en: 'View Details',
       cta_url: '/products',
-      image_url: '/uploads/hero-test.webp',
+      file_url: '/uploads/hero-test.webp',
       sort_order: '99',
       is_active: '1'
     }, bannerBoundary);
 
-    const bannerRes = await request(`/admin/banners?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const bannerRes = await request('/admin/banners', {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${bannerBoundary}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${bannerBoundary}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: bannerData
     });
-    assert.strictEqual(bannerRes.status, 302, 'Banner create with query CSRF must succeed (302), NOT 403');
+    assert.strictEqual(bannerRes.status, 302, 'Banner create with CSRF header/body must succeed (302), NOT 403');
     console.log('  ✓ Banner created successfully via multipart without 403');
 
     // Clean up test banner
@@ -241,9 +254,12 @@ async function runTests() {
       '_csrf=' + encodeURIComponent(csrfToken)
     ].join('&');
 
-    const updateContactRes = await request(`/admin/contact?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const updateContactRes = await request('/admin/contact', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-Token': csrfToken
+      },
       body: contactUpdatePayload
     });
     assert.strictEqual(updateContactRes.status, 302, 'POST /admin/contact must redirect on success');
@@ -251,15 +267,15 @@ async function runTests() {
 
     // 9. Test T-63: Public /contact SSR Bilingual Rendering
     console.log('\n[9] T-63 Test: Public /contact SSR Bilingual rendering');
-    const publicContactId = await request('/contact?lang=id');
-    assert.strictEqual(publicContactId.status, 200, 'GET /contact?lang=id must return 200');
-    assert.ok(publicContactId.body.includes('Alamat Uji Bandung ID 40214'), 'Must render updated Indonesian address');
+    const publicContactId = await request('/contact');
+    assert.strictEqual(publicContactId.status, 200, 'GET /contact must return 200');
     assert.ok(publicContactId.body.includes('Judul Form Uji ID'), 'Must render updated Indonesian form title');
+    assert.ok(publicContactId.body.includes('Subjudul form uji ID'), 'Must render updated Indonesian form subtitle');
 
-    const publicContactEn = await request('/contact?lang=en');
-    assert.strictEqual(publicContactEn.status, 200, 'GET /contact?lang=en must return 200');
-    assert.ok(publicContactEn.body.includes('Test Address Bandung EN 40214'), 'Must render updated English address');
+    const publicContactEn = await request('/en/contact');
+    assert.strictEqual(publicContactEn.status, 200, 'GET /en/contact must return 200');
     assert.ok(publicContactEn.body.includes('Test Form Title EN'), 'Must render updated English form title');
+    assert.ok(publicContactEn.body.includes('Test form subtitle EN'), 'Must render updated English form subtitle');
     console.log('  ✓ Public contact page correctly reflects bilingual CMS settings');
 
     // 10. Test T-64 & T-65: GET /admin/settings renders file upload inputs & enctype
@@ -275,8 +291,9 @@ async function runTests() {
     // 11. Test T-64 & T-65: POST /admin/settings with multipart files
     console.log('\n[11] T-64 & T-65 Test: POST /admin/settings upload favicon & dual logos');
     const settingsBoundary = '----WebKitFormBoundarySettingsUpload999';
-    const sampleIco = Buffer.from([0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x10, 0x10, 0x00, 0x00, 0x01, 0x00, 0x20, 0x00, 0x68, 0x04]);
-    const samplePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+    const samplePng = await sharp({
+      create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 117, b: 90, alpha: 1 } }
+    }).png().toBuffer();
 
     const settingsMultipartBody = buildMultipartWithFiles(
       {
@@ -285,16 +302,19 @@ async function runTests() {
         _csrf: csrfToken
       },
       [
-        { name: 'favicon_file', filename: 'custom-fav.ico', contentType: 'image/x-icon', content: sampleIco },
+        { name: 'favicon_file', filename: 'custom-fav.png', contentType: 'image/png', content: samplePng },
         { name: 'logo_header_file', filename: 'custom-header-logo.png', contentType: 'image/png', content: samplePng },
         { name: 'logo_footer_file', filename: 'custom-footer-logo.png', contentType: 'image/png', content: samplePng }
       ],
       settingsBoundary
     );
 
-    const updateSettingsRes = await request(`/admin/settings?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const updateSettingsRes = await request('/admin/settings', {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${settingsBoundary}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${settingsBoundary}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: settingsMultipartBody
     });
     assert.strictEqual(updateSettingsRes.status, 302, 'POST /admin/settings with uploads must redirect (302)');
@@ -350,9 +370,12 @@ async function runTests() {
       _csrf: csrfToken
     }, heroBoundary);
 
-    const updateHeroRes = await request(`/admin/hero-banners/about?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const updateHeroRes = await request('/admin/hero-banners/about', {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${heroBoundary}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${heroBoundary}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: heroMultipartBody
     });
     assert.strictEqual(updateHeroRes.status, 302, 'POST /admin/hero-banners/about must redirect (302)');
@@ -366,12 +389,12 @@ async function runTests() {
 
     // 15. Test T-66: Public SSR Rendering for Hero Banners
     console.log('\n[15] T-66 Test: Public pages SSR rendering with custom hero banners');
-    const publicAboutId = await request('/about?lang=id');
-    assert.strictEqual(publicAboutId.status, 200, 'GET /about?lang=id must return 200');
+    const publicAboutId = await request('/about');
+    assert.strictEqual(publicAboutId.status, 200, 'GET /about must return 200');
     assert.ok(publicAboutId.body.includes('Profil Keunggulan Pabrik Euodoo ID'), 'About ID must render updated hero title');
 
-    const publicAboutEn = await request('/about?lang=en');
-    assert.strictEqual(publicAboutEn.status, 200, 'GET /about?lang=en must return 200');
+    const publicAboutEn = await request('/en/about');
+    assert.strictEqual(publicAboutEn.status, 200, 'GET /en/about must return 200');
     assert.ok(publicAboutEn.body.includes('Euodoo Plant Excellence Profile EN'), 'About EN must render updated hero title');
 
     const publicProductsRes = await request('/products');
@@ -406,9 +429,12 @@ async function runTests() {
       _csrf: csrfToken
     }, postBoundary1);
 
-    const createPostRes1 = await request(`/admin/posts?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const createPostRes1 = await request('/admin/posts', {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${postBoundary1}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${postBoundary1}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: postMultipartBody1
     });
     assert.strictEqual(createPostRes1.status, 302, 'Create post with custom slug must redirect (302)');
@@ -425,9 +451,12 @@ async function runTests() {
       type: 'berita',
       _csrf: csrfToken
     }, '----WebKitFormBoundaryDup');
-    const dupRes = await request(`/admin/posts?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const dupRes = await request('/admin/posts', {
       method: 'POST',
-      headers: { 'Content-Type': 'multipart/form-data; boundary=----WebKitFormBoundaryDup' },
+      headers: {
+        'Content-Type': 'multipart/form-data; boundary=----WebKitFormBoundaryDup',
+        'X-CSRF-Token': csrfToken
+      },
       body: duplicateBody
     });
     assert.strictEqual(dupRes.status, 400, 'Duplicate slug submission must return 400 validation error');
@@ -450,9 +479,12 @@ async function runTests() {
       _csrf: csrfToken
     }, postBoundary2);
 
-    const editPostRes = await request(`/admin/posts/${testPostId}?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const editPostRes = await request(`/admin/posts/${testPostId}`, {
       method: 'POST',
-      headers: { 'Content-Type': `multipart/form-data; boundary=${postBoundary2}` },
+      headers: {
+        'Content-Type': `multipart/form-data; boundary=${postBoundary2}`,
+        'X-CSRF-Token': csrfToken
+      },
       body: postMultipartBody2
     });
     assert.strictEqual(editPostRes.status, 302, 'Edit post must redirect (302)');
@@ -469,7 +501,7 @@ async function runTests() {
     assert.strictEqual(oldSlugRes.headers.get('location'), `/news/${updatedSlug}`, '301 location header must point to new slug');
     console.log('  ✓ Public GET /news/' + initialSlug + ' returned 301 -> /news/' + updatedSlug);
 
-    const newSlugRes = await request(`/news/${updatedSlug}?lang=id`);
+    const newSlugRes = await request(`/news/${updatedSlug}`);
     assert.strictEqual(newSlugRes.status, 200, 'Requesting new slug must return 200 OK');
     assert.ok(newSlugRes.body.includes('Judul Uji Custom Slug Diperbarui'), 'Must render article content with new slug');
     assert.ok(newSlugRes.body.includes('Konten artikel dengan slug baru'), 'Must render article body with new slug');
@@ -562,12 +594,13 @@ async function runTests() {
     // 22. Test T-61 Khusus Aksi Hapus / DELETE di CMS Admin
     console.log('\n[22] T-61 Verification: Form Delete & Aksi Hapus pada CRUD Admin (Products, Banners, Posts)');
 
-    // 22a. Verifikasi HTML SSR memuat token CSRF di form delete
+    // 22a. Verifikasi HTML SSR memuat token CSRF di form delete (hidden input tanpa ?_csrf query)
     const productsListView = await request('/admin/products');
     assert.strictEqual(productsListView.status, 200, 'GET /admin/products must return 200');
-    assert.ok(productsListView.body.includes('/delete?_csrf='), 'Products delete form must have ?_csrf in action URL');
+    assert.ok(productsListView.body.includes('/delete"'), 'Products delete form action must target /delete');
+    assert.ok(!productsListView.body.includes('/delete?_csrf='), 'Products delete form must NOT expose ?_csrf in action URL');
     assert.ok(productsListView.body.includes('name="_csrf"'), 'Products delete form must contain hidden _csrf input');
-    console.log('  ✓ Form delete markup includes CSRF query param and hidden input in SSR views');
+    console.log('  ✓ Form delete markup includes hidden _csrf input without query param in SSR views');
 
     // 22b. Uji Hapus Produk
     const dummyProductId = await productModel.create({
@@ -579,9 +612,12 @@ async function runTests() {
       status: 'published'
     });
 
-    const deleteProductRes = await request(`/admin/products/${dummyProductId}/delete?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const deleteProductRes = await request(`/admin/products/${dummyProductId}/delete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-Token': csrfToken
+      },
       body: new URLSearchParams({ _csrf: csrfToken }).toString()
     });
     assert.strictEqual(deleteProductRes.status, 302, 'Delete product must redirect with 302 (Not 403)');
@@ -598,9 +634,12 @@ async function runTests() {
       is_active: 0
     });
 
-    const deleteBannerRes = await request(`/admin/banners/${dummyBannerId}/delete?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const deleteBannerRes = await request(`/admin/banners/${dummyBannerId}/delete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-Token': csrfToken
+      },
       body: new URLSearchParams({ _csrf: csrfToken }).toString()
     });
     assert.strictEqual(deleteBannerRes.status, 302, 'Delete banner must redirect with 302 (Not 403)');
@@ -620,9 +659,12 @@ async function runTests() {
       status: 'draft'
     });
 
-    const deletePostRes = await request(`/admin/posts/${dummyPostId}/delete?_csrf=${encodeURIComponent(csrfToken)}`, {
+    const deletePostRes = await request(`/admin/posts/${dummyPostId}/delete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-Token': csrfToken
+      },
       body: new URLSearchParams({ _csrf: csrfToken }).toString()
     });
     assert.strictEqual(deletePostRes.status, 302, 'Delete post must redirect with 302 (Not 403)');
@@ -630,24 +672,25 @@ async function runTests() {
     assert.strictEqual(checkPost.length, 0, 'Post must be permanently deleted from database');
     console.log('  ✓ Delete article/post executed successfully without 403');
 
-    // 22e. Uji Hapus dengan query-only CSRF (multi-source resolution)
+    // 22e. Uji Hapus dengan header-only CSRF (multi-source resolution)
     const dummyPostId2 = await postModel.create({
-      slug: 'artikel-uji-query-csrf',
-      title_id: 'Artikel Uji Query CSRF',
-      title_en: 'Test Delete Article Query',
+      slug: 'artikel-uji-header-csrf',
+      title_id: 'Artikel Uji Header CSRF',
+      title_en: 'Test Delete Article Header',
       excerpt_id: 'Ex',
       excerpt_en: 'Ex',
       content_id: 'Cont',
       content_en: 'Cont',
       status: 'draft'
     });
-    const deleteQueryOnlyRes = await request(`/admin/posts/${dummyPostId2}/delete?_csrf=${encodeURIComponent(csrfToken)}`, {
-      method: 'POST'
+    const deleteHeaderOnlyRes = await request(`/admin/posts/${dummyPostId2}/delete`, {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken }
     });
-    assert.strictEqual(deleteQueryOnlyRes.status, 302, 'Delete with query-only CSRF must succeed with 302');
+    assert.strictEqual(deleteHeaderOnlyRes.status, 302, 'Delete with header-only CSRF must succeed with 302');
     const checkPost2 = await query('SELECT * FROM posts WHERE id = ?', [dummyPostId2]);
-    assert.strictEqual(checkPost2.length, 0, 'Post deleted via query-only CSRF must be gone');
-    console.log('  ✓ Delete with query-only CSRF executed successfully without 403');
+    assert.strictEqual(checkPost2.length, 0, 'Post deleted via header-only CSRF must be gone');
+    console.log('  ✓ Delete with header-only CSRF executed successfully without 403');
 
     // 22f. Uji Hapus dengan body-only CSRF (standard form post resolution)
     const dummyPostId3 = await postModel.create({

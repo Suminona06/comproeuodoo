@@ -113,7 +113,7 @@
                 <% } %>
               </td>
               <td>
-                <form action="/admin/leads/<%= lead.id %>/status?_csrf=<%= csrfToken %>" method="POST" class="adm-leads-status-form">
+                <form action="/admin/leads/<%= lead.id %>/status" method="POST" class="adm-leads-status-form">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <div class="adm-leads-form-row">
                     <select name="status" class="form-select adm-leads-status-select" data-eu-dropdown="filled" data-eu-size="sm">

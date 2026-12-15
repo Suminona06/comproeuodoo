@@ -240,6 +240,11 @@ button {
   text-overflow: ellipsis;
 }
 
+.user-signout-form {
+  display: inline-flex;
+  margin: 0;
+}
+
 .user-signout-btn {
   background: transparent;
   border: none;
@@ -249,6 +254,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   transition: color var(--ease), background-color var(--ease);
   position: relative;
 }
@@ -256,6 +262,11 @@ button {
 .user-signout-btn:hover {
   color: var(--danger-text-deep);
   background: var(--danger-hover-bg);
+}
+
+.user-signout-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Mobile Sidebar Backdrop */

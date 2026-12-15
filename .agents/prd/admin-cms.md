@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-19 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
 
 # PRD: Modul Admin & CMS (Admin CMS & Users)
 
@@ -14,19 +14,19 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 - Akses melalui antarmuka khusus di `/admin/login`.
 - Input kredensial: Email dan Password.
-- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin `[PENDING T-567..T-569]`.
-- Proteksi brute-force login: pembatasan percobaan gagal maksimal 5 kali dalam 15 menit. Jika terlampaui, akun terkunci sementara (`locked_until`). Setelah masa kunci `locked_until` kedaluwarsa, counter kesalahan sebelumnya direset otomatis sehingga percobaan login berikutnya memperoleh kuota 5 percobaan baru.
+- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
+- Proteksi brute-force & anti-enumerasi: batas 5 gagal/15 mnt dengan inkremen SQL atomik (`locked_until`), dummy `bcrypt.compare` bila email tidak terdaftar, serta respons seragam HTTP `401` + pesan generik untuk seluruh kegagalan kredensial/lock; counter reset otomatis setelah `locked_until` kedaluwarsa.
 
 ### FR-02: Logout Admin
 
-- Mengakhiri sesi pengguna secara aman melalui POST atau GET `/admin/logout`.
-- Menghancurkan baris sesi di MySQL (`req.session.destroy`), menghapus cookie `euodoo_session` dengan atribut identik (`path`, `httpOnly`, `sameSite`, `secure`), dan mengarahkan ke `/admin/login` sehingga cookie lama langsung ditolak `[PENDING T-569]`.
+- Mengakhiri sesi hanya melalui `POST /admin/logout` berproteksi token CSRF (`<form>` POST pada UI admin; rute `GET /admin/logout` dihapus).
+- Menghancurkan baris sesi di MySQL (`req.session.destroy`), menghapus cookie `euodoo_session` dengan atribut identik (`path`, `httpOnly`, `sameSite`, `secure`), dan mengarahkan ke `/admin/login` sehingga cookie lama langsung ditolak.
 
 ### FR-03: Ganti Password Pengguna
 
 - Pengguna yang telah diautentikasi dapat memperbarui kata sandi mandiri di `/admin/change-password`.
 - Validasi kata sandi saat ini dan penegakan kekuatan kata sandi baru minimal 8 karakter yang konsisten dengan nilai yang di-hash (menolak input kosong/hanya spasi atau `< 8` karakter tanpa memotong spasi valid secara diam-diam) serta menolak kata sandi baru yang sama persis dengan kata sandi lama.
-- Setelah hash diperbarui, sistem meregenerasi sesi baru untuk browser aktif (pesan sukses tampil mulus) dan menghapus seluruh baris sesi lain milik `user_id` terkait di MySQL agar semua perangkat lain langsung terputus `[PENDING T-568..T-569]`.
+- Setelah hash diperbarui, sistem meregenerasi sesi baru untuk browser aktif (pesan sukses tampil mulus) dan menghapus seluruh baris sesi lain milik `user_id` terkait di MySQL agar semua perangkat lain langsung terputus.
 
 ### FR-04: Role-Based Access Control (RBAC)
 
@@ -60,7 +60,7 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 - Pembuatan akun baru (`/admin/users/create`), daftar pengguna (`/admin/users`), pengeditan peran, dan penonaktifan/penghapusan akun.
 - Pencegahan penghapusan akun diri sendiri yang sedang login.
-- Perubahan peran, perubahan kata sandi, perubahan email oleh Superadmin, maupun penghapusan akun wajib langsung menghapus baris sesi milik `user_id` target di MySQL `[PENDING T-568..T-569]`.
+- Perubahan peran, perubahan kata sandi, perubahan email oleh Superadmin, maupun penghapusan akun wajib langsung menghapus baris sesi milik `user_id` target di MySQL.
 
 ### FR-35: Proteksi Noindex Total Portal & Login Admin
 
@@ -79,5 +79,5 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 | **Tabel RFQ Dashboard `LIMIT 10` & Scroll Mobile Only**     | Membatasi dashboard hanya 10 inquiry terbaru tanpa paginasi, menghapus scroll di desktop, dan mempertahankan scroll horizontal di mobile agar ringkas. | 2026-11-09 |
 | **Pemisahan Peran 3 Tingkat (Superadmin/Admin/Editor)**     | Mencegah staf konten mengubah pengaturan sensitif dan memastikan privasi data kontak prospek terjaga.                                                  | 2026-10-05 |
 | **Tabel Resmi Tunggal `inquiries`**                         | Memusatkan pencatatan seluruh saluran formulir RFQ ke satu tabel database terstruktur.                                                                 | 2026-10-06 |
-| **Sesi MySQL Stateful (`express-session`) & Pencabutan Instan** | Mencabut sesi secara seketika saat logout, ganti password, ubah role/email/password, atau hapus akun tanpa menunggu cookie kedaluwarsa `[PENDING T-567..T-569]`. | 2026-12-14 |
+| **Sesi MySQL Stateful (`express-session`) & Pencabutan Instan** | Mencabut sesi secara seketika saat logout, ganti password, ubah role/email/password, atau hapus akun tanpa menunggu cookie kedaluwarsa. | 2026-12-14 |
 | **Proteksi Noindex Total Rute `/admin*` (`FR-35`)** | Menjamin tidak ada halaman login, endpoint CMS, API JSON, ekspor CSV, maupun halaman error admin yang dapat terindeks mesin pencari.                  | 2026-11-17 |

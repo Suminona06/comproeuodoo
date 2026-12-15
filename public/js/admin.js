@@ -959,7 +959,7 @@ window.copyToClipboard = function(text, successMsg = 'Tautan berhasil disalin ke
     const token = getCsrfToken();
     if (!token) return;
 
-    // 1. Pastikan input hidden _csrf tersedia dan selalu tersinkronisasi
+    // Pastikan input hidden _csrf tersedia dan selalu tersinkronisasi
     let hiddenInput = form.querySelector('input[name="_csrf"]');
     if (!hiddenInput) {
       hiddenInput = document.createElement('input');
@@ -969,20 +969,6 @@ window.copyToClipboard = function(text, successMsg = 'Tautan berhasil disalin ke
       form.appendChild(hiddenInput);
     } else {
       hiddenInput.value = token;
-    }
-
-    // 2. Sinkronkan token ke action URL sebagai query param (?_csrf=...)
-    // Ini mengamankan form multipart (multer parse sesudah middleware) dan form delete
-    let action = form.getAttribute('action') || window.location.pathname;
-    try {
-      const url = new URL(action, window.location.origin);
-      url.searchParams.set('_csrf', token);
-      form.setAttribute('action', url.pathname + url.search);
-    } catch (e) {
-      if (!action.includes('_csrf=')) {
-        const separator = action.includes('?') ? '&' : '?';
-        form.setAttribute('action', `${action}${separator}_csrf=${encodeURIComponent(token)}`);
-      }
     }
   }
 

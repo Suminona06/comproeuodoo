@@ -99,15 +99,19 @@ async function runKelompokBTests() {
   console.log('  ✓ /admin/posts/create renders TinyMCE styles and scripts');
 
   // Extract csrf token for subsequent tests
-  const adminCsrfMatch = createHtml.match(/name="csrf-token"\s+content="([^"]+)"/) || createHtml.match(/_csrf=([a-f0-9]+)/);
+  const adminCsrfMatch = createHtml.match(/name="csrf-token"\s+content="([^"]+)"/) || createHtml.match(/name="_csrf"\s+value="([^"]+)"/);
   const activeCsrfToken = adminCsrfMatch ? adminCsrfMatch[1] : csrfToken;
 
   // Step 3: T-74 Test - Image Upload Endpoint & Sharp WebP Conversion
   console.log('\n[3] T-74 Test: TinyMCE Image Upload Endpoint (POST /admin/posts/upload-image)...');
 
   // 3a. Unauthenticated upload test
-  const unauthUploadRes = await fetch(`${BASE_URL}/admin/posts/upload-image?_csrf=${activeCsrfToken}`, {
+  const unauthUploadRes = await fetch(`${BASE_URL}/admin/posts/upload-image`, {
     method: 'POST',
+    headers: {
+      'Cookie': initialCookie,
+      'X-CSRF-Token': activeCsrfToken
+    },
     redirect: 'manual'
   });
   assert([302, 401, 403].includes(unauthUploadRes.status), 'Unauthenticated upload must be rejected with 302/401/403');
@@ -127,9 +131,13 @@ async function runKelompokBTests() {
 
   // 3c. Missing file / empty submit test
   const emptyFormData = new FormData();
-  const emptyRes = await fetch(`${BASE_URL}/admin/posts/upload-image?_csrf=${activeCsrfToken}`, {
+  emptyFormData.append('_csrf', activeCsrfToken);
+  const emptyRes = await fetch(`${BASE_URL}/admin/posts/upload-image`, {
     method: 'POST',
-    headers: { 'Cookie': authCookieHeader },
+    headers: {
+      'Cookie': authCookieHeader,
+      'X-CSRF-Token': activeCsrfToken
+    },
     body: emptyFormData
   });
   assert.strictEqual(emptyRes.status, 400, 'Empty upload must return 400 Bad Request');
@@ -151,11 +159,15 @@ async function runKelompokBTests() {
 
   const uploadFormData = new FormData();
   const imageBlob = new Blob([testPngBuffer], { type: 'image/png' });
+  uploadFormData.append('_csrf', activeCsrfToken);
   uploadFormData.append('file', imageBlob, 'article-illustration.png');
 
-  const uploadRes = await fetch(`${BASE_URL}/admin/posts/upload-image?_csrf=${activeCsrfToken}`, {
+  const uploadRes = await fetch(`${BASE_URL}/admin/posts/upload-image`, {
     method: 'POST',
-    headers: { 'Cookie': authCookieHeader },
+    headers: {
+      'Cookie': authCookieHeader,
+      'X-CSRF-Token': activeCsrfToken
+    },
     body: uploadFormData
   });
 
@@ -181,6 +193,7 @@ async function runKelompokBTests() {
   const richHtmlEn = `<h2>New Product Innovation</h2><p>PT Euodoo has launched <strong>eco-friendly packaging</strong> meeting industrial standards.</p>`;
 
   const postFormData = new FormData();
+  postFormData.append('_csrf', activeCsrfToken);
   postFormData.append('type', 'berita');
   postFormData.append('title_id', 'Artikel Uji TinyMCE');
   postFormData.append('title_en', 'TinyMCE Test Article');
@@ -189,9 +202,12 @@ async function runKelompokBTests() {
   postFormData.append('content_id', richHtmlId);
   postFormData.append('content_en', richHtmlEn);
 
-  const createPostRes = await fetch(`${BASE_URL}/admin/posts?_csrf=${activeCsrfToken}`, {
+  const createPostRes = await fetch(`${BASE_URL}/admin/posts`, {
     method: 'POST',
-    headers: { 'Cookie': authCookieHeader },
+    headers: {
+      'Cookie': authCookieHeader,
+      'X-CSRF-Token': activeCsrfToken
+    },
     body: postFormData,
     redirect: 'manual'
   });

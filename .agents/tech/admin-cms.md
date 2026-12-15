@@ -1,9 +1,9 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
 
 # Tech Spec: Modul Admin & CMS (Admin CMS & Users)
 
 ## 1. Arsitektur & Keamanan Autentikasi
-Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`express-session` + `express-mysql-session`), validasi peran RBAC langsung terhadap database, pembatasan serangan brute-force, penjaga batas path storage, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ) `[PENDING T-567..T-570]`.
+Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`express-session` + `express-mysql-session`), validasi peran RBAC langsung terhadap database, pembatasan serangan brute-force, penjaga batas path storage, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ).
 
 - **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1-3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `lead`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`) mengikuti `Route -> Controller -> Service -> Model` dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)).
 
@@ -14,7 +14,7 @@ Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`expre
 | Method | Path | Controller / Handler | Middleware | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET/POST`| `/admin/login` | `authController.loginView` / `login` (`authService`) | `loginLimiter`, `optionalAuth` | Form & autentikasi login |
-| `GET/POST`| `/admin/logout` | `authController.logout` | `requireAuth` | Mengakhiri sesi pengguna |
+| `POST` | `/admin/logout` | `authController.logout` | `requireAuth`, `verifyCsrfToken` | Mengakhiri sesi pengguna (`GET /admin/logout` dihapus) |
 | `GET/POST`| `/admin/change-password` | `authController.*` (`authService`) | `requireAuth` | Perbarui kata sandi mandiri |
 | `GET` | `/admin` / `/admin/dashboard`| `dashboardController.index` | `requireAuth` | Metrik operasional & 10 RFQ terbaru (`LIMIT 10`) |
 | `GET/POST`| `/admin/users` | `userController.*` (`userService`) | `requireAuth`, `roleMiddleware(['superadmin'])` | CRUD pengguna (ID positif, whitelist role, email unik, anti self-delete, password setara `authService`) |
@@ -34,7 +34,7 @@ Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`expre
 
 ## 3. Skema Data, Sesi MySQL, RBAC & Batas Storage
 
-- **Skema `users` & `sessions`, `express-session` + `express-mysql-session`, pencabutan sesi instan (logout, ganti password dengan regenerasi browser aktif, ubah role/email/password, hapus akun), brute-force lock, serta penjaga batas `LocalStorageDriver.delete()` & `deleteOrphanUploadFile()`** dirinci lengkap pada sub-modul [tech/admin-auth-security.md](admin-auth-security.md) `[PENDING T-567..T-570]`.
+- **Skema `users` & `sessions`, `express-session` + `express-mysql-session`, pencabutan sesi instan (logout, ganti password dengan regenerasi browser aktif, ubah role/email/password, hapus akun), brute-force lock, serta penjaga batas `LocalStorageDriver.delete()` & `deleteOrphanUploadFile()`** dirinci lengkap pada sub-modul [tech/admin-auth-security.md](admin-auth-security.md).
 - **Proteksi Noindex Total (`FR-35`):** `app.js` memasang header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` beserta `Cache-Control: no-store, no-cache, must-revalidate, private` di `/admin` sebelum `sessionMiddleware`, `csrfProtection`, `loginLimiter`, `requireAuth`, dan `roleMiddleware`; seluruh view admin & fallback HTML menyertakan `<meta name="robots" content="noindex, nofollow">` ([tech/seo-security.md](seo-security.md)).
 
 ---

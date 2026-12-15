@@ -29,13 +29,16 @@ async function runStorageTest() {
   const brandWebpUrl = await uploadMiddleware.processAndSaveWebP(sampleImage, 'brands');
   console.log('4. Processed and saved WebP brand:', brandWebpUrl);
 
-  // 3. Test video saving
-  const mockVideoBuffer = Buffer.from('mock video mp4 data');
+  // 3. Test video saving (minimal valid MP4 ftyp header)
+  const mockVideoBuffer = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x18]),
+    Buffer.from('ftypisommock video mp4 data')
+  ]);
   const videoUrl = await uploadMiddleware.saveVideoFile(mockVideoBuffer, 'sample.mp4', 'banners');
   console.log('5. Saved video file:', videoUrl);
 
-  // 4. Test document saving
-  const mockDocBuffer = Buffer.from('mock pdf data');
+  // 4. Test document saving (minimal valid PDF header)
+  const mockDocBuffer = Buffer.from('%PDF-1.4\nmock pdf data');
   const docResult = await uploadMiddleware.saveDocumentFile(mockDocBuffer, 'sample.pdf', 'media');
   console.log('6. Saved doc file:', docResult.url);
 

@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
@@ -41,7 +41,8 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
   - **Detail Berita (`/news/:slug` & `/en/news/:slug`):** Skema `Article` (judul, tanggal publikasi/modifikasi, `mainEntityOfPage`, `author.name`, `publisher.name`, dan `publisher.logo.url` dinamis dari `settings` tanpa path hardcode `/images/logo.png`) + `BreadcrumbList` dinamis.
 
 ### Proteksi Keamanan Aplikasi
-- **Cross-Site Request Forgery (CSRF):** Validasi token CSRF pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`).
+- **Cross-Site Request Forgery (CSRF):** Validasi token CSRF konstan-waktu (`timingSafeEqual`) pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`) melalui field body `_csrf` atau header `X-CSRF-Token` tanpa dukungan parameter query string `?_csrf=`.
+- **Content Security Policy (CSP):** Penegakan CSP Helmet ketat tanpa `'unsafe-inline'` pada `scriptSrc` maupun `scriptSrcAttr` di seluruh halaman publik dan admin.
 - **Rate Limiting:** Login Admin maks 5 percobaan gagal per IP/akun per 15 menit; Formulir Kontak/RFQ maks 10 submisi per IP per 15 menit.
 - **Cloudflare Turnstile CAPTCHA:** Verifikasi token interaktif tak kasat mata (*invisible CAPTCHA*) pada pengiriman formulir kontak publik.
 - **Sanitasi HTML Anti-XSS:** Pembersihan kode berbahaya pada seluruh input teks dan konten rich text editor TinyMCE.
