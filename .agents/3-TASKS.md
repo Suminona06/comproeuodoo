@@ -268,7 +268,7 @@
   - `npm run lint`
   - `npm run test:admin-http`
 
-### [ ] T-591 `[Tier: Hydrogen Medium]` - Sinkronisasi Test HTTP Admin Legacy Batch 2
+### [DONE] T-591 `[Tier: Hydrogen Medium]` - Sinkronisasi Test HTTP Admin Legacy Batch 2
 - **File Terdampak:** `tests/test-revisi-admin-v2-kelompok-b.js`, `tests/test-revisi-admin-v2-kelompok-c.js`, `tests/test-product-detail-redesign-qa.js`
 - **Langkah Pengerjaan:**
   1. Di `test-revisi-admin-v2-kelompok-b.js` (L102, 109, 130, 156, 192) dan `test-revisi-admin-v2-kelompok-c.js` (L94): ganti pengiriman `?_csrf=` pada URL endpoint upload/create dengan header `X-CSRF-Token` (dan `_csrf` di body `FormData` bila perlu).

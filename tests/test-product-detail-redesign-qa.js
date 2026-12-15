@@ -265,7 +265,8 @@ async function runFullQA() {
     assert(createFormRes.body.includes('prod-gallery-wrap'), 'Create form must have gallery upload container');
     assert(createFormRes.body.includes('btnAddVariant'), 'Create form must have Add Variant button');
     assert(createFormRes.body.includes('btnAddSizeRow'), 'Create form must have Add Size Table Row button');
-    assert(createFormRes.body.includes('_csrf='), 'Create form must have CSRF protection in action URL');
+    assert(createFormRes.body.includes('<input type="hidden" name="_csrf"'), 'Create form must have hidden _csrf input');
+    assert(!createFormRes.body.includes('action="/admin/products?_csrf='), 'Create form action must not expose _csrf in query string');
 
     const inlineStylesInCreate = createFormRes.body.match(/<form id="productCreateForm"[\s\S]*?<\/form>/i);
     if (inlineStylesInCreate) {
