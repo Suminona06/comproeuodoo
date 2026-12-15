@@ -139,7 +139,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-582 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 3 (Media, Banners, Brands, Posts Index)
+### [DONE] T-582 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 3 (Media, Banners, Brands, Posts Index)
 - **File Terdampak:** `views/admin/media/index.ejs`, `views/admin/banners/index.ejs`, `views/admin/brands/index.ejs`, `views/admin/posts/index.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari seluruh atribut `action` form pada keempat template (`media/index.ejs` 3 form termasuk `mediaLibraryUploadForm`, `banners/index.ejs` 2 form, `brands/index.ejs` 2 form, `posts/index.ejs` 1 form).
@@ -151,7 +151,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-583 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 4 (Kategori Produk & Baris Produk)
+### [DONE] T-583 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 4 (Kategori Produk & Baris Produk)
 - **File Terdampak:** `views/admin/product-categories/create.ejs`, `views/admin/product-categories/edit.ejs`, `views/admin/product-categories/index.ejs`, `views/admin/products/partials/table-rows.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari seluruh atribut `action` form pada keempat template.
@@ -163,7 +163,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-584 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 5 (Kategori Artikel & Daftar User)
+### [DONE] T-584 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 5 (Kategori Artikel & Daftar User)
 - **File Terdampak:** `views/admin/post-categories/create.ejs`, `views/admin/post-categories/edit.ejs`, `views/admin/post-categories/index.ejs`, `views/admin/users/index.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari seluruh atribut `action` form pada keempat template.
