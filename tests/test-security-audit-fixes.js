@@ -1,21 +1,38 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import express from 'express';
 import ejs from 'ejs';
+import sharp from 'sharp';
 
-import app from '../app.js';
-import { pool } from '../config/database.js';
-import { validateProductionSecrets } from '../config/secrets.js';
-import sanitizer from '../utils/sanitizer.js';
-import { verifyTurnstileToken } from '../utils/turnstileVerifier.js';
-import { seoMiddleware } from '../middleware/seoMiddleware.js';
-import { processAndSaveImage, saveSettingUpload, uploadMedia } from '../middleware/uploadMiddleware.js';
+if (!process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'test';
+}
+
+const { default: app } = await import('../app.js');
+const { pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { validateProductionSecrets } = await import('../config/secrets.js');
+const { default: storage } = await import('../config/storage.js');
+const { default: sanitizer } = await import('../utils/sanitizer.js');
+const { verifyTurnstileToken } = await import('../utils/turnstileVerifier.js');
+const { seoMiddleware } = await import('../middleware/seoMiddleware.js');
+const {
+  processAndSaveImage,
+  saveSettingUpload,
+  saveVideoFile,
+  saveDocumentFile,
+  uploadMedia,
+  uploadLargeMedia,
+  validateMagicBytes
+} = await import('../middleware/uploadMiddleware.js');
 
 after(async () => {
+  await closeSessionStore();
   await pool.end();
 });
 
@@ -108,15 +125,17 @@ test('2. Safe JSON serializer prevents stored script breakout across admin, abou
   const templates = [
     ['views/admin/inquiries/index.ejs', 'inquiriesDataJson'],
     ['views/admin/dashboard.ejs', 'dashboardInquiriesJson'],
-    ['views/public/about.ejs', 'bentoGalleryData']
+    ['views/partials/about/gallery-bento.ejs', 'bentoGalleryData']
   ];
   const locals = {
     inquiries: [{ id: 1, name: XSS_PAYLOAD, message: XSS_PAYLOAD }],
     recentInquiries: [{ id: 1, company_name: XSS_PAYLOAD }],
     gallerySlides: [{ image_url: '/a.webp', category_id: XSS_PAYLOAD, title_id: XSS_PAYLOAD }],
+    galleryJsonData: [{ image_url: '/a.webp', category: XSS_PAYLOAD, title: XSS_PAYLOAD }],
     currentLang: 'id',
     lang: 'id',
-    safeJson: sanitizer.safeJsonForHtml
+    safeJson: sanitizer.safeJsonForHtml,
+    serializeJson: sanitizer.safeJsonForHtml
   };
 
   for (const [relPath, scriptId] of templates) {
@@ -268,7 +287,8 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
     /COOKIE_SECRET/
   );
 
-  const validProd = runInlineNode(bootCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: strongB });
+  const validProdCode = "import './app.js'; import { closeSessionStore } from './config/session.js'; import { pool } from './config/database.js'; await closeSessionStore(); await pool.end(); process.exit(0);";
+  const validProd = runInlineNode(validProdCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: strongB });
   assert.equal(validProd.status, 0, `Production boot failed with strong secrets: ${validProd.stderr}`);
 });
 
@@ -278,9 +298,13 @@ test('6. Open redirect via Referrer header on /lang/:code is blocked', async () 
   try {
     const blockedRefs = ['https://evil.example/phish', '//evil.example/phish', '/\\evil.example', 'javascript:alert(1)'];
     for (const ref of blockedRefs) {
-      const res = await fetch(`${baseUrl}/lang/en`, { redirect: 'manual', headers: { Referrer: ref } });
-      assert.equal(res.status, 302);
-      assert.equal(res.headers.get('location'), '/', `Ref '${ref}' must fallback to '/'`);
+      const resEn = await fetch(`${baseUrl}/lang/en`, { redirect: 'manual', headers: { Referrer: ref } });
+      assert.equal(resEn.status, 302);
+      assert.equal(resEn.headers.get('location'), '/en', `Ref '${ref}' on /lang/en must fallback to '/en'`);
+
+      const resId = await fetch(`${baseUrl}/lang/id`, { redirect: 'manual', headers: { Referrer: ref } });
+      assert.equal(resId.status, 302);
+      assert.equal(resId.headers.get('location'), '/', `Ref '${ref}' on /lang/id must fallback to '/'`);
     }
 
     const sameOrigin = await fetch(`${baseUrl}/lang/en`, {
@@ -288,7 +312,7 @@ test('6. Open redirect via Referrer header on /lang/:code is blocked', async () 
       headers: { Referrer: `http://127.0.0.1:${port}/products?page=2` }
     });
     assert.equal(sameOrigin.status, 302);
-    assert.equal(sameOrigin.headers.get('location'), '/products?page=2');
+    assert.equal(sameOrigin.headers.get('location'), '/en/products?page=2');
 
     const localRel = await fetch(`${baseUrl}/lang/id`, { redirect: 'manual', headers: { Referrer: '/news?type=pers' } });
     assert.equal(localRel.status, 302);
@@ -296,7 +320,7 @@ test('6. Open redirect via Referrer header on /lang/:code is blocked', async () 
 
     const staleLangRef = await fetch(`${baseUrl}/lang/en`, { redirect: 'manual', headers: { Referrer: '/products?lang=id&page=2' } });
     assert.equal(staleLangRef.status, 302);
-    assert.equal(staleLangRef.headers.get('location'), '/products?page=2');
+    assert.equal(staleLangRef.headers.get('location'), '/en/products?page=2');
     assert.equal(staleLangRef.headers.get('cache-control'), 'no-store');
   } finally {
     await closeServer(server);
@@ -326,5 +350,89 @@ test('7. Admin enforces no-store headers while public HTML uses private no-cache
     assert.equal(robotsRes.headers.get('cache-control'), 'public, max-age=86400');
   } finally {
     await closeServer(server);
+  }
+});
+
+test('8. Fake magic bytes rejected for MP4, WebM, PDF, PNG, and ICO with temp cleanup and PNG re-encoding', async () => {
+  const spoofPayloads = [
+    ['text', Buffer.from('plain text masquerading as binary upload')],
+    ['html', Buffer.from('<!doctype html><script>alert(1)</script>')],
+    ['elf', Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00])]
+  ];
+
+  for (const [label, buf] of spoofPayloads) {
+    await assertRejectsWithoutArtifact(() => saveVideoFile(buf, `fake-${label}.mp4`, 'media', 'video/mp4'));
+    await assertRejectsWithoutArtifact(() => saveVideoFile(buf, `fake-${label}.webm`, 'media', 'video/webm'));
+    await assertRejectsWithoutArtifact(() => saveDocumentFile(buf, `fake-${label}.pdf`, 'media'));
+    await assertRejectsWithoutArtifact(() => saveSettingUpload({ originalname: `fake-${label}.png`, mimetype: 'image/png', buffer: buf }, 'logo'));
+    await assertRejectsWithoutArtifact(() => saveSettingUpload({ originalname: `fake-${label}.ico`, mimetype: 'image/x-icon', buffer: buf }, 'favicon'));
+
+    const tmpVideo = path.join(os.tmpdir(), `t589-spoof-${label}-${Date.now()}.mp4`);
+    fs.writeFileSync(tmpVideo, buf);
+    await assertRejectsWithoutArtifact(() => saveVideoFile(tmpVideo, `fake-${label}.mp4`, 'media', 'video/mp4'));
+    assert.equal(fs.existsSync(tmpVideo), false, `Temp file ${tmpVideo} must be deleted after magic-byte rejection`);
+
+    const tmpPdf = path.join(os.tmpdir(), `t589-spoof-${label}-${Date.now()}.pdf`);
+    fs.writeFileSync(tmpPdf, buf);
+    await assertRejectsWithoutArtifact(() => saveDocumentFile(tmpPdf, `fake-${label}.pdf`, 'media'));
+    assert.equal(fs.existsSync(tmpPdf), false, `Temp file ${tmpPdf} must be deleted after PDF magic-byte rejection`);
+  }
+
+  const zeroCountIco = Buffer.from([0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x10, 0x10]);
+  await assertRejectsWithoutArtifact(() => saveSettingUpload({ originalname: 'empty.ico', mimetype: 'image/x-icon', buffer: zeroCountIco }, 'favicon'));
+
+  const capturedPaths = [];
+  const mini = express();
+  mini.post('/large-up', uploadLargeMedia.single('file'), async (req, res) => {
+    if (req.file?.path) capturedPaths.push(req.file.path);
+    try {
+      if (req.file.mimetype === 'application/pdf') {
+        await saveDocumentFile(req.file.path, req.file.originalname, 'media');
+      } else {
+        await saveVideoFile(req.file.path, req.file.originalname, 'media', req.file.mimetype);
+      }
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      return res.status(400).json({ ok: false, error: err.message });
+    }
+  });
+
+  const { server: upSrv, baseUrl: upUrl } = await startTempServer(mini);
+  try {
+    const cases = [
+      ['spoof.mp4', 'video/mp4', spoofPayloads[2][1]],
+      ['spoof.webm', 'video/webm', spoofPayloads[1][1]],
+      ['spoof.pdf', 'application/pdf', spoofPayloads[1][1]]
+    ];
+    for (const [fname, mime, payload] of cases) {
+      const form = new FormData();
+      form.append('file', new Blob([payload], { type: mime }), fname);
+      const r = await fetch(`${upUrl}/large-up`, { method: 'POST', body: form });
+      assert.equal(r.status, 400, `Expected 400 for spoofed ${fname}`);
+    }
+    assert.equal(capturedPaths.length, 3);
+    for (const p of capturedPaths) {
+      assert.equal(fs.existsSync(p), false, `uploadLargeMedia temp file ${p} must be cleaned up on rejection`);
+    }
+  } finally {
+    await closeServer(upSrv);
+  }
+
+  const basePng = await sharp({
+    create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 117, b: 90, alpha: 1 } }
+  }).png().toBuffer();
+  const taintedPng = Buffer.concat([basePng, Buffer.from('<script>alert(1)</script>')]);
+  let savedUrl = null;
+  try {
+    savedUrl = await saveSettingUpload(
+      { originalname: 'clean-logo.png', mimetype: 'image/png', buffer: taintedPng },
+      't589-reencode'
+    );
+    assert.ok(savedUrl && savedUrl.startsWith('/uploads/settings/') && savedUrl.endsWith('.png'));
+    const diskBuf = fs.readFileSync(path.join(ROOT_DIR, 'public', savedUrl));
+    assert.equal(validateMagicBytes(diskBuf, 'png'), true);
+    assert.equal(diskBuf.includes('<script>alert(1)</script>'), false, 'Sharp re-encode must strip trailing payload');
+  } finally {
+    if (savedUrl) await storage.delete(savedUrl).catch(() => {});
   }
 });

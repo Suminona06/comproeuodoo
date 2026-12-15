@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { after, before, describe, it } from 'node:test';
 import bcrypt from 'bcryptjs';
 import * as cheerio from 'cheerio';
 import ejs from 'ejs';
+import sharp from 'sharp';
 
 process.env.NODE_ENV = 'test';
 
@@ -17,6 +19,7 @@ const { closeSessionStore } = await import('../config/session.js');
 const { default: storage } = await import('../config/storage.js');
 const { default: userModel } = await import('../models/userModel.js');
 const { default: sessionModel } = await import('../models/sessionModel.js');
+const { default: mediaModel } = await import('../models/mediaModel.js');
 const { generateFaviconSet } = await import('../middleware/uploadMiddleware.js');
 const { default: authController } = await import('../controllers/admin/authController.js');
 const { default: postController } = await import('../controllers/admin/postController.js');
@@ -382,6 +385,34 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       assert.equal(await sessionModel.countByUserId(targetUser.id), 0);
       await assertSessionRejected(targetAuth2.cookie);
     });
+
+    it('1e. GET /admin/logout returns 404 without terminating active session', async () => {
+      const guestLogoutRes = await fetch(`${baseUrl}/admin/logout`, { redirect: 'manual' });
+      assert.equal(guestLogoutRes.status, 404);
+
+      const user = await createTempUser('admin', 'getlogout');
+      const auth = await loginViaHttp(user.email, user.password);
+
+      const authGetLogoutRes = await fetch(`${baseUrl}/admin/logout`, {
+        redirect: 'manual',
+        headers: { Cookie: auth.cookie }
+      });
+      assert.equal(authGetLogoutRes.status, 404);
+      await assertSessionAccepted(auth.cookie);
+      assert.equal(await sessionModel.countByUserId(user.id), 1);
+    });
+
+    it('1f. userModel.recordFailedAttempt increments atomically under 5 concurrent attempts', async () => {
+      const user = await createTempUser('admin', 'atomiclock');
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => userModel.recordFailedAttempt(user.id))
+      );
+      const fresh = await userModel.findById(user.id);
+      assert.equal(fresh.failed_attempts, 5);
+      assert.ok(fresh.locked_until, 'Expected locked_until to be populated on 5th failed attempt');
+      assert.equal(userModel.isAccountLocked(fresh), true);
+      assert.equal(results.some((r) => r.isLocked && r.attemptsLeft === 0), true);
+    });
   });
 
   describe('2. Path Traversal Delete & Orphan Media Library Protection (3a)', () => {
@@ -681,6 +712,127 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       assert.match(mediaPickerSrc, /isTrustedHtml:\s*true/);
       assert.match(mediaPickerSrc, /escapeHtml\(u\.source\)/);
       assert.match(mediaPickerSrc, /escapeHtml\(u\.label\)/);
+    });
+  });
+
+  describe('6. CSRF Hardening & Multipart Upload Verification (T-588 / T-589)', () => {
+    const listEuodooTempFiles = () => new Set(
+      fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('euodoo-tmp-'))
+    );
+
+    async function buildTinyPngBuffer() {
+      return await sharp({
+        create: { width: 4, height: 4, channels: 4, background: { r: 0, g: 117, b: 90, alpha: 1 } }
+      }).png().toBuffer();
+    }
+
+    it('6a. rejects ?_csrf= query parameter on login, logout, multipart upload (with temp cleanup), and fake multipart routes', async () => {
+      const user = await createTempUser('superadmin', 'csrfquery');
+      const auth = await loginViaHttp(user.email, user.password);
+
+      const loginQueryRes = await fetch(`${baseUrl}/admin/login?_csrf=${encodeURIComponent(auth.csrfToken)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Cookie: auth.cookie
+        },
+        body: new URLSearchParams({ email: user.email, password: user.password }).toString()
+      });
+      assert.equal(loginQueryRes.status, 403);
+
+      const logoutQueryRes = await fetch(`${baseUrl}/admin/logout?_csrf=${encodeURIComponent(auth.csrfToken)}`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Cookie: auth.cookie
+        },
+        body: ''
+      });
+      assert.equal(logoutQueryRes.status, 403);
+      await assertSessionAccepted(auth.cookie);
+
+      const pngBuffer = await buildTinyPngBuffer();
+      const beforeTmp = listEuodooTempFiles();
+      const form = new FormData();
+      form.append('file', new Blob([pngBuffer], { type: 'image/png' }), 'csrf-query-reject.png');
+
+      const uploadQueryRes = await fetch(`${baseUrl}/admin/api/media/upload?_csrf=${encodeURIComponent(auth.csrfToken)}`, {
+        method: 'POST',
+        headers: {
+          Cookie: auth.cookie,
+          Accept: 'application/json'
+        },
+        body: form
+      });
+      assert.equal(uploadQueryRes.status, 403);
+      const uploadQueryJson = await uploadQueryRes.json();
+      assert.equal(uploadQueryJson.success, false);
+
+      const afterTmp = listEuodooTempFiles();
+      const leakedFiles = [...afterTmp].filter((name) => !beforeTmp.has(name));
+      assert.deepEqual(leakedFiles, [], 'Rejected multipart upload must clean up euodoo-tmp-* files');
+
+      const fakeMultipartRes = await fetch(`${baseUrl}/admin/users`, {
+        method: 'POST',
+        headers: {
+          Cookie: auth.cookie,
+          Accept: 'application/json',
+          'Content-Type': 'multipart/form-data; boundary=----FakeMultipartBoundary'
+        },
+        body: '------FakeMultipartBoundary--\r\n'
+      });
+      assert.equal(fakeMultipartRes.status, 403);
+    });
+
+    it('6b. accepts multipart upload when CSRF token is sent in body _csrf or X-CSRF-Token header', async () => {
+      const user = await createTempUser('admin', 'csrfmulti');
+      const auth = await loginViaHttp(user.email, user.password);
+      const pngBuffer = await buildTinyPngBuffer();
+      const createdMedia = [];
+
+      try {
+        const bodyForm = new FormData();
+        bodyForm.append('file', new Blob([pngBuffer], { type: 'image/png' }), 'csrf-body-ok.png');
+        bodyForm.append('_csrf', auth.csrfToken);
+
+        const bodyRes = await fetch(`${baseUrl}/admin/api/media/upload`, {
+          method: 'POST',
+          headers: {
+            Cookie: auth.cookie,
+            Accept: 'application/json'
+          },
+          body: bodyForm
+        });
+        assert.equal(bodyRes.status, 200);
+        const bodyJson = await bodyRes.json();
+        assert.equal(bodyJson.success, true);
+        assert.ok(bodyJson.data?.id);
+        createdMedia.push(bodyJson.data);
+
+        const headerForm = new FormData();
+        headerForm.append('file', new Blob([pngBuffer], { type: 'image/png' }), 'csrf-header-ok.png');
+
+        const headerRes = await fetch(`${baseUrl}/admin/api/media/upload`, {
+          method: 'POST',
+          headers: {
+            Cookie: auth.cookie,
+            Accept: 'application/json',
+            'X-CSRF-Token': auth.csrfToken
+          },
+          body: headerForm
+        });
+        assert.equal(headerRes.status, 200);
+        const headerJson = await headerRes.json();
+        assert.equal(headerJson.success, true);
+        assert.ok(headerJson.data?.id);
+        createdMedia.push(headerJson.data);
+      } finally {
+        for (const item of createdMedia) {
+          if (item?.file_url) await storage.delete(item.file_url).catch(() => {});
+          if (item?.id) await mediaModel.delete(item.id).catch(() => {});
+        }
+      }
     });
   });
 });

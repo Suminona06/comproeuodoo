@@ -239,7 +239,7 @@
   - `npm run lint:views`
   - `node --test tests/test-modul13-seo-audit.js`
 
-### [ ] T-589 `[Tier: Argon Medium]` - Unit & HTTP Test Hardening (Auth, CSRF, CSP, Logout, Magic Bytes)
+### [DONE] T-589 `[Tier: Argon Medium]` - Unit & HTTP Test Hardening (Auth, CSRF, CSP, Logout, Magic Bytes)
 - **File Terdampak:** `tests/test-admin-batch2-services.js`, `tests/test-security-hardening-admin.js`, `tests/test-security-audit-fixes.js`, `tests/test-revisi-admin-v2-kelompok-a.js`
 - **Langkah Pengerjaan:**
   1. Di `tests/test-admin-batch2-services.js`: sesuaikan mock `recordFailedAttempt` (L78-100), uji dummy `bcrypt.compare` saat user tidak ditemukan (`authenticateAdmin`), uji pesan error generik tanpa `Sisa kesempatan`, dan perbarui ekspektasi status lock menjadi HTTP `401` + pesan generik (Keputusan 1a).

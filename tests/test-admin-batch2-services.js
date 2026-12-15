@@ -75,8 +75,9 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
         async resetFailedAttempts(userId) {
           calls.push(['reset', userId]);
         },
-        async recordFailedAttempt(userId) {
-          calls.push(['record', userId]);
+        async recordFailedAttempt(...args) {
+          assert.equal(args.length, 1);
+          calls.push(['record', args[0]]);
           return { isLocked: false, lockedUntil: null, attemptsLeft: 4 };
         }
       };
@@ -121,9 +122,70 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       assert.equal(res.status, 'locked');
       assert.equal(res.statusCode, 401);
       assert.equal(res.error, 'Kombinasi email atau kata sandi tidak valid.');
+      assert.equal(res.error.includes('Sisa kesempatan'), false);
       assert.equal(res.remainingMinutes, 8);
       assert.equal(getRemainingLockMinutes(lockedUntil, nowMs), 8);
       assert.equal(hasExpiredBruteForceLock({ locked_until: lockedUntil }, mockUserModel), false);
+    });
+
+    it('1c-2. authenticateAdmin runs dummy bcrypt.compare when user is missing and returns 401 generic error on 5th-attempt lock', async () => {
+      const dummyCompareArgs = [];
+      const missingRes = await authenticateAdmin(
+        { email: 'missing@euodoo.com', password: 'WrongPassword123!' },
+        {
+          userModel: {
+            async findByEmail() {
+              return null;
+            }
+          },
+          bcrypt: {
+            async compare(plain, hash) {
+              dummyCompareArgs.push([plain, hash]);
+              return false;
+            }
+          }
+        }
+      );
+
+      assert.equal(dummyCompareArgs.length, 1);
+      assert.equal(dummyCompareArgs[0][0], 'WrongPassword123!');
+      assert.match(dummyCompareArgs[0][1], /^\$2[aby]\$/);
+      assert.equal(missingRes.status, 'unauthorized');
+      assert.equal(missingRes.statusCode, 401);
+      assert.equal(missingRes.error, 'Kombinasi email atau kata sandi tidak valid.');
+      assert.equal(missingRes.error.includes('Sisa kesempatan'), false);
+
+      const nowMs = Date.now();
+      const lockedUntil = new Date(nowMs + 15 * 60 * 1000).toISOString();
+      const fifthFailRes = await authenticateAdmin(
+        { email: 'admin@euodoo.com', password: 'WrongPassword123!' },
+        {
+          nowMs,
+          userModel: {
+            async findByEmail() {
+              return { id: 9, email: 'admin@euodoo.com', password_hash: 'real_hash', failed_attempts: 4, locked_until: null };
+            },
+            isAccountLocked() {
+              return false;
+            },
+            async recordFailedAttempt(userId) {
+              assert.equal(userId, 9);
+              return { isLocked: true, lockedUntil, attemptsLeft: 0 };
+            }
+          },
+          bcrypt: {
+            async compare() {
+              return false;
+            }
+          }
+        }
+      );
+
+      assert.equal(fifthFailRes.status, 'locked');
+      assert.equal(fifthFailRes.statusCode, 401);
+      assert.equal(fifthFailRes.justLocked, true);
+      assert.equal(fifthFailRes.error, 'Kombinasi email atau kata sandi tidak valid.');
+      assert.equal(fifthFailRes.error.includes('Sisa kesempatan'), false);
     });
 
     it('1d. validatePasswordChangeInput & changeAdminPassword enforce Keputusan 3 (Opsi a)', async () => {
