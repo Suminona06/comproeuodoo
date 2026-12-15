@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
 
 # PRD: Modul Admin & CMS (Admin CMS & Users)
 
@@ -15,11 +15,11 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 - Akses melalui antarmuka khusus di `/admin/login`.
 - Input kredensial: Email dan Password.
 - Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
-- Proteksi brute-force & anti-enumerasi: `[PENDING T-576]` batas 5 gagal/15 mnt dengan inkremen SQL atomik (`locked_until`), dummy `bcrypt.compare` bila email tidak terdaftar, serta respons seragam HTTP `401` + pesan generik untuk seluruh kegagalan kredensial/lock; counter reset otomatis setelah `locked_until` kedaluwarsa.
+- Proteksi brute-force & anti-enumerasi: batas 5 gagal/15 mnt dengan inkremen SQL atomik (`locked_until`), dummy `bcrypt.compare` bila email tidak terdaftar, serta respons seragam HTTP `401` + pesan generik untuk seluruh kegagalan kredensial/lock; counter reset otomatis setelah `locked_until` kedaluwarsa.
 
 ### FR-02: Logout Admin
 
-- `[PENDING T-579, T-588]` Mengakhiri sesi hanya melalui `POST /admin/logout` berproteksi token CSRF (`<form>` POST pada UI admin; rute `GET /admin/logout` dihapus).
+- Mengakhiri sesi hanya melalui `POST /admin/logout` berproteksi token CSRF (`<form>` POST pada UI admin; rute `GET /admin/logout` dihapus).
 - Menghancurkan baris sesi di MySQL (`req.session.destroy`), menghapus cookie `euodoo_session` dengan atribut identik (`path`, `httpOnly`, `sameSite`, `secure`), dan mengarahkan ke `/admin/login` sehingga cookie lama langsung ditolak.
 
 ### FR-03: Ganti Password Pengguna

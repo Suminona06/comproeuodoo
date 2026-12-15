@@ -2369,3 +2369,75 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-574: Unit Test Keamanan (`node:test`), Penyelarasan Suite `npm test`, & E2E Playwright [DONE]
 - **File Terdampak:** `tests/test-security-hardening-admin.js`, `tests/e2e/admin-security-hardening.spec.js`, `tests/test-admin-batch2-services.js`, `tests/test-modul13-seo-audit.js`
 - **Verifikasi:** `lint` (0 error), `lint:views` (0 error), `lint:i18n` (0 error), `test:seed` (4/4), `test-security-hardening-admin.js` (12/12), `npm test` (59/59 `node:test` + 5 skrip integrasi), dan Playwright `admin-security-hardening.spec.js` (4/4) lulus 100%. Selesai 2026-12-14.
+
+### T-575: Upgrade `multer@^2.x` & Aktifkan Blocking Production Audit di CI [DONE]
+- **File Terdampak:** `package.json`, `package-lock.json`, `.github/workflows/ci.yml`, `middleware/errorHandler.js`
+- **Verifikasi:** `multer@^2.5.0` terpasang, `MulterError` dipetakan ke HTTP `400`, gerbang `npm audit --omit=dev --audit-level=high` aktif memblokir CI; `lint`, `test:seed`, `test-security-audit-fixes.js`, & `npm audit` lulus. Selesai 2026-12-15.
+
+### T-576: Atomic `recordFailedAttempt` & Hardening Anti-Enumerasi Autentikasi [DONE]
+- **File Terdampak:** `models/userModel.js`, `services/authService.js`, `controllers/admin/authController.js`
+- **Verifikasi:** Inkremen `failed_attempts` & `locked_until` atomik di SQL, dummy `bcrypt.compare` saat email tidak ditemukan, respons klien seragam HTTP `401` + pesan generik tanpa bocoran sisa percobaan; `lint`, `test-admin-batch2-services.js`, & `test-security-hardening-admin.js` lulus. Selesai 2026-12-15.
+
+### T-577: Validasi Magic Bytes Upload Non-Sharp & Re-encode PNG di `uploadMiddleware.js` [DONE]
+- **File Terdampak:** `middleware/uploadMiddleware.js`, `services/settingMediaService.js`
+- **Verifikasi:** `readFileHeaderBytes()` & `validateMagicBytes()` memvalidasi PDF/MP4/WebM/PNG/ICO dari Buffer maupun temp file (`cleanupTempFile` saat ditolak), `.png` settings di-re-encode via Sharp & error dipetakan ke `SettingValidationError` (`400`); `lint`, `test-security-audit-fixes.js`, & `test-security-hardening-admin.js` lulus. Selesai 2026-12-15.
+
+### T-578: Hapus `onerror` Inline & Query `?_csrf=` pada Client JS Admin [DONE]
+- **File Terdampak:** `public/js/admin-dropdown.js`, `public/js/admin-editor.js`, `public/js/admin.js`
+- **Verifikasi:** `onerror=` inline dropdown diganti listener fase *capture*, upload TinyMCE mengirim `POST /admin/posts/upload-image` dengan header `X-CSRF-Token`, dan `injectCsrfIntoForm` tidak lagi menyuntikkan `?_csrf=` ke atribut `action`; `lint` & `test-security-hardening-admin.js` lulus. Selesai 2026-12-15.
+
+### T-579: Konversi Tombol Logout Menjadi `<form>` POST-Only & Styling Aman [DONE]
+- **File Terdampak:** `views/partials/admin-header.ejs`, `views/admin/403.ejs`, `public/css/admin/base-shell.css`, `public/css/admin/page-auth.css`
+- **Verifikasi:** Tautan logout diganti `<form action="/admin/logout" method="POST">` dengan hidden `_csrf` dan `<button type="submit">` bertoken CSS tanpa hex mentah/inline style; `lint` & `lint:views` lulus. Selesai 2026-12-15.
+
+### T-580: Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 1 (Banners & Brands) [DONE]
+- **File Terdampak:** `views/admin/banners/create.ejs`, `views/admin/banners/edit.ejs`, `views/admin/brands/create.ejs`, `views/admin/brands/edit.ejs`
+- **Verifikasi:** Atribut `action` bersih dari `?_csrf=` dan memuat `<input type="hidden" name="_csrf">`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-581: Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 2 (Posts & Products) [DONE]
+- **File Terdampak:** `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `views/admin/products/create.ejs`, `views/admin/products/edit.ejs`
+- **Verifikasi:** Atribut `action` bersih dari `?_csrf=` dan memuat `<input type="hidden" name="_csrf">`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-582: Hapus `?_csrf=` Views Batch 3 (Media, Banners, Brands, Posts Index) [DONE]
+- **File Terdampak:** `views/admin/media/index.ejs`, `views/admin/banners/index.ejs`, `views/admin/brands/index.ejs`, `views/admin/posts/index.ejs`
+- **Verifikasi:** Zero `?_csrf=` pada `action` form dan seluruh form mutasi memuat hidden `_csrf`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-583: Hapus `?_csrf=` Views Batch 4 (Kategori Produk & Baris Produk) [DONE]
+- **File Terdampak:** `views/admin/product-categories/create.ejs`, `views/admin/product-categories/edit.ejs`, `views/admin/product-categories/index.ejs`, `views/admin/products/partials/table-rows.ejs`
+- **Verifikasi:** Zero `?_csrf=` pada `action` form dan seluruh form mutasi memuat hidden `_csrf`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-584: Hapus `?_csrf=` Views Batch 5 (Kategori Artikel & Daftar User) [DONE]
+- **File Terdampak:** `views/admin/post-categories/create.ejs`, `views/admin/post-categories/edit.ejs`, `views/admin/post-categories/index.ejs`, `views/admin/users/index.ejs`
+- **Verifikasi:** Zero `?_csrf=` pada `action` form dan seluruh form mutasi memuat hidden `_csrf`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-585: Hapus `?_csrf=` Views Batch 6 (User Forms, Ganti Sandi, Login) [DONE]
+- **File Terdampak:** `views/admin/users/create.ejs`, `views/admin/users/edit.ejs`, `views/admin/change-password.ejs`, `views/admin/login.ejs`
+- **Verifikasi:** Zero `?_csrf=` pada `action` form dan seluruh form mutasi memuat hidden `_csrf`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-586: Hapus `?_csrf=` Views Batch 7 (Inquiries, Leads, About, Contact) [DONE]
+- **File Terdampak:** `views/admin/inquiries/detail.ejs`, `views/admin/leads/index.ejs`, `views/admin/about/index.ejs`, `views/admin/contact/index.ejs`
+- **Verifikasi:** Zero `?_csrf=` pada `action` form dan seluruh form mutasi memuat hidden `_csrf`; `lint:views` lulus. Selesai 2026-12-15.
+
+### T-587: Hapus `?_csrf=` Views Batch 8 (Hero Banners, Home Content, Settings, SEO Settings) [DONE]
+- **File Terdampak:** `views/admin/hero-banners/index.ejs`, `views/admin/home-content/index.ejs`, `views/admin/settings/index.ejs`, `views/admin/seo-settings/index.ejs`
+- **Verifikasi:** Zero `?_csrf=` di seluruh `views/`, `lint:views` & `lint:i18n` lulus. Selesai 2026-12-15.
+
+### T-588: Hardening `csrfMiddleware.js` (`timingSafeEqual` & Split Init/Verify), Hapus `GET /admin/logout`, & Helmet CSP Ketat [DONE]
+- **File Terdampak:** `middleware/csrfMiddleware.js`, `app.js`, `routes/adminRoutes.js`
+- **Verifikasi:** `tokensEqualConstantTime()` via `crypto.timingSafeEqual`, `req.query._csrf` dihapus, `initCsrfToken` & `verifyCsrfToken` dipisah (post-multer + `cleanupTempFile` pada 14 rute multipart), `GET /admin/logout` dihapus (`404`), dan Helmet `scriptSrc` / `scriptSrcAttr` bebas `'unsafe-inline'`; `lint`, `lint:views`, & `test-modul13-seo-audit.js` lulus. Selesai 2026-12-15.
+
+### T-589: Unit & HTTP Test Hardening (Auth, CSRF, CSP, Logout, Magic Bytes) [DONE]
+- **File Terdampak:** `tests/test-admin-batch2-services.js`, `tests/test-security-hardening-admin.js`, `tests/test-security-audit-fixes.js`, `tests/test-revisi-admin-v2-kelompok-a.js`
+- **Verifikasi:** Cakupan uji atomik `recordFailedAttempt`, dummy `bcrypt.compare`, penolakan `GET /admin/logout` & `?_csrf=`, magic bytes & cleanup temp upload, serta assertion CSP ketat; `lint`, `node --test`, & `test-revisi-admin-v2-kelompok-a.js` lulus. Selesai 2026-12-15.
+
+### T-590: Sinkronisasi Test HTTP Admin Legacy Batch 1 [DONE]
+- **File Terdampak:** `tests/test-admin-http.js`, `tests/test-admin-crud.js`, `tests/test-revisi-admin-v1.js`
+- **Verifikasi:** Pemanggilan mutasi HTTP bermigrasi ke `X-CSRF-Token` / body `_csrf` tanpa `?_csrf=`; `lint` & `npm run test:admin-http` lulus. Selesai 2026-12-15.
+
+### T-591: Sinkronisasi Test HTTP Admin Legacy Batch 2 [DONE]
+- **File Terdampak:** `tests/test-revisi-admin-v2-kelompok-b.js`, `tests/test-revisi-admin-v2-kelompok-c.js`, `tests/test-product-detail-redesign-qa.js`
+- **Verifikasi:** Pengiriman `?_csrf=` dihapus dan assertion hidden `_csrf` diperbarui; `lint`, `kelompok-b`, & `kelompok-c` lulus. Selesai 2026-12-15.
+
+### T-592: E2E Playwright Hardening & Regresi Penuh (ID & EN, 320px-1440px) [DONE]
+- **File Terdampak:** `tests/e2e/admin-security-hardening.spec.js`
+- **Verifikasi:** 7/7 skenario E2E Playwright (`admin-security-hardening.spec.js`) lulus dengan 0 console error & 0 CSP violation pada viewport `320px` dan `1440px` (ID & EN). Selesai 2026-12-15.

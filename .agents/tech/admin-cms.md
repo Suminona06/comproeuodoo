@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
 
 # Tech Spec: Modul Admin & CMS (Admin CMS & Users)
 
@@ -14,7 +14,7 @@ Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`expre
 | Method | Path | Controller / Handler | Middleware | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET/POST`| `/admin/login` | `authController.loginView` / `login` (`authService`) | `loginLimiter`, `optionalAuth` | Form & autentikasi login |
-| `POST` | `/admin/logout` | `authController.logout` | `requireAuth`, `verifyCsrfToken` | `[PENDING T-579, T-588]` Mengakhiri sesi pengguna (`GET /admin/logout` dihapus) |
+| `POST` | `/admin/logout` | `authController.logout` | `requireAuth`, `verifyCsrfToken` | Mengakhiri sesi pengguna (`GET /admin/logout` dihapus) |
 | `GET/POST`| `/admin/change-password` | `authController.*` (`authService`) | `requireAuth` | Perbarui kata sandi mandiri |
 | `GET` | `/admin` / `/admin/dashboard`| `dashboardController.index` | `requireAuth` | Metrik operasional & 10 RFQ terbaru (`LIMIT 10`) |
 | `GET/POST`| `/admin/users` | `userController.*` (`userService`) | `requireAuth`, `roleMiddleware(['superadmin'])` | CRUD pengguna (ID positif, whitelist role, email unik, anti self-delete, password setara `authService`) |
