@@ -255,7 +255,7 @@
   - `node --test tests/test-admin-batch2-services.js tests/test-security-hardening-admin.js tests/test-security-audit-fixes.js`
   - `node tests/test-revisi-admin-v2-kelompok-a.js`
 
-### [ ] T-590 `[Tier: Hydrogen Medium]` - Sinkronisasi Test HTTP Admin Legacy Batch 1
+### [DONE] T-590 `[Tier: Hydrogen Medium]` - Sinkronisasi Test HTTP Admin Legacy Batch 1
 - **File Terdampak:** `tests/test-admin-http.js`, `tests/test-admin-crud.js`, `tests/test-revisi-admin-v1.js`
 - **Langkah Pengerjaan:**
   1. Perbarui seluruh pemanggilan mutasi HTTP di `test-admin-http.js` (L211, 241, 272, 298) dan `test-revisi-admin-v1.js` (L138, 166, 194) agar tidak lagi menyematkan `?_csrf=` pada URL, melainkan mengirim header `X-CSRF-Token` dan/atau field `_csrf` di body form.

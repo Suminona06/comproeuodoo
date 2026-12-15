@@ -208,11 +208,12 @@ async function testHttpEndpoints() {
 
   const postCreateProd = await makeRequest({
     method: 'POST',
-    path: `/admin/products?_csrf=${encodeURIComponent(homeCsrf)}`,
+    path: '/admin/products',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Content-Length': Buffer.byteLength(createProdBody),
-      'Cookie': `${sessionCookie}; ${csrfCookie}`
+      'Cookie': `${sessionCookie}; ${csrfCookie}`,
+      'X-CSRF-Token': homeCsrf
     },
     body: createProdBody
   });
@@ -238,11 +239,12 @@ async function testHttpEndpoints() {
 
   const postUpdateProd = await makeRequest({
     method: 'POST',
-    path: `/admin/products/${createdTestProd.id}?_csrf=${encodeURIComponent(homeCsrf)}`,
+    path: `/admin/products/${createdTestProd.id}`,
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Content-Length': Buffer.byteLength(updateProdBody),
-      'Cookie': `${sessionCookie}; ${csrfCookie}`
+      'Cookie': `${sessionCookie}; ${csrfCookie}`,
+      'X-CSRF-Token': homeCsrf
     },
     body: updateProdBody
   });
@@ -267,14 +269,17 @@ async function testHttpEndpoints() {
   });
 
   // 6a. Toggle status via HTTP POST
+  const toggleCatBody = `_csrf=${encodeURIComponent(homeCsrf)}`;
   const postToggleCat = await makeRequest({
     method: 'POST',
-    path: `/admin/product-categories/${tempCatId}/toggle?_csrf=${encodeURIComponent(homeCsrf)}`,
+    path: `/admin/product-categories/${tempCatId}/toggle`,
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
-      'Cookie': `${sessionCookie}; ${csrfCookie}`
+      'Content-Length': Buffer.byteLength(toggleCatBody),
+      'Cookie': `${sessionCookie}; ${csrfCookie}`,
+      'X-CSRF-Token': homeCsrf
     },
-    body: `_csrf=${encodeURIComponent(homeCsrf)}`
+    body: toggleCatBody
   });
 
   if (postToggleCat.statusCode !== 302 || !postToggleCat.headers.location.includes('success')) {
@@ -295,11 +300,12 @@ async function testHttpEndpoints() {
 
   const postUpdateCat = await makeRequest({
     method: 'POST',
-    path: `/admin/product-categories/${tempCatId}?_csrf=${encodeURIComponent(homeCsrf)}`,
+    path: `/admin/product-categories/${tempCatId}`,
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Content-Length': Buffer.byteLength(updateCatBody),
-      'Cookie': `${sessionCookie}; ${csrfCookie}`
+      'Cookie': `${sessionCookie}; ${csrfCookie}`,
+      'X-CSRF-Token': homeCsrf
     },
     body: updateCatBody
   });
