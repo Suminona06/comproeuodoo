@@ -13,7 +13,8 @@
   </div>
 </div>
 
-<form action="/admin/products?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" id="productCreateForm" novalidate>
+<form action="/admin/products" method="POST" enctype="multipart/form-data" id="productCreateForm" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <%- include('partials/basic-info') %>
   <%- include('partials/gallery') %>
   <%- include('partials/variants') %>

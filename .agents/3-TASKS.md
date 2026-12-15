@@ -97,7 +97,7 @@
   - `npm run lint`
   - `node --test tests/test-security-hardening-admin.js`
 
-### [ ] T-579 `[Tier: Hydrogen Medium]` - Konversi Tombol Logout Menjadi `<form>` POST-Only & Styling Aman
+### [DONE] T-579 `[Tier: Hydrogen Medium]` - Konversi Tombol Logout Menjadi `<form>` POST-Only & Styling Aman
 - **File Terdampak:** `views/partials/admin-header.ejs`, `views/admin/403.ejs`, `public/css/admin/base-shell.css`, `public/css/admin/page-auth.css`
 - **Akar Masalah:** `views/partials/admin-header.ejs` L273 dan `views/admin/403.ejs` L37 masih merender tautan `<a href="/admin/logout">` yang bergantung pada endpoint `GET /admin/logout` dan rentan logout CSRF.
 - **Langkah Pengerjaan:**
@@ -115,7 +115,7 @@
   - `npm run lint:views`
   - `npm run lint`
 
-### [ ] T-580 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 1 (Banners & Brands)
+### [DONE] T-580 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 1 (Banners & Brands)
 - **File Terdampak:** `views/admin/banners/create.ejs`, `views/admin/banners/edit.ejs`, `views/admin/brands/create.ejs`, `views/admin/brands/edit.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari atribut `action` form pada keempat template (`banners/create.ejs` L19, `banners/edit.ejs` L19, `brands/create.ejs` L19, `brands/edit.ejs` L19).
@@ -127,7 +127,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-581 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 2 (Posts & Products)
+### [DONE] T-581 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` & Tambah Hidden `_csrf` Views Multipart Batch 2 (Posts & Products)
 - **File Terdampak:** `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `views/admin/products/create.ejs`, `views/admin/products/edit.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari atribut `action` form pada keempat template (`posts/create.ejs` L17, `posts/edit.ejs` L17, `products/create.ejs`, `products/edit.ejs`).

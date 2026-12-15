@@ -14,7 +14,8 @@
   </div>
 </div>
 
-<form action="/admin/posts/<%= post.id %>?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" novalidate>
+<form action="/admin/posts/<%= post.id %>" method="POST" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="form-card">
     <div class="form-card-title">1. Kategori &amp; Jadwal Publikasi</div>
 

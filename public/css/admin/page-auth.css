@@ -86,14 +86,30 @@
   color: var(--border-strong);
 }
 
+.err403-logout-form {
+  display: inline;
+  margin: 0;
+}
+
 .err403-logout-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
   color: var(--st-ditolak-bg);
   font-size: 0.875rem;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .err403-logout-link:hover {
   text-decoration: underline;
+}
+
+.err403-logout-link:focus-visible {
+  outline: 2px solid var(--st-ditolak-bg);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
 }
 
 .err403-main {

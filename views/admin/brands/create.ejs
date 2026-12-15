@@ -16,7 +16,8 @@
 <div class="form-card adm-brd-form-card">
   <div class="form-card-title">Informasi Merek</div>
 
-  <form action="/admin/brands?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" novalidate>
+  <form action="/admin/brands" method="POST" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="form-row-2">
       <div class="form-group">
         <label class="form-label" for="name">Nama Merek *</label>
