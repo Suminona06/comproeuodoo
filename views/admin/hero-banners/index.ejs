@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <form action="/admin/hero-banners/<%= cfg.key %>?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data">
+      <form action="/admin/hero-banners/<%= cfg.key %>" method="POST" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <div class="adm-hbn-preview-mockup">

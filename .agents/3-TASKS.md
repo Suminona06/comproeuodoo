@@ -187,7 +187,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-586 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 7 (Inquiries, Leads, About, Contact)
+### [DONE] T-586 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 7 (Inquiries, Leads, About, Contact)
 - **File Terdampak:** `views/admin/inquiries/detail.ejs`, `views/admin/leads/index.ejs`, `views/admin/about/index.ejs`, `views/admin/contact/index.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari seluruh atribut `action` form pada `inquiries/detail.ejs` (3 form), `leads/index.ejs`, `about/index.ejs`, dan `contact/index.ejs`.
@@ -199,7 +199,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [ ] T-587 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 8 (Hero Banners, Home Content, Settings, SEO Settings)
+### [DONE] T-587 `[Tier: Hydrogen Medium]` - Hapus `?_csrf=` Views Batch 8 (Hero Banners, Home Content, Settings, SEO Settings)
 - **File Terdampak:** `views/admin/hero-banners/index.ejs`, `views/admin/home-content/index.ejs`, `views/admin/settings/index.ejs`, `views/admin/seo-settings/index.ejs`
 - **Langkah Pengerjaan:**
   1. Hapus `?_csrf=<%= csrfToken %>` dari seluruh atribut `action` form pada keempat template.
