@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import escapeHtml from 'escape-html';
 import logger from '../utils/logger.js';
+import { cleanupTempFile } from './uploadMiddleware.js';
 
 const CSRF_COOKIE_NAME = '_csrf_token';
 
@@ -38,7 +39,9 @@ function resolveSafeReturnUrl(req) {
 }
 
 function ensureCsrfToken(req, res) {
-  let token = req.cookies?.[CSRF_COOKIE_NAME] || req.signedCookies?.[CSRF_COOKIE_NAME];
+  let token = req.cookies?.[CSRF_COOKIE_NAME]
+    || req.signedCookies?.[CSRF_COOKIE_NAME]
+    || res.locals?.csrfToken;
   if (!token) {
     token = generateToken();
     res.cookie(CSRF_COOKIE_NAME, token, {
@@ -58,15 +61,35 @@ const toTrimmedTokenList = (val) => {
   return (Array.isArray(val) ? val : [val]).map((t) => String(t).trim());
 };
 
+function tokensEqualConstantTime(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function resolveIncomingToken(req, expectedToken) {
+  const headers = req.headers || {};
   const candidates = [
     ...toTrimmedTokenList(req.body?._csrf),
-    ...toTrimmedTokenList(req.query?._csrf),
-    ...toTrimmedTokenList(req.headers['x-csrf-token']),
-    ...toTrimmedTokenList(req.headers['csrf-token'])
+    ...toTrimmedTokenList(headers['x-csrf-token']),
+    ...toTrimmedTokenList(headers['csrf-token'])
   ];
-  const matched = candidates.find((candidate) => candidate === expectedToken);
+  const matched = candidates.find((candidate) => tokensEqualConstantTime(candidate, expectedToken));
   return { incomingToken: matched || candidates[0] || '', isValid: Boolean(matched) };
+}
+
+function collectUploadedFiles(req) {
+  const files = req.file ? [req.file] : [];
+  if (Array.isArray(req.files)) return files.concat(req.files);
+  if (!req.files || typeof req.files !== 'object') return files;
+  return files.concat(Object.values(req.files).flat());
+}
+
+async function cleanupUploadedTempFiles(req) {
+  const files = collectUploadedFiles(req);
+  await Promise.all(files.map((file) => cleanupTempFile(file)));
 }
 
 function renderCsrfForbiddenHtml(safeBackHref) {
@@ -109,17 +132,33 @@ function sendCsrfRejectedResponse(req, res, expectedToken, incomingToken) {
   return res.status(403).send(renderCsrfForbiddenHtml(escapeHtml(resolveSafeReturnUrl(req))));
 }
 
-/**
- * CSRF Protection Middleware (Double Submit Cookie Pattern)
- */
-export const csrfProtection = (req, res, next) => {
+export const initCsrfToken = (req, res, next) => {
+  ensureCsrfToken(req, res);
+  return next();
+};
+
+export const verifyCsrfToken = (req, res, next) => {
   const token = ensureCsrfToken(req, res);
   if (SAFE_METHODS.has(req.method)) return next();
 
   const { incomingToken, isValid } = resolveIncomingToken(req, token);
-  if (!isValid) return sendCsrfRejectedResponse(req, res, token, incomingToken);
+  if (isValid) return next();
 
-  return next();
+  const files = collectUploadedFiles(req);
+  if (files.length === 0) {
+    return sendCsrfRejectedResponse(req, res, token, incomingToken);
+  }
+
+  return cleanupUploadedTempFiles(req)
+    .then(() => sendCsrfRejectedResponse(req, res, token, incomingToken))
+    .catch((err) => next(err));
+};
+
+/**
+ * CSRF Protection Middleware (Double Submit Cookie Pattern)
+ */
+export const csrfProtection = (req, res, next) => {
+  return initCsrfToken(req, res, () => verifyCsrfToken(req, res, next));
 };
 
 export default csrfProtection;

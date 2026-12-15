@@ -18,17 +18,67 @@ import { requireAuth, optionalAuth } from '../middleware/authMiddleware.js';
 import { roleMiddleware } from '../middleware/roleMiddleware.js';
 import { loginLimiter } from '../middleware/rateLimiter.js';
 import { uploadMedia, uploadLargeMedia } from '../middleware/uploadMiddleware.js';
+import { verifyCsrfToken } from '../middleware/csrfMiddleware.js';
 import bannerController from '../controllers/admin/bannerController.js';
 import pageHeroBannerController from '../controllers/admin/pageHeroBannerController.js';
 import homeContentController from '../controllers/admin/homeContentController.js';
 
 const router = Router();
 
+const MULTIPART_EXACT_PATHS = new Set([
+  '/brands',
+  '/api/media/upload',
+  '/media/upload',
+  '/products',
+  '/posts/upload-image',
+  '/posts',
+  '/settings',
+  '/banners',
+  '/about'
+]);
+
+const NON_MULTIPART_PREFIX_COLLISIONS = new Set([
+  '/brands/section-title',
+  '/brands/bulk-delete',
+  '/products/bulk-delete',
+  '/posts/bulk-delete',
+  '/banners/bulk-delete'
+]);
+
+const MULTIPART_PARAM_PATTERNS = [
+  /^\/brands\/[^/]+$/,
+  /^\/products\/[^/]+$/,
+  /^\/posts\/[^/]+$/,
+  /^\/banners\/[^/]+$/,
+  /^\/hero-banners\/[^/]+$/
+];
+
+function normalizeAdminPath(rawPath) {
+  try {
+    const decoded = decodeURIComponent(String(rawPath || ''));
+    return decoded.length > 1 ? decoded.replace(/\/+$/, '') : decoded;
+  } catch {
+    return null;
+  }
+}
+
+function isMultipartUploadRoute(req) {
+  if (req.method !== 'POST' || !req.is('multipart/form-data')) return false;
+  const normalized = normalizeAdminPath(req.path);
+  if (!normalized || NON_MULTIPART_PREFIX_COLLISIONS.has(normalized)) return false;
+  if (MULTIPART_EXACT_PATHS.has(normalized)) return true;
+  return MULTIPART_PARAM_PATTERNS.some((re) => re.test(normalized));
+}
+
+router.use((req, res, next) => {
+  if (isMultipartUploadRoute(req)) return next();
+  return verifyCsrfToken(req, res, next);
+});
+
 // Guest & Login Routes
 router.get('/login', optionalAuth, authController.loginView);
 router.post('/login', loginLimiter, authController.login);
 router.post('/logout', requireAuth, authController.logout);
-router.get('/logout', requireAuth, authController.logout);
 
 // Change Password Routes (All Authenticated Users)
 router.get('/change-password', requireAuth, authController.changePasswordView);
@@ -48,11 +98,11 @@ router.post('/users/:id/delete', requireAuth, roleMiddleware(['superadmin']), us
 // T-44: Brands Management (Superadmin & Admin)
 router.get('/brands', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.index);
 router.get('/brands/create', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.createView);
-router.post('/brands', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('logo_file'), brandController.store);
+router.post('/brands', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('logo_file'), verifyCsrfToken, brandController.store);
 router.post('/brands/section-title', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.updateSectionTitle);
 router.post('/brands/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.bulkDestroy);
 router.get('/brands/:id/edit', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.editView);
-router.post('/brands/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('logo_file'), brandController.update);
+router.post('/brands/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('logo_file'), verifyCsrfToken, brandController.update);
 router.post('/brands/:id/toggle', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.toggleStatus);
 router.post('/brands/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), brandController.destroy);
 
@@ -60,9 +110,9 @@ router.post('/brands/:id/delete', requireAuth, roleMiddleware(['superadmin', 'ad
 router.get('/media', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.index);
 router.get('/media/api', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiList);
 router.get('/api/media', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiList);
-router.post('/api/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), mediaController.apiUpload);
+router.post('/api/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), verifyCsrfToken, mediaController.apiUpload);
 router.post('/api/media/check-usage', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiCheckUsage);
-router.post('/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), mediaController.upload);
+router.post('/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), verifyCsrfToken, mediaController.upload);
 router.post('/media/youtube', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.addYoutube);
 router.post('/media/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), mediaController.destroy);
 router.delete('/api/media/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), mediaController.destroy);
@@ -81,11 +131,11 @@ router.post('/product-categories/:id/delete', requireAuth, roleMiddleware(['supe
 router.get('/products', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.index);
 router.get('/products/export', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.exportCsv);
 router.get('/products/create', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.createView);
-router.post('/products', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), productController.store);
+router.post('/products', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), verifyCsrfToken, productController.store);
 router.post('/products/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.bulkDestroy);
 router.get('/products/:id/edit', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.editView);
 router.get('/products/:id/size-table-columns', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.getSizeTableColumns);
-router.post('/products/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), productController.update);
+router.post('/products/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), verifyCsrfToken, productController.update);
 router.post('/products/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), productController.destroy);
 
 // T-47: Post Categories & Posts (Editor, Admin, Superadmin)
@@ -99,11 +149,11 @@ router.post('/post-categories/:id/delete', requireAuth, roleMiddleware(['superad
 
 router.get('/posts', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), postController.index);
 router.get('/posts/create', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), postController.createView);
-router.post('/posts/upload-image', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('file'), postController.uploadEditorImage);
-router.post('/posts', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('cover_file'), postController.store);
+router.post('/posts/upload-image', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('file'), verifyCsrfToken, postController.uploadEditorImage);
+router.post('/posts', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('cover_file'), verifyCsrfToken, postController.store);
 router.post('/posts/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), postController.bulkDestroy);
 router.get('/posts/:id/edit', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), postController.editView);
-router.post('/posts/:id', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('cover_file'), postController.update);
+router.post('/posts/:id', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadMedia.single('cover_file'), verifyCsrfToken, postController.update);
 router.post('/posts/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), postController.destroy);
 
 // T-48: Inquiries & RFQ Management (Superadmin & Admin) + alias /leads
@@ -125,6 +175,7 @@ router.post(
     { name: 'logo_header_file', maxCount: 1 },
     { name: 'logo_footer_file', maxCount: 1 }
   ]),
+  verifyCsrfToken,
   settingController.update
 );
 
@@ -139,16 +190,16 @@ router.post('/seo-analyzer/check-duplicate', requireAuth, roleMiddleware(['super
 // T-50: Banners Management (Superadmin & Admin)
 router.get('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.index);
 router.get('/banners/create', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.createView);
-router.post('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), bannerController.store);
+router.post('/banners', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), verifyCsrfToken, bannerController.store);
 router.post('/banners/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.bulkDestroy);
 router.get('/banners/:id/edit', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.editView);
-router.post('/banners/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), bannerController.update);
+router.post('/banners/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadLargeMedia.single('media_file'), verifyCsrfToken, bannerController.update);
 router.post('/banners/:id/status', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.toggleStatus);
 router.post('/banners/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), bannerController.destroy);
 
 // About Us Content Management (Superadmin & Admin)
 router.get('/about', requireAuth, roleMiddleware(['superadmin', 'admin']), aboutController.index);
-router.post('/about', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('about_image'), aboutController.update);
+router.post('/about', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('about_image'), verifyCsrfToken, aboutController.update);
 
 // Gallery Slides CRUD
 router.post('/about/gallery', requireAuth, roleMiddleware(['superadmin', 'admin']), aboutController.storeGallerySlide);
@@ -171,7 +222,7 @@ router.post('/contact', requireAuth, roleMiddleware(['superadmin', 'admin']), co
 
 // T-66: CMS Hero Banner Per Halaman (Superadmin & Admin)
 router.get('/hero-banners', requireAuth, roleMiddleware(['superadmin', 'admin']), pageHeroBannerController.index);
-router.post('/hero-banners/:pageKey', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), pageHeroBannerController.update);
+router.post('/hero-banners/:pageKey', requireAuth, roleMiddleware(['superadmin', 'admin']), uploadMedia.single('image_file'), verifyCsrfToken, pageHeroBannerController.update);
 
 // T-105: CMS Konten Homepage (Superadmin & Admin)
 router.get('/home-content', requireAuth, roleMiddleware(['superadmin', 'admin']), homeContentController.index);

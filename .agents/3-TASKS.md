@@ -212,7 +212,7 @@
   - `npm run lint:views`
   - `npm run lint:i18n`
 
-### [ ] T-588 `[Tier: High]` - Hardening `csrfMiddleware.js` (`timingSafeEqual` & Split Init/Verify), Hapus `GET /admin/logout`, & Helmet CSP Ketat
+### [DONE] T-588 `[Tier: High]` - Hardening `csrfMiddleware.js` (`timingSafeEqual` & Split Init/Verify), Hapus `GET /admin/logout`, & Helmet CSP Ketat
 - **File Terdampak:** `middleware/csrfMiddleware.js`, `app.js`, `routes/adminRoutes.js`
 - **Akar Masalah:** `csrfMiddleware.js` L64 & L68 menerima `req.query._csrf` dan memakai `===`; `app.js` L50-51 mengizinkan `'unsafe-inline'` pada `scriptSrc` & `scriptSrcAttr`, serta L126 menjalankan verifikasi CSRF tunggal sebelum `multer`; `routes/adminRoutes.js` L31 masih membuka `GET /admin/logout`.
 - **Langkah Pengerjaan:**
