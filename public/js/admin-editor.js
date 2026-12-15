@@ -94,6 +94,8 @@
       menubar: false,
       branding: false,
       promotion: false,
+      relative_urls: false,
+      remove_script_host: true,
       skin: 'oxide',
       content_css: 'default',
       content_style: `
