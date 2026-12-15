@@ -6,12 +6,6 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-    inputs:
-      run_seed:
-        description: "Jalankan npm run seed (isi user default & snapshot ulang)"
-        required: false
-        default: false
-        type: boolean
 
 concurrency:
   group: deploy-staging
@@ -30,7 +24,6 @@ jobs:
       - name: Deploy via SSH to cPanel
         uses: appleboy/ssh-action@v1.2.0
         env:
-          RUN_SEED: ${{ inputs.run_seed == true }}
           REPO_SLUG: ${{ github.repository }}
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -38,7 +31,7 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           command_timeout: 5m
-          envs: RUN_SEED,REPO_SLUG
+          envs: REPO_SLUG
           script: |
             set -e
             APP_DIR="$HOME/staging.euodoo.co.id"
@@ -77,11 +70,6 @@ jobs:
 
             # Jalankan migrasi SQL & sinkronisasi aset gambar/video/favicon non-destruktif
             npm run migrate
-
-            # Opsional saat setup awal atau reset manual via workflow_dispatch
-            if [ "${RUN_SEED:-false}" = "true" ]; then
-              npm run seed
-            fi
 
             # Restart aplikasi Phusion Passenger / LiteSpeed
             mkdir -p tmp
