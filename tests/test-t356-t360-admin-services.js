@@ -27,15 +27,6 @@ import {
   deleteProductCategory
 } from '../services/productCategoryService.js';
 import {
-  LEAD_STATUSES,
-  LEAD_TYPES,
-  formatLeadCsvDate,
-  getLeadListData,
-  updateLeadStatus,
-  getLeadCsvExportPayload
-} from '../services/leadService.js';
-import leadController from '../controllers/admin/leadController.js';
-import {
   ALLOWED_EDITOR_MIMES,
   formatSlug,
   isValidPostSlug,
@@ -328,67 +319,6 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
     });
   });
 
-  describe('3. leadService & leadController (T-358)', () => {
-    it('whitelists filter status/type, validates updateStatus, guards CSV dates, and responds JSON/SSR', async () => {
-      assert.deepEqual(LEAD_STATUSES, ['baru', 'diproses', 'selesai', 'ditolak']);
-      assert.deepEqual(LEAD_TYPES, ['inquiry', 'partnership', 'general']);
-
-      let capturedFilter = null;
-      const listRes = await getLeadListData(
-        { status: 'invalid_status', type: 'unknown_type' },
-        { leadModel: { async findAll(filter) { capturedFilter = filter; return []; } } }
-      );
-      assert.deepEqual(capturedFilter, { status: null, type: null });
-      assert.equal(listRes.selectedStatus, null);
-      assert.equal(listRes.selectedType, null);
-
-      const validListRes = await getLeadListData(
-        { status: 'diproses', type: 'partnership' },
-        { leadModel: { async findAll(filter) { capturedFilter = filter; return [{ id: 1 }]; } } }
-      );
-      assert.deepEqual(capturedFilter, { status: 'diproses', type: 'partnership' });
-      assert.equal(validListRes.leads.length, 1);
-
-      const badStatus = await updateLeadStatus(1, { status: 'dibaca' }, {});
-      assert.equal(badStatus.status, 'validation_error');
-
-      let savedNotes = null;
-      const okStatus = await updateLeadStatus(1, { status: 'selesai', admin_notes: 'Quoted' }, {
-        leadModel: { async updateStatus(_id, _st, notes) { savedNotes = notes; return true; } }
-      });
-      assert.equal(okStatus.status, 'ok');
-      assert.equal(savedNotes, 'Quoted');
-
-      assert.equal(formatLeadCsvDate('2026-11-19T10:20:30Z'), '2026-11-19 10:20:30');
-      assert.equal(formatLeadCsvDate(null), '');
-      assert.equal(formatLeadCsvDate('invalid-date'), '');
-
-      const csvPayload = await getLeadCsvExportPayload({
-        date: new Date('2026-11-19T00:00:00Z'),
-        leadModel: { async exportAll() { return [{ id: 1, tanggal: null }]; } }
-      });
-      assert.equal(csvPayload.filename, 'leads-pt-euodoo-2026-11-19.csv');
-      assert.equal(csvPayload.columns[1].key(csvPayload.leads[0]), '');
-
-      const { default: leadModel } = await import('../models/leadModel.js');
-      const origUpdateStatus = leadModel.updateStatus;
-      leadModel.updateStatus = async () => true;
-      try {
-        const res400 = createMockRes();
-        await leadController.updateStatus({ params: { id: 4 }, body: { status: 'bad' }, headers: { accept: 'application/json' } }, res400);
-        assert.equal(res400.statusCode, 400);
-        assert.equal(res400.jsonPayload.success, false);
-
-        const res200 = createMockRes();
-        await leadController.updateStatus({ params: { id: 4 }, body: { status: 'selesai' }, headers: { accept: 'application/json' } }, res200);
-        assert.equal(res200.statusCode, 200);
-        assert.deepEqual(res200.jsonPayload, { success: true, message: 'Status lead berhasil diperbarui.', status: 'selesai', id: 4 });
-      } finally {
-        leadModel.updateStatus = origUpdateStatus;
-      }
-    });
-  });
-
   describe('4. postService (T-359)', () => {
     it('4a. enforces isolated formatSlug, validates before upload, sanitizes HTML, and invalidates sitemap', async () => {
       assert.equal(formatSlug('Berita Baru 2026!!'), 'berita-baru-2026');
@@ -605,15 +535,13 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
   });
 
   describe('6. eslint.config.js strict block (T-361)', () => {
-    it('enforces strict error rules on all 13 Batch 2 files', async () => {
+    it('enforces strict error rules on all active Batch 2 files', async () => {
       const { default: eslintConfig } = await import('../eslint.config.js');
       const batch2Targets = [
-        'controllers/admin/leadController.js',
         'controllers/admin/postCategoryController.js',
         'controllers/admin/postController.js',
         'controllers/admin/productCategoryController.js',
         'controllers/admin/productController.js',
-        'services/leadService.js',
         'services/postCategoryService.js',
         'services/postService.js',
         'services/productCategoryService.js',
@@ -625,7 +553,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       const strictBlock = eslintConfig.find(
         (entry) => Array.isArray(entry.files) && batch2Targets.every((f) => entry.files.includes(f))
       );
-      assert.ok(strictBlock, 'Strict override block must include all 13 Batch 2 files');
+      assert.ok(strictBlock, 'Strict override block must include all active Batch 2 files');
       for (const ruleName of ['max-lines', 'max-lines-per-function', 'max-depth', 'complexity', 'no-unused-vars']) {
         const ruleVal = strictBlock.rules?.[ruleName];
         assert.equal(Array.isArray(ruleVal) ? ruleVal[0] : ruleVal, 'error');

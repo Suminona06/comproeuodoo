@@ -5,7 +5,7 @@ import { readAllAdminCss } from './helpers/readAdminCss.js';
 
 console.log('Testing T-265: Admin CMS Dropdown Migration & Integration Suite...');
 
-// 1. Static Audit of all 29 admin <select> tags
+// 1. Static Audit of all active admin <select> tags
 const checks = [
   { file: 'views/admin/products/create.ejs', selector: '#category_id', variant: 'outlined' },
   { file: 'views/admin/products/create.ejs', selector: '#status', variant: 'outlined' },
@@ -22,8 +22,6 @@ const checks = [
   { file: 'views/admin/posts/edit.ejs', selector: '#status', variant: 'outlined' },
   { file: 'views/admin/banners/create.ejs', selector: '#media_type', variant: 'outlined' },
   { file: 'views/admin/banners/edit.ejs', selector: '#media_type', variant: 'outlined' },
-  { file: 'views/admin/leads/index.ejs', selector: 'name="status"', variant: 'filled' },
-  { file: 'views/admin/leads/index.ejs', selector: 'name="type"', variant: 'filled' },
   { file: 'views/admin/inquiries/index.ejs', selector: '.inquiry-status-select', variant: 'filled' },
   { file: 'views/admin/inquiries/detail.ejs', selector: '#status', variant: 'outlined' },
   { file: 'views/admin/dashboard.ejs', selector: '.inquiry-status-select', variant: 'filled' },
@@ -44,7 +42,7 @@ checks.forEach(c => {
     `File ${c.file} must declare data-eu-dropdown="${c.variant}" for ${c.selector}`
   );
 });
-console.log('  1. Static audit of 29 admin dropdown points: PASSED (all declared with proper variants)');
+console.log('  1. Static audit of 27 admin dropdown points: PASSED (all declared with proper variants)');
 
 // 2. Playwright Headless Runtime Tests
 (async () => {

@@ -12,10 +12,9 @@ import { pool } from '../config/database.js';
 import { UPLOAD_CONFIG } from '../config/constants.js';
 import mailer from '../config/mailer.js';
 import storage from '../config/storage.js';
-import leadController from '../controllers/admin/leadController.js';
+import inquiryController from '../controllers/admin/inquiryController.js';
 import userController from '../controllers/admin/userController.js';
 import contactController from '../controllers/public/contactController.js';
-import leadModel from '../models/leadModel.js';
 import inquiryModel from '../models/inquiryModel.js';
 import postModel from '../models/postModel.js';
 import userModel from '../models/userModel.js';
@@ -79,19 +78,27 @@ test('1. Mailer escapes HTML/mailto payloads, strips CR/LF in subject, and valid
   assert.equal(captured.html.includes('&lt;b&gt;PT Evil&lt;/b&gt;'), true);
 });
 
-test('2. leadController.exportCsv delegates to csvExporter and neutralizes formula payloads', async () => {
-  const origExportAll = leadModel.exportAll;
-  leadModel.exportAll = async () => [{
-    id: 1, tanggal: '2026-11-14T00:00:00Z', jenis_inquiry: 'inquiry',
-    nama: '=cmd|"/C calc"!A0', perusahaan: '+SUM(1,2)', email: 'a@b.com',
-    telepon: '-1+1', produk_terkait: 'HDPE', estimasi_kuantitas: '@SUM(1,1)',
-    pesan: '\t=1+1', status: 'baru', catatan_admin: '=HYPERLINK("http://x")'
+test('2. inquiryController.exportCsv delegates to csvExporter and neutralizes formula payloads', async () => {
+  const origFindAll = inquiryModel.findAll;
+  inquiryModel.findAll = async () => [{
+    id: 1,
+    created_at: '2026-11-14T00:00:00Z',
+    name: '=cmd|"/C calc"!A0',
+    company: '+SUM(1,2)',
+    email: 'a@b.com',
+    phone: '-1+1',
+    product_name_id: 'HDPE',
+    selected_variants_text: '@SUM(1,1)',
+    message: '\t=1+1',
+    status: 'baru',
+    admin_notes: '=HYPERLINK("http://x")',
+    ip_address: '127.0.0.1'
   }];
   const res = createMockRes();
   try {
-    await leadController.exportCsv({}, res);
+    await inquiryController.exportCsv({ query: {} }, res);
   } finally {
-    leadModel.exportAll = origExportAll;
+    inquiryModel.findAll = origFindAll;
   }
   const csv = res.bodyChunks.join('');
   assert.equal(res.headers['pragma'], 'no-cache');
@@ -136,7 +143,7 @@ test('3. userController.store and update consistently require minimum 8-char pas
   }
 });
 
-test('4. postModel throttles scheduled publish checks and contactController stops duplicate lead inserts', async () => {
+test('4. postModel throttles scheduled publish checks and contactController inserts inquiry once', async () => {
   postModel.resetScheduledPublishCache?.();
   const firstCheck = await postModel.checkScheduledPublish();
   assert.equal(firstCheck?.skipped, false, 'First check should execute');
@@ -144,11 +151,9 @@ test('4. postModel throttles scheduled publish checks and contactController stop
   assert.equal(secondCheck?.skipped, true, 'Immediate repeat check must be throttled');
 
   const prevEnv = process.env.NODE_ENV;
-  const orig = { inqCreate: inquiryModel.create, leadCreate: leadModel.create, sendMail: mailer.sendLeadNotification };
+  const orig = { inqCreate: inquiryModel.create, sendMail: mailer.sendLeadNotification };
   let inqCalls = 0;
-  let leadCalls = 0;
   inquiryModel.create = async () => { inqCalls += 1; return 777; };
-  leadModel.create = async () => { leadCalls += 1; return 888; };
   mailer.sendLeadNotification = async () => ({ success: true });
   process.env.NODE_ENV = 'test';
   const req = {
@@ -164,13 +169,11 @@ test('4. postModel throttles scheduled publish checks and contactController stop
     await contactController.submit(req, res);
   } finally {
     Object.assign(inquiryModel, { create: orig.inqCreate });
-    Object.assign(leadModel, { create: orig.leadCreate });
     mailer.sendLeadNotification = orig.sendMail;
     process.env.NODE_ENV = prevEnv;
   }
   assert.equal(res.jsonPayload?.success, true);
   assert.equal(inqCalls, 1);
-  assert.equal(leadCalls, 0, 'contactController.submit must not duplicate inserts into leadModel');
 });
 
 test('5. seoMiddleware ignores spoofed Host/proto and builds Organization JSON-LD from settings', () => {

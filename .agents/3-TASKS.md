@@ -165,7 +165,7 @@
   - `npm run lint:i18n`
   - `npm run migrate`
 
-### [OPEN] `T-603` `[Tier: Hydrogen Medium]` Bersihkan 4 Berkas Test dari Referensi Legacy `lead*` & `views/admin/leads/index.ejs`
+### [DONE] `T-603` `[Tier: Hydrogen Medium]` Bersihkan 4 Berkas Test dari Referensi Legacy `lead*` & `views/admin/leads/index.ejs`
 - **File Terdampak (4):** `tests/test-t356-t360-admin-services.js`, `tests/test-security-should-fix.js`, `tests/test-admin-dropdown-migration.js`, `tests/test-t283-hero-banners-leads-views-refactor-qa.js`
 - **Langkah Kerja:**
   1. Di `tests/test-t356-t360-admin-services.js`: hapus impor `leadService.js` & `leadController.js` serta blok `describe('3. leadService & leadController (T-358)', ...)`, sambil mempertahankan seluruh blok test service admin lainnya.
