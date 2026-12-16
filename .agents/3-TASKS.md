@@ -145,7 +145,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch3-services.js`
 
-### [OPEN] `T-602` `[Tier: Hydrogen Medium]` Hapus Berkas Legacy `lead*`, `initial_seed.js` (`seed:v1`), & Tambah Migrasi `030` Drop Tabel `leads`
+### [DONE] `T-602` `[Tier: Hydrogen Medium]` Hapus Berkas Legacy `lead*`, `initial_seed.js` (`seed:v1`), & Tambah Migrasi `030` Drop Tabel `leads`
 - **File Terdampak (3 edit/baru + 5 hapus):**
   - Hapus: `controllers/admin/leadController.js`, `services/leadService.js`, `models/leadModel.js`, `views/admin/leads/index.ejs` (dan folder kosong `views/admin/leads/`), `database/seeds/initial_seed.js`
   - Edit: `package.json`, `eslint.config.js`
