@@ -11,6 +11,7 @@ import publicRoutes from './routes/publicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import { initCsrfToken, verifyCsrfToken } from './middleware/csrfMiddleware.js';
+import { generalLimiter, resolveTrustProxySetting } from './middleware/rateLimiter.js';
 import { optionalAuth } from './middleware/authMiddleware.js';
 import { i18nMiddleware } from './middleware/i18nMiddleware.js';
 import { settingsMiddleware } from './middleware/settingsMiddleware.js';
@@ -31,8 +32,8 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Trust proxy for cPanel / Nginx reverse proxy
-app.set('trust proxy', 1);
+// Trust proxy for Cloudflare / cPanel / Nginx reverse proxy
+app.set('trust proxy', resolveTrustProxySetting(process.env.TRUST_PROXY));
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -161,7 +162,7 @@ app.use((req, res, next) => {
 // Mount Routes (prevent proxy/CDN caching of bilingual HTML while keeping ETag validation & long-lived static assets)
 app.use('/admin', adminRoutes);
 app.get('/en/', normalizeEnRootSlash);
-app.use(['/en', '/'], publicCacheMiddleware, verifyCsrfToken, publicRoutes);
+app.use(['/en', '/'], generalLimiter, publicCacheMiddleware, verifyCsrfToken, publicRoutes);
 
 // Error Handlers
 app.use(notFoundHandler);

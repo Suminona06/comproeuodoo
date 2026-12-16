@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 16 Task Open (`T-593` s/d `T-608`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
+- **Task Aktif Terbuka:** 13 Task Open (`T-596` s/d `T-608`), 3 Task Done (`T-593`..`T-595`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
 - **Total Task Selesai Terarsip:** 592 Task (`T-01` s/d `T-592`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-609**.
@@ -12,7 +12,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [OPEN] `T-593` `[Tier: Hydrogen Medium]` Perbaiki Bug Double `decodeURIComponent` Flash Toast Admin (Tanpa Perubahan Spek)
+### [DONE] `T-593` `[Tier: Hydrogen Medium]` Perbaiki Bug Double `decodeURIComponent` Flash Toast Admin (Tanpa Perubahan Spek)
 - **File Terdampak (2):** `public/js/admin.js`, `tests/test-admin-toast-decode.js` (baru)
 - **Dugaan Akar Masalah:** `URLSearchParams.prototype.get()` di `public/js/admin.js:636-637` sudah melakukan percent-decoding. Memanggil `decodeURIComponent(qSuccess)` (baris 640) dan `decodeURIComponent(qError)` (baris 648) melempar `URIError` saat pesan mengandung `%` literal (mis. `"Total bobot persentase wajib tepat 100%"` dari `services/settingService.js`).
 - **Langkah Kerja:**
@@ -27,7 +27,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-toast-decode.js`
 
-### [OPEN] `T-594` `[Tier: Argon Medium]` Aktifkan `generalLimiter` (`MemoryStore`) & Konfigurasi `TRUST_PROXY` Env
+### [DONE] `T-594` `[Tier: Argon Medium]` Aktifkan `generalLimiter` (`MemoryStore`) & Konfigurasi `TRUST_PROXY` Env
 - **File Terdampak (3):** `middleware/rateLimiter.js`, `app.js`, `.env.example`
 - **Langkah Kerja:**
   1. Buat helper ekspor `resolveTrustProxySetting(rawValue)` di `middleware/rateLimiter.js`: `'false'`/`'0'` -> `false`, integer valid `1..5` -> `Number(raw)`, kosong/undefined -> default `1`, nilai tak valid -> `logger.warn` dan fallback ke `1`. Terapkan di `app.js:35` via `app.set('trust proxy', resolveTrustProxySetting(process.env.TRUST_PROXY))`.
@@ -42,7 +42,7 @@
   - `npm run lint`
   - `npm run test:security`
 
-### [OPEN] `T-595` `[Tier: Argon Medium]` Tambah `zod` & Buat Skema Validasi Terpusat (`common`, `auth/users`, `contact`)
+### [DONE] `T-595` `[Tier: Argon Medium]` Tambah `zod` & Buat Skema Validasi Terpusat (`common`, `auth/users`, `contact`)
 - **File Terdampak (4):** `package.json` (+ `package-lock.json`), `validators/commonSchemas.js` (baru), `validators/authUserSchemas.js` (baru), `validators/contactSchemas.js` (baru)
 - **Langkah Kerja:**
   1. Instal paket `zod` (`npm install zod`) sebagai dependency produksi dan pastikan lolos `npm audit --omit=dev --audit-level=high`.

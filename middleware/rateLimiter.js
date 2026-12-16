@@ -1,4 +1,19 @@
 import rateLimit from 'express-rate-limit';
+import logger from '../utils/logger.js';
+
+const RATE_LIMIT_MESSAGE = 'Terlalu banyak permintaan. Silakan coba beberapa saat lagi.';
+
+/**
+ * Resolve Express `trust proxy` configuration from TRUST_PROXY environment variable.
+ */
+export function resolveTrustProxySetting(rawValue) {
+  const normalized = String(rawValue ?? '').trim().toLowerCase();
+  if (!normalized) return 1;
+  if (normalized === 'false' || normalized === '0') return false;
+  if (/^[1-5]$/.test(normalized)) return Number(normalized);
+  logger.warn(`Invalid TRUST_PROXY value "${rawValue}", falling back to 1`);
+  return 1;
+}
 
 /**
  * Rate Limiter for Login Endpoint (FR-02)
@@ -40,15 +55,38 @@ export const leadLimiter = rateLimit({
   }
 });
 
-/**
- * General Public API / Page Rate Limiter
- * Max 120 requests per minute
- */
-export const generalLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 120,
-  standardHeaders: true,
-  legacyHeaders: false
-});
+function handleGeneralRateLimit(req, res) {
+  if (req.xhr || req.headers.accept?.includes('application/json')) {
+    return res.status(429).json({
+      success: false,
+      error: RATE_LIMIT_MESSAGE
+    });
+  }
+  return res.status(429).type('text/plain; charset=utf-8').send(RATE_LIMIT_MESSAGE);
+}
 
-export default { loginLimiter, leadLimiter, generalLimiter };
+/**
+ * Factory for General Public API / Page Rate Limiter
+ * Max 120 requests per minute using default MemoryStore
+ */
+export function createGeneralLimiter(overrides = {}) {
+  return rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => process.env.NODE_ENV === 'test',
+    handler: handleGeneralRateLimit,
+    ...overrides
+  });
+}
+
+export const generalLimiter = createGeneralLimiter();
+
+export default {
+  loginLimiter,
+  leadLimiter,
+  generalLimiter,
+  createGeneralLimiter,
+  resolveTrustProxySetting
+};
