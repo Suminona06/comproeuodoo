@@ -4,16 +4,17 @@ import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
 import { buildSessionClearCookieOptions } from '../config/session.js';
 import { getJwtSecret } from '../config/secrets.js';
+import { BCRYPT_SALT_ROUNDS } from '../config/constants.js';
+import logger from '../utils/logger.js';
 import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
 import { loginSchema, changePasswordSchema } from '../validators/authUserSchemas.js';
 
 export const MAX_FAILED_ATTEMPTS = 5;
 export { MIN_PASSWORD_LENGTH };
-const BCRYPT_SALT_ROUNDS = 10;
 const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const LOCK_DURATION_MINUTES = 15;
-const DUMMY_PASSWORD_HASH = '$2a$10$WVVoC0hxC/6G.OscfohjI.OybwUxe33EOG8PgPDM5vyaFEmWpnsSa';
+export const DUMMY_PASSWORD_HASH = '$2a$12$Y2vjbeh1x.pweS4RrHinRu9A3LdL9cpzgt4YGeMlBQH2QPbRLEqc2';
 const GENERIC_AUTH_ERROR = 'Kombinasi email atau kata sandi tidak valid.';
 
 const asString = (val) => (typeof val === 'string' ? val : '');
@@ -116,6 +117,34 @@ async function findUserByEmail(model, userEmail) {
   return await model.findByEmail(normalizedEmail);
 }
 
+export function needsPasswordRehash(passwordHash, hasher = bcrypt) {
+  if (typeof passwordHash !== 'string' || !passwordHash || !hasher || typeof hasher.getRounds !== 'function') {
+    return false;
+  }
+  const rounds = hasher.getRounds(passwordHash);
+  return Number.isFinite(rounds) && rounds < BCRYPT_SALT_ROUNDS;
+}
+
+async function upgradePasswordHashIfNeeded(model, hasher, user, plainPassword) {
+  if (!hasher || typeof hasher.hash !== 'function' || !model || typeof model.updatePassword !== 'function') {
+    return false;
+  }
+  try {
+    if (!needsPasswordRehash(user.password_hash, hasher)) {
+      return false;
+    }
+    const upgradedHash = await hasher.hash(plainPassword, BCRYPT_SALT_ROUNDS);
+    await model.updatePassword(user.id, upgradedHash);
+    return true;
+  } catch (err) {
+    logger.warn('Transparent bcrypt rehash gagal; login tetap dilanjutkan.', {
+      userId: user.id,
+      message: err.message
+    });
+    return false;
+  }
+}
+
 export async function authenticateAdmin(rawBody, deps = {}) {
   const model = deps.userModel || userModel;
   const hasher = deps.bcrypt || bcrypt;
@@ -149,6 +178,7 @@ export async function authenticateAdmin(rawBody, deps = {}) {
   }
 
   await model.resetFailedAttempts(user.id);
+  await upgradePasswordHashIfNeeded(model, hasher, user, input.password);
   return {
     status: 'ok',
     user
@@ -191,6 +221,8 @@ export async function changeAdminPassword(userEmail, rawBody, deps = {}) {
 export default {
   MAX_FAILED_ATTEMPTS,
   MIN_PASSWORD_LENGTH,
+  DUMMY_PASSWORD_HASH,
+  needsPasswordRehash,
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
   buildSessionClearCookieOptions,

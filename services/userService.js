@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
+import { BCRYPT_SALT_ROUNDS, ROLES } from '../config/constants.js';
 import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
 import { createUserSchema, updateUserSchema } from '../validators/authUserSchemas.js';
 
-export { MIN_PASSWORD_LENGTH };
-const BCRYPT_SALT_ROUNDS = 10;
+export { MIN_PASSWORD_LENGTH, ROLES };
 const updateUserFieldsSchema = updateUserSchema.omit({ new_password: true });
 const updatePasswordFieldSchema = updateUserSchema.shape.new_password;
 
@@ -46,7 +46,7 @@ async function resolveUpdatePassword(newPassword, hasher) {
 
 function resolveUpdateRoleInput(rawRole, fallbackRole) {
   if (rawRole === undefined || (typeof rawRole === 'string' && rawRole.trim() === '')) {
-    return fallbackRole;
+    return fallbackRole || ROLES.ADMIN;
   }
   return rawRole;
 }
@@ -175,6 +175,7 @@ export async function deleteUser(rawId, currentUserId, deps = {}) {
 
 export default {
   MIN_PASSWORD_LENGTH,
+  ROLES,
   parsePositiveIntId,
   listUsers,
   createUser,

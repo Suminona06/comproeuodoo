@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
+import { BCRYPT_SALT_ROUNDS, ROLES } from '../../config/constants.js';
 import { pool } from '../../config/database.js';
 import logger from '../../utils/logger.js';
 import { syncSeedAssets } from '../../utils/seedAssetsSync.js';
@@ -13,29 +14,57 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SNAPSHOT_PATH = path.join(__dirname, 'snapshot.json');
+const DEV_FALLBACK_PASSWORD = 'AdminEuodoo2026!';
 
-async function seedDefaultUsers(connection) {
-  const defaultPassword = process.env.ADMIN_DEFAULT_PASSWORD || 'AdminEuodoo2026!';
-  const passwordHash = await bcrypt.hash(defaultPassword, 10);
-  const defaultUsers = [
-    {
-      email: process.env.ADMIN_DEFAULT_EMAIL || 'admin@euodoo.com',
-      full_name: process.env.ADMIN_DEFAULT_NAME || 'Super Administrator',
-      role: 'superadmin'
-    },
-    {
-      email: 'staff.admin@euodoo.com',
-      full_name: 'Operations Admin',
-      role: 'admin'
-    },
-    {
-      email: 'editor@euodoo.com',
-      full_name: 'Content Editor',
-      role: 'editor'
-    }
+export function resolveSeedAdminPassword(env = process.env) {
+  const rawPassword = typeof env?.ADMIN_DEFAULT_PASSWORD === 'string'
+    ? env.ADMIN_DEFAULT_PASSWORD.trim()
+    : '';
+  if (env?.NODE_ENV === 'production' && !rawPassword) {
+    throw new Error('ADMIN_DEFAULT_PASSWORD wajib disetel pada environment production.');
+  }
+  return rawPassword ? env.ADMIN_DEFAULT_PASSWORD : DEV_FALLBACK_PASSWORD;
+}
+
+function buildSuperadminSeedUser(env) {
+  const safeEnv = env || {};
+  return {
+    email: safeEnv.ADMIN_DEFAULT_EMAIL || 'admin@euodoo.com',
+    full_name: safeEnv.ADMIN_DEFAULT_NAME || 'Super Administrator',
+    role: ROLES.SUPERADMIN
+  };
+}
+
+export function resolveDefaultUsersToSeed(existingUserCount = 0, env = process.env) {
+  const safeEnv = env || {};
+  const superadminUser = buildSuperadminSeedUser(safeEnv);
+  if (safeEnv.NODE_ENV === 'production') {
+    return Number(existingUserCount) > 0 ? [] : [superadminUser];
+  }
+  return [
+    superadminUser,
+    { email: 'staff.admin@euodoo.com', full_name: 'Operations Admin', role: ROLES.ADMIN },
+    { email: 'editor@euodoo.com', full_name: 'Content Editor', role: ROLES.EDITOR }
   ];
+}
 
-  for (const user of defaultUsers) {
+async function getExistingUserCount(connection) {
+  const [rows] = await connection.query('SELECT COUNT(*) AS total FROM users');
+  return Number(rows?.[0]?.total || 0);
+}
+
+export async function seedDefaultUsers(connection, options = {}) {
+  const env = options.env || process.env;
+  const defaultPassword = options.password || resolveSeedAdminPassword(env);
+  const existingUserCount = await getExistingUserCount(connection);
+  const usersToSeed = resolveDefaultUsersToSeed(existingUserCount, env);
+  if (usersToSeed.length === 0) {
+    logger.info('[SEED v2] Production users table already populated; skipping default user seed.');
+    return 0;
+  }
+
+  const passwordHash = await bcrypt.hash(defaultPassword, BCRYPT_SALT_ROUNDS);
+  for (const user of usersToSeed) {
     await connection.query(
       `INSERT INTO users (email, password_hash, full_name, role, failed_attempts, locked_until)
        VALUES (?, ?, ?, ?, 0, NULL)
@@ -47,7 +76,7 @@ async function seedDefaultUsers(connection) {
       [user.email, passwordHash, user.full_name, user.role]
     );
   }
-  return defaultUsers.length;
+  return usersToSeed.length;
 }
 
 async function upsertTableRows(connection, spec, rows) {
@@ -70,9 +99,11 @@ async function seedSnapshotTables(connection, tables) {
   }
 }
 
-async function runV2Seed() {
+export async function runV2Seed() {
   const overwriteAssets = process.argv.includes('--force');
   logger.info('Starting database seeding v2.0 from snapshot...');
+
+  const defaultPassword = resolveSeedAdminPassword(process.env);
 
   if (!fs.existsSync(SNAPSHOT_PATH)) {
     throw new Error(`Snapshot seed file not found: ${SNAPSHOT_PATH}`);
@@ -85,7 +116,7 @@ async function runV2Seed() {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    const userCount = await seedDefaultUsers(connection);
+    const userCount = await seedDefaultUsers(connection, { env: process.env, password: defaultPassword });
     await seedSnapshotTables(connection, snapshot.tables || {});
     await connection.commit();
     logger.info(`[SEED v2] Seeded ${userCount} users and ${Object.keys(snapshot.tables || {}).length} content tables.`);
@@ -99,7 +130,13 @@ async function runV2Seed() {
   }
 }
 
-runV2Seed().catch((err) => {
-  logger.error('Seed v2 process terminated with error:', { message: err.message });
-  process.exit(1);
-});
+export function isMainModule(entryArg = process.argv[1]) {
+  return Boolean(entryArg) && path.resolve(entryArg) === __filename;
+}
+
+if (isMainModule()) {
+  runV2Seed().catch((err) => {
+    logger.error('Seed v2 process terminated with error:', { message: err.message });
+    process.exit(1);
+  });
+}

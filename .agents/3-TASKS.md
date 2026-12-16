@@ -180,7 +180,7 @@
   - `npm run lint`
   - `node --test tests/test-t356-t360-admin-services.js tests/test-security-should-fix.js`
 
-### [OPEN] `T-604` `[Tier: Argon Medium]` Samakan `ROLES`, Sentralisasi `BCRYPT_SALT_ROUNDS = 12` (+ Transparent Rehash), & Hardening `v2_seed.js`
+### [DONE] `T-604` `[Tier: Argon Medium]` Samakan `ROLES`, Sentralisasi `BCRYPT_SALT_ROUNDS = 12` (+ Transparent Rehash), & Hardening `v2_seed.js`
 - **File Terdampak (4):** `config/constants.js`, `database/seeds/v2_seed.js`, `services/authService.js`, `services/userService.js`
 - **Langkah Kerja:**
   1. Di `config/constants.js`: hapus `LEAD_STATUS` & `LEAD_TYPE`; perbarui `ROLES = { SUPERADMIN: 'superadmin', ADMIN: 'admin', EDITOR: 'editor' }`; tambahkan `export const BCRYPT_SALT_ROUNDS = 12;` dan `export const ALLOWED_ROLES = Object.values(ROLES);`.
