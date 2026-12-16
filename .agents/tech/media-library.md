@@ -6,7 +6,7 @@ Dokumen ini adalah pasangan [prd/media-library.md](../prd/media-library.md) dan 
 
 ## 1. Arsitektur & Pipa Pemrosesan Berkas
 Modul Media Library mengelola alur unggah berkas, kompresi gambar otomatis ke format WebP menggunakan library Sharp, pembuatan thumbnail, integrasi YouTube, serta antarmuka pemilih berkas terpadu (Universal Media Picker) mengikuti pola `Route -> Controller -> Service -> Model`:
-- **Controller (`controllers/admin/mediaController.js`):** Bertindak sebagai *thin controller* (`<= 40` baris/fungsi, `max-depth <= 2`, `complexity <= 8`) yang mem-parsing request, menjaga `cleanupTempFile(req.file)` pada blok `finally`, serta mengirim respons HTML redirect atau JSON (`200/400/404/409/500`).
+- **Controller (`controllers/admin/mediaController.js`):** Bertindak sebagai *thin controller* (`<= 40` baris/fungsi, `max-depth <= 2`, `complexity <= 8`) yang mem-parsing request, menjaga `cleanupTempFile(req.file)` pada blok `finally`, me-masking error sistem via `utils/adminError.js` (tetap meneruskan `AppValidationError` upload `[PENDING T-599]`), serta mengirim respons HTML redirect atau JSON (`200/400/404/409/500`).
 - **Service (`services/mediaService.js`):** Mengorkestrasi `getMediaLibraryViewData`, `buildEmptyMediaLibraryViewData`, `getMediaPickerList`, `uploadAndCreateMedia` (pipa tunggal image/video/PDF dipakai bersama oleh `upload` & `apiUpload`), `registerYoutubeMedia`, `checkMediaUsage(fileUrl, mediaId)`, dan `deleteMediaItem` (mengembalikan status terstruktur `{ status: 'not_found' | 'in_use' | 'deleted', usages }`).
 
 ---

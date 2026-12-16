@@ -25,7 +25,7 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 ### FR-03: Ganti Password Pengguna
 
 - Pengguna yang telah diautentikasi dapat memperbarui kata sandi mandiri di `/admin/change-password`.
-- Validasi kata sandi saat ini dan penegakan kekuatan kata sandi baru minimal 8 karakter yang konsisten dengan nilai yang di-hash (menolak input kosong/hanya spasi atau `< 8` karakter tanpa memotong spasi valid secara diam-diam) serta menolak kata sandi baru yang sama persis dengan kata sandi lama.
+- Validasi kata sandi saat ini, panjang sandi baru minimal 8 karakter & maksimal 72 byte UTF-8 (`[PENDING T-596]`, mencegah *silent truncation* bcrypt, tanpa memangkas spasi valid), hash bcrypt cost `12` (`[PENDING T-604]`), serta tolak sandi baru yang sama dengan sandi lama.
 - Setelah hash diperbarui, sistem meregenerasi sesi baru untuk browser aktif (pesan sukses tampil mulus) dan menghapus seluruh baris sesi lain milik `user_id` terkait di MySQL agar semua perangkat lain langsung terputus.
 
 ### FR-04: Role-Based Access Control (RBAC)
@@ -58,13 +58,13 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 ### FR-23: Manajemen Pengguna (Superadmin Only)
 
-- Pembuatan akun baru (`/admin/users/create`), daftar pengguna (`/admin/users`), pengeditan peran, dan penonaktifan/penghapusan akun.
+- Pembuatan akun baru (`/admin/users/create`), daftar pengguna (`/admin/users`), pengeditan peran, dan penghapusan akun; validasi skema terpusat termasuk sandi `8` char s/d `72` byte UTF-8 & hash bcrypt cost `12` (`FR-52`, `[PENDING T-596, T-604]`).
 - Pencegahan penghapusan akun diri sendiri yang sedang login.
 - Perubahan peran, perubahan kata sandi, perubahan email oleh Superadmin, maupun penghapusan akun wajib langsung menghapus baris sesi milik `user_id` target di MySQL.
 
 ### FR-35: Proteksi Noindex Total Portal & Login Admin
 
-- Seluruh halaman login (`/admin/login`), dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF `/admin/*`, JSON API admin, dan ekspor CSV wajib tidak dapat diindeks oleh mesin pencari melalui header HTTP `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`, meta tag `<meta name="robots" content="noindex, nofollow">`, serta aturan `Disallow: /admin` & `Disallow: /admin/*` pada `/robots.txt` (rincian lengkap pada [prd/seo-security.md](seo-security.md)).
+- Seluruh halaman login (`/admin/login`), dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF `/admin/*`, JSON API, dan ekspor CSV wajib tidak dapat diindeks (`X-Robots-Tag`, `<meta name="robots">`, `Disallow: /admin*` di [prd/seo-security.md](seo-security.md)). Validasi skema & masking error admin mengikuti `FR-52` `[PENDING T-595..T-601]`.
 
 ### Formulir Produk, Paginasi Dinamis & Bulk Delete Admin
 - Persyaratan `FR-26` (Formulir Produk Terpadu), `FR-27` (Validasi Server-Side), `FR-28` (Tombol CTA Produk), `FR-31` (Paginasi RFQ), dan `FR-32` (Paginasi Produk Admin) dirinci pada sub-modul [prd/admin-products-rfq.md](admin-products-rfq.md).
