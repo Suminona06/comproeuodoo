@@ -226,7 +226,7 @@
 - **Verifikasi Deterministik:**
   - `npm run lint:views`
 
-### [OPEN] `T-607` `[Tier: Argon Medium]` Unit & Integration Test Security Hardening Terpadu
+### [DONE] `T-607` `[Tier: Argon Medium]` Unit & Integration Test Security Hardening Terpadu
 - **File Terdampak (3):** `tests/test-security-hardening-batch2.js` (baru), `tests/test-public-services.js`, `tests/test-seed-snapshot.js`
 - **Langkah Kerja:**
   1. Buat `tests/test-security-hardening-batch2.js` (`node:test` & `node:assert/strict`) yang memverifikasi:
