@@ -100,7 +100,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js`
 
-### [OPEN] `T-599` `[Tier: Argon Medium]` Helper Error Terkendali (`utils/adminError.js`) & Sanitasi `err.message` (`uploadMiddleware`, `inquiry`, `media`)
+### [DONE] `T-599` `[Tier: Argon Medium]` Helper Error Terkendali (`utils/adminError.js`) & Sanitasi `err.message` (`uploadMiddleware`, `inquiry`, `media`)
 - **File Terdampak (4):** `utils/adminError.js` (baru), `middleware/uploadMiddleware.js`, `controllers/admin/inquiryController.js`, `controllers/admin/mediaController.js`
 - **Langkah Kerja:**
   1. Buat `utils/adminError.js` mengekspor `AppValidationError` (`isValidationError = true`, `statusCode = 400`), `isSafeClientError(err)` (mengenali `isValidationError === true`, `SettingValidationError`, `MulterError`), `resolveAdminErrorMessage(err, fallbackMessage, prefix = '')`, dan `resolveAdminErrorStatus(err)` (`400` vs `500`).

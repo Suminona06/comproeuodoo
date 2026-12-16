@@ -8,6 +8,7 @@ import {
   getInquiryCsvExportPayload
 } from '../../services/inquiryService.js';
 import { sendCsvResponse } from '../../utils/csvExporter.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const inquiryRedirect = (res, type, message, subPath = '') =>
@@ -133,9 +134,10 @@ export const inquiryController = {
       return respondUpdateStatusResult(res, isJson, id, result);
     } catch (err) {
       logger.error('Inquiry updateStatus error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal memperbarui status inquiry.');
       return isJson
-        ? res.status(500).json({ success: false, message: err.message })
-        : inquiryRedirect(res, 'error', 'Gagal memperbarui status.');
+        ? res.status(resolveAdminErrorStatus(err)).json({ success: false, message: safeMessage })
+        : inquiryRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -153,9 +155,10 @@ export const inquiryController = {
         : inquiryRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Inquiry destroy error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal menghapus inquiry.');
       return isJson
-        ? res.status(500).json({ success: false, message: err.message })
-        : inquiryRedirect(res, 'error', 'Gagal menghapus inquiry.');
+        ? res.status(resolveAdminErrorStatus(err)).json({ success: false, message: safeMessage })
+        : inquiryRedirect(res, 'error', safeMessage);
     }
   },
 

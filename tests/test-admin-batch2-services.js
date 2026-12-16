@@ -45,6 +45,18 @@ import {
   deleteInquiry,
   getInquiryCsvExportPayload
 } from '../services/inquiryService.js';
+import {
+  AppValidationError,
+  isSafeClientError,
+  resolveAdminErrorMessage,
+  resolveAdminErrorStatus
+} from '../utils/adminError.js';
+import { mediaFilter, processAndSaveImage, saveVideoFile } from '../middleware/uploadMiddleware.js';
+import inquiryController from '../controllers/admin/inquiryController.js';
+import mediaController from '../controllers/admin/mediaController.js';
+import inquiryModel from '../models/inquiryModel.js';
+import mediaModel from '../models/mediaModel.js';
+import storage from '../config/storage.js';
 
 describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
   describe('1. authService (A1 & Keputusan 3 Opsi a)', () => {
@@ -614,6 +626,158 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       );
       assert.equal(csvPayload.filename, 'inquiries-rfq-euodoo-2026-11-19.csv');
       assert.equal(csvPayload.columns.length, 12);
+    });
+  });
+
+  describe('5. adminError, uploadMiddleware, inquiryController & mediaController error masking (T-599)', () => {
+    it('5a. utils/adminError.js distinguishes safe client errors (400) from system errors (500)', () => {
+      const valErr = new AppValidationError('Format berkas tidak valid.');
+      assert.equal(valErr.isValidationError, true);
+      assert.equal(valErr.statusCode, 400);
+      assert.equal(isSafeClientError(valErr), true);
+      assert.equal(resolveAdminErrorStatus(valErr), 400);
+      assert.equal(resolveAdminErrorMessage(valErr, 'Fallback.'), 'Format berkas tidak valid.');
+      assert.equal(resolveAdminErrorMessage(valErr, 'Fallback.', 'Gagal: '), 'Gagal: Format berkas tidak valid.');
+
+      const settingErr = new Error('Bobot harus 100%');
+      settingErr.name = 'SettingValidationError';
+      assert.equal(isSafeClientError(settingErr), true);
+      assert.equal(resolveAdminErrorStatus(settingErr), 400);
+
+      const multerErr = new Error('File too large');
+      multerErr.name = 'MulterError';
+      multerErr.code = 'LIMIT_FILE_SIZE';
+      assert.equal(isSafeClientError(multerErr), true);
+      assert.equal(resolveAdminErrorStatus(multerErr), 400);
+      assert.equal(resolveAdminErrorMessage(multerErr, 'Fallback.').includes('Ukuran berkas'), true);
+
+      const dbErr = new Error('ER_ACCESS_DENIED_ERROR: secret_table');
+      assert.equal(isSafeClientError(dbErr), false);
+      assert.equal(resolveAdminErrorStatus(dbErr), 500);
+      assert.equal(resolveAdminErrorMessage(dbErr, 'Gagal memproses data.'), 'Gagal memproses data.');
+    });
+
+    it('5b. uploadMiddleware marks controlled upload validation errors with AppValidationError', async () => {
+      await new Promise((resolve) => {
+        mediaFilter({}, { originalname: 'evil.svg', mimetype: 'image/svg+xml' }, (err) => {
+          assert.equal(err instanceof AppValidationError, true);
+          assert.equal(err.isValidationError, true);
+          assert.equal(err.statusCode, 400);
+          resolve();
+        });
+      });
+
+      await assert.rejects(
+        () => processAndSaveImage(Buffer.from('<svg/>'), 'media', 'bad.svg', 'image/svg+xml'),
+        (err) => err instanceof AppValidationError && err.isValidationError === true
+      );
+      await assert.rejects(
+        () => saveVideoFile(Buffer.from('not-mp4'), 'bad.mp4', 'banners', 'video/mp4'),
+        (err) => err instanceof AppValidationError && err.isValidationError === true
+      );
+    });
+
+    it('5c. inquiryController masks DB err.message on updateStatus and destroy', async () => {
+      const origUpdate = inquiryModel.updateStatus;
+      const origFind = inquiryModel.findById;
+      inquiryModel.updateStatus = async () => { throw new Error('SQLSTATE[42S22] secret column'); };
+      inquiryModel.findById = async () => { throw new Error('ECONNREFUSED 127.0.0.1:3306'); };
+
+      const makeRes = () => ({
+        statusCode: 200,
+        jsonPayload: null,
+        redirectedTo: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.jsonPayload = body; return this; },
+        redirect(url) { this.redirectedTo = url; return this; }
+      });
+
+      try {
+        const resUpd = makeRes();
+        await inquiryController.updateStatus(
+          { params: { id: '1' }, body: { status: 'dibaca' }, headers: { accept: 'application/json' } },
+          resUpd
+        );
+        assert.equal(resUpd.statusCode, 500);
+        assert.equal(resUpd.jsonPayload.success, false);
+        assert.equal(resUpd.jsonPayload.message, 'Gagal memperbarui status inquiry.');
+
+        const resDel = makeRes();
+        await inquiryController.destroy(
+          { params: { id: '1' }, headers: { accept: 'application/json' } },
+          resDel
+        );
+        assert.equal(resDel.statusCode, 500);
+        assert.equal(resDel.jsonPayload.success, false);
+        assert.equal(resDel.jsonPayload.message, 'Gagal menghapus inquiry.');
+      } finally {
+        inquiryModel.updateStatus = origUpdate;
+        inquiryModel.findById = origFind;
+      }
+    });
+
+    it('5d. mediaController masks system errors (500) and maps AppValidationError (400)', async () => {
+      const origFindAll = mediaModel.findAll;
+      const origFindById = mediaModel.findById;
+      const origCheckUsage = mediaModel.checkUsage;
+      const origSave = storage.save;
+
+      const makeRes = () => ({
+        statusCode: 200,
+        jsonPayload: null,
+        redirectedTo: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.jsonPayload = body; return this; },
+        redirect(url) { this.redirectedTo = url; return this; }
+      });
+
+      try {
+        mediaModel.findAll = async () => { throw new Error('SELECT * FROM media failed'); };
+        const resList = makeRes();
+        await mediaController.apiList({ query: {} }, resList);
+        assert.equal(resList.statusCode, 500);
+        assert.equal(resList.jsonPayload.success, false);
+        assert.equal(resList.jsonPayload.message.includes('SELECT'), false);
+
+        mediaModel.findById = async () => { throw new Error('ENOENT /var/www/secret'); };
+        const resDestroy = makeRes();
+        await mediaController.destroy(
+          { params: { id: '1' }, query: {}, headers: { accept: 'application/json' } },
+          resDestroy
+        );
+        assert.equal(resDestroy.statusCode, 500);
+        assert.equal(resDestroy.jsonPayload.message, 'Gagal menghapus media.');
+
+        mediaModel.checkUsage = async () => { throw new Error('ER_BAD_FIELD_ERROR internal'); };
+        const resUsage = makeRes();
+        await mediaController.apiCheckUsage({ body: { file_url: '/uploads/a.webp' }, query: {} }, resUsage);
+        assert.equal(resUsage.statusCode, 500);
+        assert.equal(resUsage.jsonPayload.success, false);
+        assert.equal(resUsage.jsonPayload.message.includes('ER_BAD_FIELD_ERROR'), false);
+
+        const resApiUploadVal = makeRes();
+        await mediaController.apiUpload(
+          { file: { mimetype: 'video/mp4', originalname: 'bad.mp4', buffer: Buffer.from('not-mp4') }, user: { id: 1 } },
+          resApiUploadVal
+        );
+        assert.equal(resApiUploadVal.statusCode, 400);
+        assert.equal(resApiUploadVal.jsonPayload.success, false);
+        assert.equal(resApiUploadVal.jsonPayload.message.includes('Gagal mengunggah media: '), true);
+
+        storage.save = async () => { throw new Error('EACCES /root/uploads/fail'); };
+        const resUploadSys = makeRes();
+        await mediaController.upload(
+          { file: { mimetype: 'image/png', originalname: 'a.png', buffer: Buffer.from('x') }, user: { id: 1 } },
+          resUploadSys
+        );
+        assert.equal(resUploadSys.redirectedTo.includes('EACCES'), false);
+        assert.equal(decodeURIComponent(resUploadSys.redirectedTo).includes('Gagal mengunggah media.'), true);
+      } finally {
+        mediaModel.findAll = origFindAll;
+        mediaModel.findById = origFindById;
+        mediaModel.checkUsage = origCheckUsage;
+        storage.save = origSave;
+      }
     });
   });
 });
