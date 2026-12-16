@@ -115,7 +115,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch2-services.js`
 
-### [OPEN] `T-600` `[Tier: Argon Medium]` Sanitasi `err.message` pada `banner`, `brand`, `about`, & `homeContent` Controller
+### [DONE] `T-600` `[Tier: Argon Medium]` Sanitasi `err.message` pada `banner`, `brand`, `about`, & `homeContent` Controller
 - **File Terdampak (4):** `controllers/admin/bannerController.js`, `controllers/admin/brandController.js`, `controllers/admin/aboutController.js`, `controllers/admin/homeContentController.js`
 - **Langkah Kerja:**
   1. Di `controllers/admin/bannerController.js`: ganti `err.message` mentah pada `store` (L83) dan `update` (L118) memakai `resolveAdminErrorMessage` (tetap `logger.error` penuh dan `finally { await cleanupTempFile(req.file); }`).

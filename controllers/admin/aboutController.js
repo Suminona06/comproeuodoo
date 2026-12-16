@@ -13,6 +13,7 @@ import {
   updateTimeline,
   deleteTimeline
 } from '../../services/aboutCrudService.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const wantsJson = (req) => Boolean(req.xhr || req.headers?.accept?.includes('application/json'));
@@ -42,8 +43,12 @@ async function handleTabMutation(req, res, { tab, action, successMessage, logLab
     }
     return sendTabSuccess(req, res, { tab, message: successMessage, id: result.id });
   } catch (err) {
-    logger.error(`aboutController.${logLabel} error:`, { message: err.message });
-    return sendTabError(req, res, { tab, message: err.message });
+    logger.error(`aboutController.${logLabel} error:`, err);
+    return sendTabError(req, res, {
+      tab,
+      statusCode: resolveAdminErrorStatus(err),
+      message: resolveAdminErrorMessage(err, 'Gagal memproses perubahan data.')
+    });
   }
 }
 
@@ -72,7 +77,12 @@ export const aboutController = {
       return res.redirect('/admin/about?success=Konten+halaman+tentang+kami+berhasil+diperbarui.');
     } catch (err) {
       logger.error('aboutController.update error:', { message: err.message, stack: err.stack });
-      return res.redirect(`/admin/about?error=${encodeURIComponent('Gagal memperbarui konten: ' + err.message)}`);
+      const safeMessage = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui konten.',
+        'Gagal memperbarui konten: '
+      );
+      return res.redirect(`/admin/about?error=${encodeURIComponent(safeMessage)}`);
     }
   },
 
