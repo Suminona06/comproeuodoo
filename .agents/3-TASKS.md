@@ -212,7 +212,7 @@
   - `npm run lint:views`
   - `node --test tests/test-public-services.js`
 
-### [OPEN] `T-606` `[Tier: Hydrogen Medium]` Tambah `rel="noopener noreferrer"` pada 4 View Admin `target="_blank"` Lainnya
+### [DONE] `T-606` `[Tier: Hydrogen Medium]` Tambah `rel="noopener noreferrer"` pada 4 View Admin `target="_blank"` Lainnya
 - **File Terdampak (4):** `views/admin/about/index.ejs`, `views/admin/contact/index.ejs`, `views/admin/hero-banners/index.ejs`, `views/admin/home-content/index.ejs`
 - **Langkah Kerja:**
   1. Tambahkan atribut `rel="noopener noreferrer"` pada `<a href="/about" target="_blank" ...>` di `views/admin/about/index.ejs:9`.
