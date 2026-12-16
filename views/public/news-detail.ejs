@@ -108,17 +108,10 @@
         </div>
 
         <div class="nwd-prose">
-          <% if (postContent) { %>
-            <%
-              let renderedArticleHtml = postContent;
-              if (renderedArticleHtml && !/<[a-z][\s\S]*>/i.test(renderedArticleHtml)) {
-                renderedArticleHtml = renderedArticleHtml
-                  .split(/\n\s*\n/)
-                  .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
-                  .join('');
-              }
-            %>
+          <% if (typeof renderedArticleHtml === 'string' && renderedArticleHtml) { %>
             <%- renderedArticleHtml %>
+          <% } else if (typeof renderedArticleHtml !== 'string' && postContent) { %>
+            <p><%= postContent %></p>
           <% } else { %>
             <p class="nwd-empty-prose">
               <%= t('news_detail.empty_prose') %>

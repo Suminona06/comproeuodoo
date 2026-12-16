@@ -196,7 +196,7 @@
   - `npm run test:seed`
   - `node --test tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js`
 
-### [OPEN] `T-605` `[Tier: Hydrogen Medium]` Defense-in-Depth: Sanitasi Baca HTML Artikel & `rel="noopener noreferrer"` pada View Inquiries
+### [DONE] `T-605` `[Tier: Hydrogen Medium]` Defense-in-Depth: Sanitasi Baca HTML Artikel & `rel="noopener noreferrer"` pada View Inquiries
 - **File Terdampak (4):** `services/publicPostService.js`, `views/public/news-detail.ejs`, `views/admin/inquiries/partials/table-rows.ejs`, `views/admin/inquiries/detail.ejs`
 - **Langkah Kerja:**
   1. Di `services/publicPostService.js`: impor `sanitizeArticleHtml` dari `../utils/sanitizer.js`, buat helper `prepareSafeArticleHtml(rawContent)` yang membungkus teks polos non-HTML menjadi `<p>...</p>` lalu mensanitasinya melalui `sanitizeArticleHtml()`.

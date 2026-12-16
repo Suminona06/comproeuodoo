@@ -2,6 +2,7 @@ import postModel from '../models/postModel.js';
 import postCategoryModel from '../models/postCategoryModel.js';
 import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import slugRedirectModel from '../models/slugRedirectModel.js';
+import { sanitizeArticleHtml } from '../utils/sanitizer.js';
 
 export const PAGE_SIZE = 9;
 export const HEADLINE_LIMIT = 5;
@@ -162,6 +163,32 @@ async function resolveMissingPostResult(slug, context, deps) {
   };
 }
 
+export function prepareSafeArticleHtml(rawContent) {
+  if (typeof rawContent !== 'string' || !rawContent.trim()) {
+    return '';
+  }
+  let html = rawContent;
+  if (!/<[a-z][\s\S]*>/i.test(html)) {
+    html = html
+      .split(/\n\s*\n/)
+      .map((paragraph) => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+      .join('');
+  }
+  return sanitizeArticleHtml(html);
+}
+
+function buildSafePostAndHtml(post, currentLang) {
+  const safePost = {
+    ...post,
+    content_id: prepareSafeArticleHtml(post.content_id),
+    content_en: prepareSafeArticleHtml(post.content_en)
+  };
+  const renderedArticleHtml = currentLang === 'en'
+    ? (safePost.content_en || safePost.content_id)
+    : safePost.content_id;
+  return { safePost, renderedArticleHtml };
+}
+
 export async function getPostDetailData(slug, context = {}, deps = {}) {
   const pModel = deps.postModel || postModel;
   const post = await pModel.findBySlug(slug);
@@ -169,16 +196,18 @@ export async function getPostDetailData(slug, context = {}, deps = {}) {
     return await resolveMissingPostResult(slug, context, deps);
   }
 
-  const recentPosts = await fetchRelatedPosts(post, deps);
+  const { safePost, renderedArticleHtml } = buildSafePostAndHtml(post, context.currentLang || 'id');
+  const recentPosts = await fetchRelatedPosts(safePost, deps);
   return {
     status: 'ok',
     viewData: {
-      title: resolveDetailTitle(post, context),
-      path: `/news/${post.slug || slug}`,
+      title: resolveDetailTitle(safePost, context),
+      path: `/news/${safePost.slug || slug}`,
       ctaPageKey: 'news_detail',
       headerSolid: true,
       useSweetAlert: true,
-      post,
+      post: safePost,
+      renderedArticleHtml,
       recentPosts
     }
   };
@@ -203,6 +232,7 @@ export default {
   getNewsListData,
   buildNewsFallbackPayload,
   fetchRelatedPosts,
+  prepareSafeArticleHtml,
   getPostDetailData,
   buildPostErrorData
 };
