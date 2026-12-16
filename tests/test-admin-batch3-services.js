@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
+import { pool } from '../config/database.js';
+import { closeSessionStore } from '../config/session.js';
 import userController from '../controllers/admin/userController.js';
 import settingController from '../controllers/admin/settingController.js';
 import contactCmsController from '../controllers/admin/contactCmsController.js';
@@ -23,6 +25,13 @@ import settingModel from '../models/settingModel.js';
 import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import postCategoryModel from '../models/postCategoryModel.js';
 import postCategoryController from '../controllers/admin/postCategoryController.js';
+import postModel from '../models/postModel.js';
+import postController from '../controllers/admin/postController.js';
+import productModel from '../models/productModel.js';
+import productController from '../controllers/admin/productController.js';
+import productCategoryModel from '../models/productCategoryModel.js';
+import productCategoryController from '../controllers/admin/productCategoryController.js';
+import { AppValidationError } from '../utils/adminError.js';
 import { bulkDeletePostCategories } from '../services/postCategoryService.js';
 import { productWriteSchema, productCreateSchema } from '../validators/productSchemas.js';
 import { validateProductFields, parseGalleryImages } from '../services/productService.js';
@@ -43,6 +52,10 @@ function createMockRes() {
 }
 
 describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
+  after(async () => {
+    await closeSessionStore();
+    await pool.end();
+  });
   describe('1. userService & userController (T-363)', () => {
     it('1a. createUser trims name/email, validates email & role, and hashes raw password without trimming valid spaces', async () => {
       let createdPayload = null;
@@ -469,6 +482,118 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         gallery_images: [5, '/uploads/products/1.webp', 'https://cdn.example.com/2.webp', '//evil.com/bad.png']
       });
       assert.deepEqual(validGallery, [5, '/uploads/products/1.webp', 'https://cdn.example.com/2.webp']);
+    });
+  });
+
+  describe('7. post, product, postCategory & productCategory controller error masking (T-601)', () => {
+    it('7a. postController masks DB/FS errors and preserves TinyMCE JSON { error } contract', async () => {
+      const origSlugExists = postModel.slugExists;
+      const origCreate = postModel.create;
+      const origFindById = postModel.findById;
+
+      try {
+        postModel.slugExists = async () => false;
+        postModel.create = async () => { throw new Error('ER_DUP_ENTRY secret_posts'); };
+        const resStoreDb = createMockRes();
+        await postController.store({ body: { title_id: 'Artikel Uji' } }, resStoreDb);
+        assert.equal(resStoreDb.redirectedTo.includes('ER_DUP_ENTRY'), false);
+        assert.equal(decodeURIComponent(resStoreDb.redirectedTo), '/admin/posts?error=Gagal menyimpan artikel.');
+
+        postModel.create = async () => { throw new AppValidationError('Berkas sampul tidak valid.'); };
+        const resStoreVal = createMockRes();
+        await postController.store({ body: { title_id: 'Artikel Uji' } }, resStoreVal);
+        assert.equal(
+          decodeURIComponent(resStoreVal.redirectedTo),
+          '/admin/posts?error=Gagal menyimpan artikel: Berkas sampul tidak valid.'
+        );
+
+        postModel.findById = async () => { throw new Error('SQLSTATE[42S22] secret'); };
+        const resUpdateDb = createMockRes();
+        await postController.update({ params: { id: '5' }, body: {} }, resUpdateDb);
+        assert.equal(resUpdateDb.redirectedTo.includes('SQLSTATE'), false);
+        assert.equal(decodeURIComponent(resUpdateDb.redirectedTo), '/admin/posts?error=Gagal memperbarui artikel.');
+
+        const resEditor = createMockRes();
+        await postController.uploadEditorImage(
+          { file: { mimetype: 'image/png', buffer: Buffer.from('not-a-valid-png') } },
+          resEditor
+        );
+        assert.equal(resEditor.statusCode, 500);
+        assert.deepEqual(resEditor.jsonPayload, { error: 'Gagal memproses gambar.' });
+      } finally {
+        postModel.slugExists = origSlugExists;
+        postModel.create = origCreate;
+        postModel.findById = origFindById;
+      }
+    });
+
+    it('7b. productController masks DB/FS errors on store and update', async () => {
+      const origCreate = productModel.create;
+      const origFindById = productModel.findById;
+
+      try {
+        productModel.create = async () => { throw new Error('ER_ACCESS_DENIED_ERROR products'); };
+        const resStoreDb = createMockRes();
+        await productController.store({ body: { name_id: 'Produk Uji' } }, resStoreDb);
+        assert.equal(resStoreDb.redirectedTo.includes('ER_ACCESS_DENIED_ERROR'), false);
+        assert.equal(decodeURIComponent(resStoreDb.redirectedTo), '/admin/products?error=Gagal menyimpan produk.');
+
+        productModel.create = async () => { throw new AppValidationError('Gambar produk rusak.'); };
+        const resStoreVal = createMockRes();
+        await productController.store({ body: { name_id: 'Produk Uji' } }, resStoreVal);
+        assert.equal(
+          decodeURIComponent(resStoreVal.redirectedTo),
+          '/admin/products?error=Gagal menyimpan produk: Gambar produk rusak.'
+        );
+
+        productModel.findById = async () => { throw new Error('ECONNREFUSED 127.0.0.1:3306'); };
+        const resUpdateDb = createMockRes();
+        await productController.update({ params: { id: '9' }, body: {} }, resUpdateDb);
+        assert.equal(resUpdateDb.redirectedTo.includes('ECONNREFUSED'), false);
+        assert.equal(
+          decodeURIComponent(resUpdateDb.redirectedTo),
+          '/admin/products/9/edit?error=Gagal memperbarui produk.'
+        );
+      } finally {
+        productModel.create = origCreate;
+        productModel.findById = origFindById;
+      }
+    });
+
+    it('7c. postCategoryController and productCategoryController mask DB errors and map status codes on store', async () => {
+      const origPostCatCreate = postCategoryModel.create;
+      const origProdCatCreate = productCategoryModel.create;
+
+      try {
+        postCategoryModel.create = async () => { throw new Error('ER_LOCK_WAIT_TIMEOUT post_categories'); };
+        const resPostCatDb = createMockRes();
+        await postCategoryController.store({ body: { name_id: 'Berita' } }, resPostCatDb);
+        assert.equal(resPostCatDb.statusCode, 500);
+        assert.equal(resPostCatDb.rendered.view, 'admin/post-categories/create');
+        assert.equal(resPostCatDb.rendered.data.error, 'Gagal menyimpan kategori.');
+
+        postCategoryModel.create = async () => { throw new AppValidationError('Slug kategori sudah digunakan.'); };
+        const resPostCatVal = createMockRes();
+        await postCategoryController.store({ body: { name_id: 'Berita' } }, resPostCatVal);
+        assert.equal(resPostCatVal.statusCode, 400);
+        assert.equal(resPostCatVal.rendered.data.error, 'Gagal menyimpan kategori: Slug kategori sudah digunakan.');
+
+        productCategoryModel.create = async () => { throw new Error('ER_LOCK_WAIT_TIMEOUT product_categories'); };
+        const resProdCatDb = createMockRes();
+        await productCategoryController.store({ body: { name_id: 'Kemasan' } }, resProdCatDb);
+        assert.equal(resProdCatDb.statusCode, 500);
+        assert.equal(resProdCatDb.rendered.view, 'admin/product-categories/create');
+        assert.equal(resProdCatDb.rendered.data.error, 'Gagal menyimpan kategori.');
+
+        productCategoryModel.create = async () => { throw new AppValidationError('Nama kategori tidak diizinkan.'); };
+        const resProdCatVal = createMockRes();
+        await productCategoryController.store({ body: { name_id: 'Kemasan' } }, resProdCatVal);
+        assert.equal(resProdCatVal.statusCode, 400);
+        assert.equal(resProdCatVal.rendered.data.error, 'Gagal menyimpan kategori: Nama kategori tidak diizinkan.');
+      } finally {
+        postCategoryModel.create = origPostCatCreate;
+        productCategoryModel.create = origProdCatCreate;
+      }
     });
   });
 });

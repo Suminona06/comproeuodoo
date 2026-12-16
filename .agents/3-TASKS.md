@@ -130,7 +130,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch2-services.js`
 
-### [OPEN] `T-601` `[Tier: Argon Medium]` Sanitasi `err.message` pada `post`, `product`, `postCategory`, & `productCategory` Controller
+### [DONE] `T-601` `[Tier: Argon Medium]` Sanitasi `err.message` pada `post`, `product`, `postCategory`, & `productCategory` Controller
 - **File Terdampak (4):** `controllers/admin/postController.js`, `controllers/admin/productController.js`, `controllers/admin/postCategoryController.js`, `controllers/admin/productCategoryController.js`
 - **Langkah Kerja:**
   1. Di `controllers/admin/postController.js`: ganti `err.message` mentah pada `store` (L97), `update` (L130), dan `uploadEditorImage` (L174) memakai `resolveAdminErrorMessage` & `resolveAdminErrorStatus`.

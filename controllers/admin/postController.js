@@ -9,6 +9,7 @@ import {
   uploadPostEditorImage
 } from '../../services/postService.js';
 import { resolveEntitySeoValues } from '../../utils/entitySeoHelper.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const postRedirect = (res, type, message) =>
@@ -93,8 +94,9 @@ export const postController = {
       if (result.status === 'validation_error') return renderCreateError(req, res, result);
       return postRedirect(res, 'success', result.message);
     } catch (err) {
-      logger.error('Post store error:', { message: err.message });
-      return postRedirect(res, 'error', 'Gagal menyimpan artikel: ' + err.message);
+      logger.error('Post store error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal menyimpan artikel.', 'Gagal menyimpan artikel: ');
+      return postRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -127,7 +129,8 @@ export const postController = {
       return postRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Post update error:', err);
-      return postRedirect(res, 'error', 'Gagal memperbarui artikel: ' + err.message);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal memperbarui artikel.', 'Gagal memperbarui artikel: ');
+      return postRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -170,8 +173,9 @@ export const postController = {
       if (result.status === 'validation_error') return res.status(400).json({ error: result.error });
       return res.status(200).json({ location: result.location });
     } catch (err) {
-      logger.error('TinyMCE uploadEditorImage error:', { message: err.message });
-      return res.status(500).json({ error: 'Gagal memproses gambar: ' + err.message });
+      logger.error('TinyMCE uploadEditorImage error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal memproses gambar.', 'Gagal memproses gambar: ');
+      return res.status(resolveAdminErrorStatus(err)).json({ error: safeMessage });
     }
   }
 };
