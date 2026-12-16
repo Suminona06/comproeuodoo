@@ -13,15 +13,27 @@ import {
   DEFAULT_FACTORY_ICON,
   getContactIconSvg
 } from '../utils/contactIcons.js';
+import { parseWithSchema } from '../validators/commonSchemas.js';
+import {
+  MAX_TEXT_LENGTH,
+  MIN_MESSAGE_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  VALID_INQUIRY_TYPES,
+  EMAIL_REGEX,
+  PHONE_REGEX,
+  rfqSubmitSchema
+} from '../validators/contactSchemas.js';
 
-export const MAX_TEXT_LENGTH = 100;
-export const MIN_MESSAGE_LENGTH = 10;
-export const MAX_MESSAGE_LENGTH = 3000;
+export {
+  MAX_TEXT_LENGTH,
+  MIN_MESSAGE_LENGTH,
+  MAX_MESSAGE_LENGTH,
+  VALID_INQUIRY_TYPES,
+  EMAIL_REGEX,
+  PHONE_REGEX
+};
 export const DEFAULT_COMPANY_NAME = 'PT Euodoo Plastic';
 export const DEFAULT_TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
-export const VALID_INQUIRY_TYPES = ['inquiry', 'partnership', 'general'];
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PHONE_REGEX = /^[0-9\s+\-()]{7,30}$/;
 
 const ERROR_QUERY_KEYS = {
   rate_limited: 'contact.err_rate_limited',
@@ -161,25 +173,9 @@ export function normalizeRfqPayload(body = {}) {
 }
 
 export function validateRfqPayload(payload) {
-  const required = ['name', 'email', 'phone', 'message'];
-  if (required.some((field) => !payload[field])) {
-    return 'contact.err_required_fields';
-  }
-  const lengthChecks = [
-    { value: payload.name, key: 'contact.err_name_max' },
-    { value: payload.company, key: 'contact.err_company_max' },
-    { value: payload.email, key: 'contact.err_email_max' },
-    { value: payload.quantity, key: 'contact.err_quantity_max' }
-  ];
-  const exceeded = lengthChecks.find((item) => item.value && item.value.length > MAX_TEXT_LENGTH);
-  if (exceeded) return exceeded.key;
-
-  if (payload.message.length < MIN_MESSAGE_LENGTH || payload.message.length > MAX_MESSAGE_LENGTH) {
-    return 'contact.err_message_length';
-  }
-  if (!EMAIL_REGEX.test(payload.email)) return 'contact.err_email_format';
-  if (!PHONE_REGEX.test(payload.phone)) return 'contact.err_phone_format';
-  return null;
+  const safePayload = payload && typeof payload === 'object' ? payload : {};
+  const result = parseWithSchema(rfqSubmitSchema, safePayload, 'contact.err_validation');
+  return result.success ? null : result.error;
 }
 
 function getLocalizedProductName(product, currentLang, defaultName) {

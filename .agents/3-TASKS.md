@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 13 Task Open (`T-596` s/d `T-608`), 3 Task Done (`T-593`..`T-595`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
+- **Task Aktif Terbuka:** 12 Task Open (`T-597` s/d `T-608`), 4 Task Done (`T-593`..`T-596`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
 - **Total Task Selesai Terarsip:** 592 Task (`T-01` s/d `T-592`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-609**.
@@ -57,7 +57,7 @@
   - `npm run lint`
   - `npm audit --omit=dev --audit-level=high`
 
-### [OPEN] `T-596` `[Tier: Argon Medium]` Integrasikan Skema `zod` ke `authService`, `userService`, & `publicContactService`
+### [DONE] `T-596` `[Tier: Argon Medium]` Integrasikan Skema `zod` ke `authService`, `userService`, & `publicContactService`
 - **File Terdampak (3):** `services/authService.js`, `services/userService.js`, `services/publicContactService.js`
 - **Langkah Kerja:**
   1. Di `services/authService.js`, hubungkan `validateLoginInput()` ke `loginSchema` dan `validatePasswordChangeInput()` ke `changePasswordSchema` dari `validators/authUserSchemas.js`, menjaga pesan error Bahasa Indonesia existing serta menolak password `> 72` byte UTF-8 (`'Kata sandi maksimal 72 byte.'`).

@@ -4,9 +4,11 @@ import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
 import { buildSessionClearCookieOptions } from '../config/session.js';
 import { getJwtSecret } from '../config/secrets.js';
+import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
+import { loginSchema, changePasswordSchema } from '../validators/authUserSchemas.js';
 
 export const MAX_FAILED_ATTEMPTS = 5;
-export const MIN_PASSWORD_LENGTH = 8;
+export { MIN_PASSWORD_LENGTH };
 const BCRYPT_SALT_ROUNDS = 10;
 const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -15,6 +17,7 @@ const DUMMY_PASSWORD_HASH = '$2a$10$WVVoC0hxC/6G.OscfohjI.OybwUxe33EOG8PgPDM5vya
 const GENERIC_AUTH_ERROR = 'Kombinasi email atau kata sandi tidak valid.';
 
 const asString = (val) => (typeof val === 'string' ? val : '');
+const toBodyObject = (rawBody) => (rawBody && typeof rawBody === 'object' ? rawBody : {});
 
 export function getRemainingLockMinutes(lockedUntil, nowMs = Date.now()) {
   const diffMs = new Date(lockedUntil).getTime() - nowMs;
@@ -58,42 +61,26 @@ export function signAdminSessionToken(user, deps = {}) {
 }
 
 export function validateLoginInput(rawBody) {
-  const body = rawBody || {};
-  const email = asString(body.email).trim().toLowerCase();
-  const password = asString(body.password);
-  if (!email || !password) {
-    return { error: 'Email dan kata sandi wajib diisi.' };
+  const result = parseWithSchema(loginSchema, toBodyObject(rawBody), 'Email dan kata sandi wajib diisi.');
+  if (!result.success) {
+    return { error: result.error };
   }
-  return { email, password };
-}
-
-function hasBlankPassword(currentPassword, newPassword, confirmPassword) {
-  return !currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim();
-}
-
-function isTooShortPassword(value) {
-  return value.length < MIN_PASSWORD_LENGTH || value.trim().length < MIN_PASSWORD_LENGTH;
+  return result.data;
 }
 
 export function validatePasswordChangeInput(rawBody) {
-  const body = rawBody || {};
-  const currentPassword = asString(body.current_password);
-  const newPassword = asString(body.new_password);
-  const confirmPassword = asString(body.confirm_password);
-
-  if (hasBlankPassword(currentPassword, newPassword, confirmPassword)) {
-    return { error: 'Semua kolom kata sandi wajib diisi.' };
+  const result = parseWithSchema(
+    changePasswordSchema,
+    toBodyObject(rawBody),
+    'Semua kolom kata sandi wajib diisi.'
+  );
+  if (!result.success) {
+    return { error: result.error };
   }
-  if (isTooShortPassword(newPassword)) {
-    return { error: 'Kata sandi baru minimal harus 8 karakter.' };
-  }
-  if (newPassword !== confirmPassword) {
-    return { error: 'Konfirmasi kata sandi baru tidak sesuai.' };
-  }
-  if (newPassword === currentPassword) {
-    return { error: 'Kata sandi baru tidak boleh sama dengan kata sandi lama.' };
-  }
-  return { currentPassword, newPassword };
+  return {
+    currentPassword: result.data.current_password,
+    newPassword: result.data.new_password
+  };
 }
 
 async function resetExpiredLockIfNeeded(model, user) {
