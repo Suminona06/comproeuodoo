@@ -1,6 +1,8 @@
 import settingModel from '../models/settingModel.js';
 import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
 import { applyLogoUpdates, applyFaviconUpdates } from './settingMediaService.js';
+import { parseWithSchema } from '../validators/commonSchemas.js';
+import { settingsPayloadSchema } from '../validators/contentSchemas.js';
 import {
   CONTACT_BADGE_MAX_LEN,
   DEFAULT_FACTORY_ICON,
@@ -229,9 +231,22 @@ export function applyContactCardAppearanceUpdates(updates, body) {
   }
 }
 
+function validateSettingsPayload(rawBody) {
+  if (rawBody === undefined || rawBody === null) return {};
+  if (typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+    throw new SettingValidationError('Format input pengaturan situs tidak valid.');
+  }
+  const result = parseWithSchema(settingsPayloadSchema, rawBody, 'Format input pengaturan situs tidak valid.');
+  if (!result.success) {
+    throw new SettingValidationError(result.error);
+  }
+  return result.data;
+}
+
 export async function buildSettingUpdates(req, textKeys, deps = {}) {
   const updates = {};
-  const { body, files } = req;
+  const body = validateSettingsPayload(req?.body);
+  const files = req?.files;
   applyTextAndContactUpdates(updates, body, textKeys);
   applyWhatsAppAndToggleUpdates(updates, body);
   applyContactCardAppearanceUpdates(updates, body);
@@ -273,7 +288,7 @@ function finalizeContactCmsUpdates(updates) {
 }
 
 function extractContactCmsUpdates(rawBody) {
-  const body = rawBody || {};
+  const body = validateSettingsPayload(rawBody);
   const updates = {};
   for (const key of CONTACT_CMS_KEYS) {
     if (body[key] === undefined) continue;

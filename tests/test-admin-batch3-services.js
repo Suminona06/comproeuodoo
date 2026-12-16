@@ -24,6 +24,9 @@ import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import postCategoryModel from '../models/postCategoryModel.js';
 import postCategoryController from '../controllers/admin/postCategoryController.js';
 import { bulkDeletePostCategories } from '../services/postCategoryService.js';
+import { productWriteSchema, productCreateSchema } from '../validators/productSchemas.js';
+import { validateProductFields, parseGalleryImages } from '../services/productService.js';
+import { createAdminProduct, updateAdminProduct } from '../services/productCrudService.js';
 
 function createMockRes() {
   return {
@@ -390,6 +393,82 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         postCategoryModel.findByIdsWithPostCount = origFind;
         postCategoryModel.deleteMany = origDeleteMany;
       }
+    });
+  });
+
+  describe('6. productSchemas & product validation integration (T-598)', () => {
+    it('6a. enforces productWriteSchema/productCreateSchema limits and enum whitelists', () => {
+      assert.equal(productCreateSchema.safeParse({ name_id: '  ' }).success, false);
+      assert.equal(productCreateSchema.safeParse({ name_id: 'A'.repeat(201) }).success, false);
+      assert.equal(productWriteSchema.safeParse({}).success, true);
+      assert.equal(productWriteSchema.safeParse({ name_en: 'B'.repeat(201) }).success, false);
+
+      assert.equal(validateProductFields({ name_id: 'Produk A', short_description_id: 'S'.repeat(201) }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', short_description_en: 'S'.repeat(201) }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', cta_text_id: 'C'.repeat(51) }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', cta_text_en: 'C'.repeat(51) }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', status: 'invalid' }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', category_id: '0' }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', sort_order: 'abc' }).error !== undefined, true);
+      assert.equal(validateProductFields({ name_id: 'Produk A', image_url: 'https://evil.com/x.png' }).error !== undefined, true);
+
+      const ok = validateProductFields(
+        {
+          name_id: 'Kantong HD',
+          name_en: 'HD Bag',
+          status: 'draft',
+          category_id: '4',
+          sort_order: '10',
+          cta_text_id: '<b>Pesan</b>',
+          image_url: '/uploads/products/hd.webp',
+          gallery_images: JSON.stringify([12, '/uploads/media/a.webp', 'https://cdn.example.com/b.webp'])
+        },
+        { requireNameId: true }
+      );
+      assert.equal(ok.error, undefined);
+      assert.equal(ok.cleanCtaId, 'Pesan');
+    });
+
+    it('6b. rejects dangerous gallery_images URLs across schema, parseGalleryImages, and productCrudService', async () => {
+      const dangerousPayloads = [
+        '["//evil.com/x.png"]',
+        '["javascript:alert(1)"]',
+        '["data:image/svg+xml;base64,PHN2Zz4="]',
+        { url: '//evil.com/obj.png' }
+      ];
+
+      for (const badItem of dangerousPayloads) {
+        const galleryInput = typeof badItem === 'string' ? badItem : [badItem];
+        const parsed = parseGalleryImages({ gallery_images: galleryInput });
+        assert.deepEqual(parsed, [], `parseGalleryImages must reject ${JSON.stringify(badItem)}`);
+
+        const createRes = await createAdminProduct(
+          { name_id: 'Produk Uji', gallery_images: galleryInput },
+          null,
+          { productModel: { async create() { throw new Error('Should not reach create'); } } }
+        );
+        assert.equal(createRes.status, 'validation_error');
+        assert.equal(createRes.error.includes('ZodError'), false);
+
+        const updateRes = await updateAdminProduct(
+          7,
+          { gallery_images: galleryInput },
+          null,
+          {
+            productModel: {
+              async findById() { return { id: 7, name_id: 'Existing', status: 'published', sort_order: 1 }; },
+              async update() { throw new Error('Should not reach update'); }
+            }
+          }
+        );
+        assert.equal(updateRes.status, 'validation_error');
+        assert.equal(updateRes.error.includes('ZodError'), false);
+      }
+
+      const validGallery = parseGalleryImages({
+        gallery_images: [5, '/uploads/products/1.webp', 'https://cdn.example.com/2.webp', '//evil.com/bad.png']
+      });
+      assert.deepEqual(validGallery, [5, '/uploads/products/1.webp', 'https://cdn.example.com/2.webp']);
     });
   });
 });

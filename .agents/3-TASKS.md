@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 12 Task Open (`T-597` s/d `T-608`), 4 Task Done (`T-593`..`T-596`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
+- **Task Aktif Terbuka:** 11 Task Open (`T-598` s/d `T-608`), 5 Task Done (`T-593`..`T-597`, Proposal: `changes/2026-12-16_security-hardening-and-legacy-cleanup.md`)
 - **Total Task Selesai Terarsip:** 592 Task (`T-01` s/d `T-592`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-609**.
@@ -72,7 +72,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js tests/test-public-services.js`
 
-### [OPEN] `T-597` `[Tier: Argon Medium]` Skema `zod` & Integrasi Validasi Domain `settings` dan `posts`
+### [DONE] `T-597` `[Tier: Argon Medium]` Skema `zod` & Integrasi Validasi Domain `settings` dan `posts`
 - **File Terdampak (3):** `validators/contentSchemas.js` (baru), `services/settingService.js`, `services/postService.js`
 - **Langkah Kerja:**
   1. Buat `validators/contentSchemas.js` mengekspor `settingsPayloadSchema` (memvalidasi field teks/email/telepon/URL medsos/Google Maps/footer/WA memakai `safeOptionalUrlSchema` dan batas panjang field) serta `postCreateSchema` & `postUpdateSchema` (`title_id` wajib maks 200 char, `title_en` opsional maks 200 char, `slug` regex/maks 200 char, `type` enum `['berita', 'pers', 'blog']`, `status` enum `['draft', 'published', 'scheduled']`, `image_url` opsional via `safeMediaPathSchema`).
@@ -86,7 +86,7 @@
   - `npm run lint`
   - `node --test tests/test-admin-batch3-services.js tests/test-t356-t360-admin-services.js`
 
-### [OPEN] `T-598` `[Tier: Argon Medium]` Skema `zod` & Integrasi Validasi Domain `products`
+### [DONE] `T-598` `[Tier: Argon Medium]` Skema `zod` & Integrasi Validasi Domain `products`
 - **File Terdampak (3):** `validators/productSchemas.js` (baru), `services/productService.js`, `services/productCrudService.js`
 - **Langkah Kerja:**
   1. Buat `validators/productSchemas.js` mengekspor `productWriteSchema` (mode `create` mewajibkan `name_id` 1..200 char; mode `update` opsional; `name_en <= 200`; `short_description_id`/`short_description_en <= 200`; `cta_text_id`/`cta_text_en <= 50`; `status` enum `['published', 'draft', 'archived']`; `category_id` integer positif opsional; `sort_order` integer aman; `image_url` via `safeMediaPathSchema`; `gallery_images` elemen integer positif atau URL/path aman bebas `javascript:`/`data:`/`//`).

@@ -130,11 +130,18 @@ export async function getProductSizeTableColumns(id, deps = {}) {
   return { status: 'ok', columns };
 }
 
+function extractSafeValidationError(err, fallback = 'Data produk tidak valid.') {
+  if (err && err.name === 'Error' && typeof err.message === 'string' && err.message) {
+    return err.message;
+  }
+  return fallback;
+}
+
 function tryParseSizeTable(body) {
   try {
     return { value: parseDynamicSizeTable(body) };
   } catch (err) {
-    return { error: err.message };
+    return { error: extractSafeValidationError(err, 'Format tabel ukuran produk tidak valid.') };
   }
 }
 
@@ -157,7 +164,7 @@ async function resolveCreateImageUrl(body, file, d) {
 
 export async function createAdminProduct(rawBody, file, deps = {}) {
   const d = useDeps(deps);
-  const body = rawBody || {};
+  const body = rawBody == null ? {} : rawBody;
   const validation = validateProductFields(body, { requireNameId: true });
   if (validation.error) return { status: 'validation_error', error: validation.error };
 
@@ -203,13 +210,13 @@ function tryBuildProductUpdate(body, product, validation) {
   try {
     return { data: buildProductUpdateData(body, product, validation) };
   } catch (err) {
-    return { error: err.message };
+    return { error: extractSafeValidationError(err, 'Data pembaruan produk tidak valid.') };
   }
 }
 
 export async function updateAdminProduct(id, rawBody, file, deps = {}) {
   const d = useDeps(deps);
-  const body = rawBody || {};
+  const body = rawBody == null ? {} : rawBody;
   const product = await d.productModel.findById(id);
   if (!product) return { status: 'not_found', error: 'Produk tidak ditemukan.' };
 
