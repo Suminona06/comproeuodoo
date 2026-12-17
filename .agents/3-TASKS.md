@@ -97,7 +97,7 @@
 
 ---
 
-### [OPEN] `T-613` [Tier: Argon Medium] — Tabulasi 4 Tab & Hapus Kontrol `overlay_opacity` pada Admin Hero Banners + Penyelarasan Pratinjau CSS
+### [DONE] `T-613` [Tier: Argon Medium] — Tabulasi 4 Tab & Hapus Kontrol `overlay_opacity` pada Admin Hero Banners + Penyelarasan Pratinjau CSS
 - **File Terdampak (3 file):** `views/admin/hero-banners/index.ejs`, `public/css/admin/tokens.css`, `public/css/admin/page-content-cms.css`
 - **Langkah Kerja:**
   1. Di `views/admin/hero-banners/index.ejs`, perbarui subtitle header memakai `t('admin_hero_tabs.subtitle')` (hapus penyebutan "tingkat kegelapan overlay") dan ubah 4 kartu bertumpuk menjadi 4 tab Growing Underline (`.about-tabs-nav[role="tablist"]` + 4 `.about-tab-btn` + 4 `.about-tab-pane`) dengan state aktif awal mengikuti `activeTab` SSR (`hbn-tab-about` default).
