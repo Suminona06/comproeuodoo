@@ -1,11 +1,11 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: routes/adminRoutes.js, controllers/admin/, services/, middleware/authMiddleware.js
 
 # Tech Spec: Modul Admin & CMS (Admin CMS & Users)
 
 ## 1. Arsitektur & Keamanan Autentikasi
 Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`express-session` + `express-mysql-session`), validasi peran RBAC langsung terhadap database, pembatasan serangan brute-force, penjaga batas path storage, serta pengelolaan data pengguna, katalog produk admin, dan formulir penawaran (RFQ).
 
-- **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1-3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`) mengikuti `Route -> Controller -> Service -> Model`, masking error terkendali (`utils/adminError.js`, `[PENDING T-599..T-601]`), dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)). Modul legacy `lead*` diarsipkan ke `archive/deprecated-leads-v1.md` `[PENDING T-602]`.
+- **Arsitektur Berlapis Controller & Service:** Modul CMS refaktor Batch 1-3 (`about`, `homeContent`, `media`, `auth`, `banner`, `brand`, `inquiry`, `product`, `productCategory`, `post`, `postCategory`, `user`, `setting`, `contactCms`, `pageHeroBanner`) mengikuti `Route -> Controller -> Service -> Model`, masking error terkendali (`utils/adminError.js`), dan blok strict `error` `eslint.config.js` ([tech/conventions.md](conventions.md)). Modul legacy `lead*` diarsipkan ke `archive/deprecated-leads-v1.md`.
 
 ---
 
@@ -19,7 +19,7 @@ Modul Admin CMS mengamankan akses backoffice melalui sesi stateful MySQL (`expre
 | `GET` | `/admin` / `/admin/dashboard`| `dashboardController.index` | `requireAuth` | Metrik operasional & 10 RFQ terbaru (`LIMIT 10`) |
 | `GET/POST`| `/admin/users` | `userController.*` (`userService`) | `requireAuth`, `roleMiddleware(['superadmin'])` | CRUD pengguna (ID positif, whitelist role, email unik, anti self-delete, password setara `authService`) |
 | `GET/POST`| `/admin/hero-banners*` | `pageHeroBannerController.*` (`pageHeroBannerService`) | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | Hero banner halaman (clamp `overlay_opacity` `0..1`/fallback `0.60`, URL aman, error generik DB) |
-| `GET/POST`| `/admin/inquiries*` (alias `/admin/leads*`) | `inquiryController.*` (`inquiryService`) | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | Daftar RFQ (SSR+Fetch), detail, status, hapus & CSV ([tech/admin-products-rfq.md](admin-products-rfq.md)) `[PENDING T-602]` |
+| `GET/POST`| `/admin/inquiries*` (alias `/admin/leads*`) | `inquiryController.*` (`inquiryService`) | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | Daftar RFQ (SSR+Fetch), detail, status, hapus & CSV ([tech/admin-products-rfq.md](admin-products-rfq.md)) |
 | `GET/POST`| `/admin/products*` | `productController.*` (`product*Service`) | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | Produk, Fetch, CSV & `/bulk-delete` ([tech/admin-products-rfq.md](admin-products-rfq.md)) |
 | `GET/POST`| `/admin/product-categories*` | `productCategoryController.*` (`productCategoryService`) | `requireAuth`, `roleMiddleware(['superadmin','admin'])` | CRUD Kategori Produk, toggle & `/bulk-delete` |
 | `GET/POST`| `/admin/posts*`, `/admin/post-categories*` | `postController.*`, `postCategoryController.*` (`post*Service`) | `requireAuth`, `roleMiddleware` | Artikel, slug 301, Kategori & `/bulk-delete` ([tech/news.md](news.md)) |

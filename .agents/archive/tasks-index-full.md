@@ -2441,3 +2441,68 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-592: E2E Playwright Hardening & Regresi Penuh (ID & EN, 320px-1440px) [DONE]
 - **File Terdampak:** `tests/e2e/admin-security-hardening.spec.js`
 - **Verifikasi:** 7/7 skenario E2E Playwright (`admin-security-hardening.spec.js`) lulus dengan 0 console error & 0 CSP violation pada viewport `320px` dan `1440px` (ID & EN). Selesai 2026-12-15.
+
+
+### T-593: Perbaiki Bug Double `decodeURIComponent` Flash Toast Admin [DONE]
+- **File Terdampak:** `public/js/admin.js`, `tests/test-admin-toast-decode.js`
+- **Verifikasi:** Menghapus `decodeURIComponent()` ganda pada parameter `?success=`/`?error=` `URLSearchParams` sehingga pesan mengandung `%` tidak melempar `URIError`; `lint` & `test-admin-toast-decode.js` lulus. Selesai 2026-12-17.
+
+### T-594: Aktifkan `generalLimiter` (`MemoryStore`) & Konfigurasi `TRUST_PROXY` Env [DONE]
+- **File Terdampak:** `middleware/rateLimiter.js`, `app.js`, `.env.example`
+- **Verifikasi:** Helper `resolveTrustProxySetting(process.env.TRUST_PROXY)`, `generalLimiter` (`120 req/60s`, `MemoryStore`, `429` aman, skip `NODE_ENV=test`) terpasang pada `['/en', '/']` pasca-`express.static`; `lint` & `test:security` lulus. Selesai 2026-12-17.
+
+### T-595: Tambah `zod` & Buat Skema Validasi Terpusat (`common`, `auth/users`, `contact`) [DONE]
+- **File Terdampak:** `package.json`, `package-lock.json`, `validators/commonSchemas.js`, `validators/authUserSchemas.js`, `validators/contactSchemas.js`
+- **Verifikasi:** Paket `zod` terpasang, `MAX_PASSWORD_BYTES = 72` UTF-8, `safeUrlSchema`/`safeOptionalUrlSchema`/`safeMediaPathSchema`, serta skema `authUser` & `rfqSubmit`; `lint` & `npm audit --omit=dev --audit-level=high` lulus. Selesai 2026-12-17.
+
+### T-596: Integrasikan Skema `zod` ke `authService`, `userService`, & `publicContactService` [DONE]
+- **File Terdampak:** `services/authService.js`, `services/userService.js`, `services/publicContactService.js`
+- **Verifikasi:** Validasi `zod` terhubung dengan pesan error & key i18n `contact.err_*` kompatibel mundur + batas password `72` byte UTF-8; `lint`, `test-admin-batch2-services.js`, `test-admin-batch3-services.js`, & `test-public-services.js` lulus. Selesai 2026-12-17.
+
+### T-597: Skema `zod` & Integrasi Validasi Domain `settings` dan `posts` [DONE]
+- **File Terdampak:** `validators/contentSchemas.js`, `services/settingService.js`, `services/postService.js`
+- **Verifikasi:** `settingsPayloadSchema`, `postCreateSchema`, & `postUpdateSchema` terintegrasi dengan penolakan skema berbahaya dan tetap menjaga `SettingValidationError` & `sanitizeArticleHtml`; `lint`, `test-admin-batch3-services.js`, & `test-t356-t360-admin-services.js` lulus. Selesai 2026-12-17.
+
+### T-598: Skema `zod` & Integrasi Validasi Domain `products` [DONE]
+- **File Terdampak:** `validators/productSchemas.js`, `services/productService.js`, `services/productCrudService.js`
+- **Verifikasi:** `productWriteSchema` memvalidasi field produk & `gallery_images` bebas `javascript:`/`data:`/`//`; `lint`, `test-admin-batch2-services.js`, & `test-admin-batch3-services.js` lulus. Selesai 2026-12-17.
+
+### T-599: Helper Error Terkendali (`utils/adminError.js`) & Sanitasi `err.message` (`uploadMiddleware`, `inquiry`, `media`) [DONE]
+- **File Terdampak:** `utils/adminError.js`, `middleware/uploadMiddleware.js`, `controllers/admin/inquiryController.js`, `controllers/admin/mediaController.js`
+- **Verifikasi:** `AppValidationError` (`400`), `isSafeClientError`, `resolveAdminErrorMessage`, & `resolveAdminErrorStatus` memasking error sistem (`500`) sambil meneruskan error validasi unggahan terkendali; `lint` & `test-admin-batch2-services.js` lulus. Selesai 2026-12-17.
+
+### T-600: Sanitasi `err.message` pada `banner`, `brand`, `about`, & `homeContent` Controller [DONE]
+- **File Terdampak:** `controllers/admin/bannerController.js`, `controllers/admin/brandController.js`, `controllers/admin/aboutController.js`, `controllers/admin/homeContentController.js`
+- **Verifikasi:** Seluruh blok `catch` mencatat detail ke `logger.error` dan me-masking `err.message` via `resolveAdminErrorMessage`/`resolveAdminErrorStatus`; `lint` & `test-admin-batch2-services.js` lulus. Selesai 2026-12-17.
+
+### T-601: Sanitasi `err.message` pada `post`, `product`, `postCategory`, & `productCategory` Controller [DONE]
+- **File Terdampak:** `controllers/admin/postController.js`, `controllers/admin/productController.js`, `controllers/admin/postCategoryController.js`, `controllers/admin/productCategoryController.js`
+- **Verifikasi:** Error DB/FS dimasking pada redirect & JSON `{ error }` TinyMCE tanpa mengubah format sukses; `lint` & `test-admin-batch3-services.js` lulus. Selesai 2026-12-17.
+
+### T-602: Hapus Berkas Legacy `lead*`, `initial_seed.js` (`seed:v1`), & Tambah Migrasi `030` Drop Tabel `leads` [DONE]
+- **File Terdampak:** `package.json`, `eslint.config.js`, `database/migrations/030_drop_legacy_leads_table.sql` (baru); hapus `controllers/admin/leadController.js`, `services/leadService.js`, `models/leadModel.js`, `views/admin/leads/index.ejs`, `database/seeds/initial_seed.js`
+- **Verifikasi:** Berkas legacy & script `seed:v1` terhapus bersih, `030_drop_legacy_leads_table.sql` idempoten (`DROP TABLE IF EXISTS leads;`); `lint`, `lint:views`, `lint:i18n`, & `migrate` lulus. Selesai 2026-12-17.
+
+### T-603: Bersihkan 4 Berkas Test dari Referensi Legacy `lead*` & `views/admin/leads/index.ejs` [DONE]
+- **File Terdampak:** `tests/test-t356-t360-admin-services.js`, `tests/test-security-should-fix.js`, `tests/test-admin-dropdown-migration.js`, `tests/test-t283-hero-banners-leads-views-refactor-qa.js`
+- **Verifikasi:** 0 impor/referensi ke modul legacy `lead*` maupun `views/admin/leads/index.ejs` sambil menjaga uji `inquiryController` & `csvExporter`; `lint` & unit test terkait lulus. Selesai 2026-12-17.
+
+### T-604: Samakan `ROLES`, Sentralisasi `BCRYPT_SALT_ROUNDS = 12` (+ Transparent Rehash), & Hardening `v2_seed.js` [DONE]
+- **File Terdampak:** `config/constants.js`, `database/seeds/v2_seed.js`, `services/authService.js`, `services/userService.js`
+- **Verifikasi:** `ROLES` (`superadmin`/`admin`/`editor`), `BCRYPT_SALT_ROUNDS = 12`, `DUMMY_PASSWORD_HASH` cost `12`, transparent rehash cost `< 12` -> `12` saat login sukses, serta guard `NODE_ENV=production` di `v2_seed.js`; `lint`, `test:seed`, & service tests lulus. Selesai 2026-12-17.
+
+### T-605: Defense-in-Depth: Sanitasi Baca HTML Artikel & `rel="noopener noreferrer"` pada View Inquiries [DONE]
+- **File Terdampak:** `services/publicPostService.js`, `views/public/news-detail.ejs`, `views/admin/inquiries/partials/table-rows.ejs`, `views/admin/inquiries/detail.ejs`
+- **Verifikasi:** `prepareSafeArticleHtml()` & `sanitizeArticleHtml()` dijalankan saat baca di `getPostDetailData()`, serta `rel="noopener noreferrer"` terpasang pada tautan `target="_blank"` inquiry; `lint`, `lint:views`, & `test-public-services.js` lulus. Selesai 2026-12-17.
+
+### T-606: Tambah `rel="noopener noreferrer"` pada 4 View Admin `target="_blank"` Lainnya [DONE]
+- **File Terdampak:** `views/admin/about/index.ejs`, `views/admin/contact/index.ejs`, `views/admin/hero-banners/index.ejs`, `views/admin/home-content/index.ejs`
+- **Verifikasi:** Seluruh `<a target="_blank">` di `views/admin/**/*.ejs` menyertakan `rel="noopener noreferrer"`; `lint:views` lulus. Selesai 2026-12-17.
+
+### T-607: Unit & Integration Test Security Hardening Terpadu [DONE]
+- **File Terdampak:** `tests/test-security-hardening-batch2.js`, `tests/test-public-services.js`, `tests/test-seed-snapshot.js`
+- **Verifikasi:** Cakupan uji `resolveTrustProxySetting`, `generalLimiter`, skema `zod`, masking `adminError`, bcrypt `12` + transparent rehash, guard `v2_seed.js`, migrasi `030`, `rel="noopener noreferrer"`, dan sanitasi baca artikel; `lint` & `node --test` lulus. Selesai 2026-12-17.
+
+### T-608: QA Regresi Penuh (Lint, Suite Test, & Playwright 320px-1440px ID/EN) [DONE]
+- **File Terdampak:** `tests/e2e/security-hardening-regression.spec.js`, `package.json`
+- **Verifikasi:** `lint` (0 error), `lint:views` (0 error), `lint:i18n` (0 error), `test:seed` (4/4), `npm audit` (0 high/critical), `npm test` (100% lulus), dan Playwright `security-hardening-regression.spec.js` (2/2 lulus, 0 console/page error, 0 overflow `320px-1440px` ID/EN). Selesai 2026-12-17.

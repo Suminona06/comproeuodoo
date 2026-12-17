@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
@@ -54,5 +54,5 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
 - **Header & Meta Noindex Rute Admin (`FR-35`):**
   - `app.js` memasang `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` di `/admin` sebelum `initCsrfToken`, `loginLimiter`, `requireAuth`, `roleMiddleware`, `notFoundHandler`, dan `errorHandler` untuk seluruh status (`200..500`), HTML, JSON, & CSV.
   - Tag `<meta name="robots" content="noindex, nofollow">` wajib hadir pada `views/admin/login.ejs`, `views/partials/admin-header.ejs`, `views/admin/403.ejs`, serta fallback HTML di `csrfMiddleware.js`, `roleMiddleware.js`, dan `errorHandler.js`.
-- **Verifikasi Turnstile (`utils/turnstileVerifier.js`), Rate Limit, Validasi & Error Masking:** Kirim `cf-turnstile-response` ke `challenges.cloudflare.com/turnstile/v0/siteverify` dengan `TURNSTILE_SECRET_KEY`; detail `loginLimiter`, `leadLimiter`, `generalLimiter` publik, `TRUST_PROXY`, skema `zod` (`validators/`), & masking `utils/adminError.js` di [tech/security-csp-csrf.md](security-csp-csrf.md) `[PENDING T-594..T-601]`.
+- **Verifikasi Turnstile (`utils/turnstileVerifier.js`), Rate Limit, Validasi & Error Masking:** Kirim `cf-turnstile-response` ke `challenges.cloudflare.com/turnstile/v0/siteverify` dengan `TURNSTILE_SECRET_KEY`; detail `loginLimiter`, `leadLimiter`, `generalLimiter` publik, `TRUST_PROXY`, skema `zod` (`validators/`), & masking `utils/adminError.js` di [tech/security-csp-csrf.md](security-csp-csrf.md).
 - **Hardening Lainnya:** Sesi & storage di [tech/admin-auth-security.md](admin-auth-security.md), aset favicon di [tech/settings-assets.md](settings-assets.md), anti-XSS admin di [tech/admin-ui.md](admin-ui.md), dan `.htaccess` cPanel di [tech/ci-cd-seeding.md](ci-cd-seeding.md).
