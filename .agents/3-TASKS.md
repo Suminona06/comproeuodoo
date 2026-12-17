@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 9 Task Open (`T-609` s/d `T-617` — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`)
+- **Task Aktif Terbuka:** 6 Task Open (`T-612` s/d `T-617`), 3 Task Done (`T-609`, `T-610`, `T-611`) — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`
 - **Total Task Selesai Terarsip:** 608 Task (`T-01` s/d `T-608`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-618**.
@@ -12,7 +12,7 @@
 
 ## Task Aktif / Terbuka (Open Tasks)
 
-### [OPEN] `T-609` [Tier: Argon Medium] — Backend Hero Banners: Hapus `overlay_opacity` & Tambah Persistensi Tab `?tab=`
+### [DONE] `T-609` [Tier: Argon Medium] — Backend Hero Banners: Hapus `overlay_opacity` & Tambah Persistensi Tab `?tab=`
 - **File Terdampak (3 file):** `services/pageHeroBannerService.js`, `models/pageHeroBannerModel.js`, `controllers/admin/pageHeroBannerController.js`
 - **Langkah Kerja:**
   1. Di `services/pageHeroBannerService.js`, hapus `DEFAULT_OVERLAY_OPACITY`, `normalizeOverlayOpacity`, serta properti `overlay_opacity` dari `buildHeroPayload()` dan ekspor default.
@@ -31,7 +31,7 @@
 
 ---
 
-### [OPEN] `T-610` [Tier: Hydrogen Medium] — Migrasi DB & Snapshot: Hapus Permanen Kolom `overlay_opacity` pada `page_hero_banners`
+### [DONE] `T-610` [Tier: Hydrogen Medium] — Migrasi DB & Snapshot: Hapus Permanen Kolom `overlay_opacity` pada `page_hero_banners`
 - **File Terdampak (3 file):** `database/migrations/031_drop_page_hero_overlay_opacity.sql` *(baru)*, `database/seeds/snapshotSchema.js`, `database/seeds/snapshot.json`
 - **Langkah Kerja:**
   1. Buat `database/migrations/031_drop_page_hero_overlay_opacity.sql` dengan guard idempoten `INFORMATION_SCHEMA.COLUMNS` (`TABLE_SCHEMA = DATABASE()`, `TABLE_NAME = 'page_hero_banners'`, `COLUMN_NAME = 'overlay_opacity'`), mengeksekusi `ALTER TABLE page_hero_banners DROP COLUMN overlay_opacity` hanya bila kolom masih ada (`PREPARE`/`EXECUTE`/`DEALLOCATE`).
@@ -51,7 +51,7 @@
 
 ---
 
-### [OPEN] `T-611` [Tier: Argon Medium] — Shared Admin Tab Runtime (Event, Keyboard ARIA, Validasi Lintas Tab) & Lokalisasi ID/EN
+### [DONE] `T-611` [Tier: Argon Medium] — Shared Admin Tab Runtime (Event, Keyboard ARIA, Validasi Lintas Tab) & Lokalisasi ID/EN
 - **File Terdampak (4 file):** `locales/id.json`, `locales/en.json`, `public/js/admin.js`, `public/js/admin-form-validation.js`
 - **Langkah Kerja:**
   1. Tambahkan namespace simetris `admin_post_tabs` dan `admin_hero_tabs` pada `locales/id.json` dan `locales/en.json`.

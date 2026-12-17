@@ -2,7 +2,6 @@ import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 
 export const ALLOWED_PAGE_KEYS = ['about', 'products', 'news', 'contact'];
-export const DEFAULT_OVERLAY_OPACITY = 0.60;
 
 const PAGE_LABELS = {
   about: 'Tentang Kami',
@@ -17,15 +16,6 @@ const hasControlChars = (val) => [...val].some((ch) => ch.charCodeAt(0) <= 31 ||
 
 const useModel = (deps) => deps?.pageHeroBannerModel || pageHeroBannerModel;
 const useSaveWebP = (deps) => deps?.processAndSaveWebP || processAndSaveWebP;
-
-export function normalizeOverlayOpacity(raw) {
-  if (raw === undefined || raw === null || String(raw).trim() === '') {
-    return DEFAULT_OVERLAY_OPACITY;
-  }
-  const parsed = Number(String(raw).trim());
-  if (!Number.isFinite(parsed)) return DEFAULT_OVERLAY_OPACITY;
-  return Math.min(1, Math.max(0, parsed));
-}
 
 function isValidHttpUrl(trimmed) {
   if (!/^https?:\/\//i.test(trimmed)) return false;
@@ -68,7 +58,6 @@ function buildHeroPayload(body, ctaUrl) {
     title_en: asTrimmed(body.title_en),
     subtitle_id: asTrimmed(body.subtitle_id),
     subtitle_en: asTrimmed(body.subtitle_en),
-    overlay_opacity: normalizeOverlayOpacity(body.overlay_opacity),
     cta_text_id: asTrimmed(body.cta_text_id),
     cta_text_en: asTrimmed(body.cta_text_en),
     cta_url: ctaUrl,
@@ -108,8 +97,6 @@ export async function updatePageHeroBanner(pageKey, rawBody, file, deps = {}) {
 
 export default {
   ALLOWED_PAGE_KEYS,
-  DEFAULT_OVERLAY_OPACITY,
-  normalizeOverlayOpacity,
   isSafeActionUrl,
   listPageHeroBanners,
   updatePageHeroBanner

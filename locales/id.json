@@ -442,5 +442,20 @@
     "check_readability_transition_words": "Kata Transisi",
     "check_readability_passive_voice": "Kalimat Pasif",
     "check_readability_consecutive_sentences": "Variasi Awal Kalimat"
+  },
+  "admin_post_tabs": {
+    "nav_aria": "Bagian formulir artikel",
+    "pub_info": "1. Publikasi & Info",
+    "content_bilingual": "2. Konten Artikel (ID/EN)",
+    "seo_og": "3. SEO & Open Graph",
+    "sticky_hint": "Semua 3 tab tersimpan sekaligus dalam satu klik."
+  },
+  "admin_hero_tabs": {
+    "nav_aria": "Pilih halaman hero banner",
+    "about": "Tentang Kami",
+    "products": "Katalog Produk",
+    "news": "Berita & Artikel",
+    "contact": "Kontak & RFQ",
+    "subtitle": "Kelola gambar latar belakang, judul headline bilingual, subjudul, dan tombol CTA untuk 4 halaman publik utama."
   }
 }

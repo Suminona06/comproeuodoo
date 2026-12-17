@@ -128,53 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // CMS Tentang Kami Tabs Navigation
-  const aboutTabButtons = document.querySelectorAll('.about-tabs-nav .about-tab-btn');
-  const aboutTabPanes = document.querySelectorAll('.about-tab-pane');
-
-  if (aboutTabButtons.length > 0 && aboutTabPanes.length > 0) {
-    function switchAboutTab(targetId) {
-      aboutTabButtons.forEach(btn => {
-        const isMatch = btn.getAttribute('data-tab') === targetId;
-        btn.classList.toggle('active', isMatch);
-        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
-      });
-
-      aboutTabPanes.forEach(pane => {
-        const isMatch = pane.id === targetId;
-        pane.classList.toggle('active', isMatch);
-      });
-
-      try {
-        const pageKey = window.location.pathname.replace(/[^a-zA-Z0-9_-]/g, '_');
-        sessionStorage.setItem('active_tab_' + pageKey, targetId);
-        sessionStorage.setItem('active_about_tab', targetId);
-      } catch (e) {}
-    }
-
-    aboutTabButtons.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetId = btn.getAttribute('data-tab');
-        if (targetId) switchAboutTab(targetId);
-      });
-    });
-
-    // Restore last visited tab per query param (?tab=), page pathname or URL hash
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlTab = urlParams.get('tab');
-    let initialTab = urlTab || (window.location.hash ? window.location.hash.substring(1) : '');
-    if (!initialTab) {
-      try {
-        const pageKey = window.location.pathname.replace(/[^a-zA-Z0-9_-]/g, '_');
-        initialTab = sessionStorage.getItem('active_tab_' + pageKey) || sessionStorage.getItem('active_about_tab') || '';
-      } catch (e) {}
-    }
-
-    if (initialTab && document.getElementById(initialTab)) {
-      switchAboutTab(initialTab);
-    }
-  }
+  // Admin Shared Tabs Navigation (.about-tabs-nav)
+  initAdminSharedTabs();
 
   // Budaya Kerja Ticket Admin Live Updates (Icon & Letter Preview)
   const tabTicketPane = document.getElementById('tab-ticket');
@@ -378,6 +333,115 @@ document.addEventListener('DOMContentLoaded', () => {
   initCustomFileUploads();
   window.initCustomFileUploads = initCustomFileUploads;
 });
+
+function resolveTabTargetIndex(key, idx, total) {
+  if (key === 'ArrowRight') return (idx + 1) % total;
+  if (key === 'ArrowLeft') return (idx - 1 + total) % total;
+  if (key === 'Home') return 0;
+  if (key === 'End') return total - 1;
+  return -1;
+}
+
+function readStoredAdminTab(pageKey) {
+  try {
+    const pageStored = sessionStorage.getItem('active_tab_' + pageKey);
+    if (pageStored) return pageStored;
+    if (window.location.pathname.startsWith('/admin/about')) {
+      return sessionStorage.getItem('active_about_tab') || '';
+    }
+  } catch (_e) {
+    return '';
+  }
+  return '';
+}
+
+function saveStoredAdminTab(pageKey, targetId) {
+  try {
+    sessionStorage.setItem('active_tab_' + pageKey, targetId);
+    if (window.location.pathname.startsWith('/admin/about')) {
+      sessionStorage.setItem('active_about_tab', targetId);
+    }
+  } catch (_e) {
+    // Ignore storage restriction
+  }
+}
+
+function resolveInitialAdminTab(aboutTabButtons, pageKey) {
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
+  const hashTab = window.location.hash ? window.location.hash.substring(1) : '';
+  const initialTab = urlTab || hashTab || readStoredAdminTab(pageKey);
+  if (!initialTab || !document.getElementById(initialTab)) return '';
+  const hasBtn = Array.from(aboutTabButtons).some(btn => btn.getAttribute('data-tab') === initialTab);
+  return hasBtn ? initialTab : '';
+}
+
+function initAdminSharedTabs() {
+  const aboutTabButtons = document.querySelectorAll('.about-tabs-nav .about-tab-btn');
+  const aboutTabPanes = document.querySelectorAll('.about-tab-pane');
+  if (aboutTabButtons.length === 0 || aboutTabPanes.length === 0) return;
+
+  const pageKey = window.location.pathname.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const paneMap = new Map();
+  aboutTabPanes.forEach(pane => {
+    if (pane.id) paneMap.set(pane.id, pane);
+  });
+
+  function switchAboutTab(targetId, options = {}) {
+    let activePane = null;
+    aboutTabPanes.forEach(pane => {
+      const isMatch = pane.id === targetId;
+      pane.classList.toggle('active', isMatch);
+      if (isMatch) activePane = pane;
+    });
+
+    aboutTabButtons.forEach(btn => {
+      const isMatch = btn.getAttribute('data-tab') === targetId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
+      if (isMatch && options.focus) btn.focus();
+    });
+
+    if (!options.skipStorage) saveStoredAdminTab(pageKey, targetId);
+    if (!options.silent) {
+      document.dispatchEvent(new CustomEvent('admin:tab-changed', {
+        detail: { tabId: targetId, pane: activePane }
+      }));
+    }
+  }
+
+  aboutTabButtons.forEach(btn => {
+    const btnTarget = btn.getAttribute('data-tab');
+    const pane = btnTarget ? paneMap.get(btnTarget) : null;
+    if (pane && !btn.hasAttribute('aria-controls')) btn.setAttribute('aria-controls', btnTarget);
+    if (pane && btn.id && !pane.hasAttribute('aria-labelledby')) pane.setAttribute('aria-labelledby', btn.id);
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (btnTarget) switchAboutTab(btnTarget);
+    });
+
+    btn.addEventListener('keydown', (e) => {
+      const nav = btn.closest('.about-tabs-nav');
+      const navTabs = nav ? Array.from(nav.querySelectorAll('.about-tab-btn')) : Array.from(aboutTabButtons);
+      const nextIdx = resolveTabTargetIndex(e.key, navTabs.indexOf(btn), navTabs.length);
+      if (nextIdx === -1) return;
+      e.preventDefault();
+      const nextTarget = navTabs[nextIdx].getAttribute('data-tab');
+      if (nextTarget) switchAboutTab(nextTarget, { focus: true });
+    });
+  });
+
+  const initialTab = resolveInitialAdminTab(aboutTabButtons, pageKey);
+  if (initialTab) {
+    switchAboutTab(initialTab);
+    return;
+  }
+
+  const currentBtn = Array.from(aboutTabButtons).find(b => b.classList.contains('active')) || aboutTabButtons[0];
+  const currentTabId = currentBtn ? currentBtn.getAttribute('data-tab') : '';
+  if (currentTabId) switchAboutTab(currentTabId, { skipStorage: true, silent: true });
+}
 
 // SweetAlert2 Toast & Alert Helper
 function createSwalToast() {
