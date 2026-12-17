@@ -2506,3 +2506,39 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-608: QA Regresi Penuh (Lint, Suite Test, & Playwright 320px-1440px ID/EN) [DONE]
 - **File Terdampak:** `tests/e2e/security-hardening-regression.spec.js`, `package.json`
 - **Verifikasi:** `lint` (0 error), `lint:views` (0 error), `lint:i18n` (0 error), `test:seed` (4/4), `npm audit` (0 high/critical), `npm test` (100% lulus), dan Playwright `security-hardening-regression.spec.js` (2/2 lulus, 0 console/page error, 0 overflow `320px-1440px` ID/EN). Selesai 2026-12-17.
+
+### T-609: Backend Hero Banners: Hapus `overlay_opacity` & Tambah Persistensi Tab `?tab=` [DONE]
+- **File Terdampak:** `services/pageHeroBannerService.js`, `models/pageHeroBannerModel.js`, `controllers/admin/pageHeroBannerController.js`
+- **Verifikasi:** `DEFAULT_OVERLAY_OPACITY`, `normalizeOverlayOpacity`, dan kolom `overlay_opacity` dihapus dari service/model; whitelist `hbn-tab-{about,products,news,contact}` & redirect `&tab=hbn-tab-<pageKey>` diverifikasi via `lint` & `test-admin-batch3-services.js`. Selesai 2026-12-17.
+
+### T-610: Migrasi DB & Snapshot: Hapus Permanen Kolom `overlay_opacity` pada `page_hero_banners` [DONE]
+- **File Terdampak:** `database/migrations/031_drop_page_hero_overlay_opacity.sql` (baru), `database/seeds/snapshotSchema.js`, `database/seeds/snapshot.json`
+- **Verifikasi:** Migrasi idempoten `031` men-drop kolom `overlay_opacity`, `snapshotSchema.js` (10 kolom) & `snapshot.json` (0 `overlay_opacity`) diperbarui; `migrate`, `test:seed` (4/4), & `lint` lulus. Selesai 2026-12-17.
+
+### T-611: Shared Admin Tab Runtime (Event, Keyboard ARIA, Validasi Lintas Tab) & Lokalisasi ID/EN [DONE]
+- **File Terdampak:** `locales/id.json`, `locales/en.json`, `public/js/admin.js`, `public/js/admin-form-validation.js`
+- **Verifikasi:** Namespace `admin_post_tabs` & `admin_hero_tabs` simetris ID/EN, `switchAboutTab` menyinkronkan ARIA + keyboard + `admin:tab-changed` + pemulihan `?tab=` > `#hash` > `sessionStorage`, serta `ensureFieldVisible` memfokuskan TinyMCE; `lint` & `lint:i18n` lulus. Selesai 2026-12-17.
+
+### T-612: Tabulasi 3 Tab + Sticky Bar Form Tambah & Edit Artikel (`/admin/posts/create` & `/:id/edit`) [DONE]
+- **File Terdampak:** `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `public/js/admin-editor.js`, `public/js/admin-entity-seo.js`
+- **Verifikasi:** 3 tab Growing Underline dalam 1 `<form>` + `.about-sticky-actions`, refresh TinyMCE & sinkronisasi SEO live preview/analyzer via `admin:tab-changed`; `lint`, `lint:views`, & `lint:i18n` lulus. Selesai 2026-12-17.
+
+### T-613: Tabulasi 4 Tab & Hapus Kontrol `overlay_opacity` pada Admin Hero Banners + Penyelarasan Pratinjau CSS [DONE]
+- **File Terdampak:** `views/admin/hero-banners/index.ejs`, `public/css/admin/tokens.css`, `public/css/admin/page-content-cms.css`
+- **Verifikasi:** 4 tab Growing Underline per halaman tanpa `<select name="overlay_opacity">`, token `--adm-hbn-*` di `admin/tokens.css`, dan pratinjau mockup overlay lokal `<= 600` baris 0 raw hex; `lint`, `lint:views`, `lint:i18n`, & `test-admin-css-modular.js` (6/6) lulus. Selesai 2026-12-17.
+
+### T-614: Penyesuaian CSS Overlay Lokal Hero Banner Sub-Halaman (`page-hero.css`) [DONE]
+- **File Terdampak:** `public/css/components/page-hero.css`, `public/css/tokens.css`
+- **Verifikasi:** Selektor `[data-scrim-level]` dihapus; `.page-hero-scrim` memakai `--hero-overlay-top-scrim` dan `.page-hero-inner::before` memakai `--hero-ambient-green` (blur `90px`/`72px`) + `--hero-*-text-shadow` dengan kontras WCAG AA tanpa menyentuh Homepage; `lint:views` & `test-public-css-modular.js` (8/8) lulus. Selesai 2026-12-17.
+
+### T-615: Penyeragaman Markup 4 View Publik Hero Banner (`/about`, `/products`, `/news`, `/contact`) [DONE]
+- **File Terdampak:** `views/public/about.ejs`, `views/public/products.ejs`, `views/public/news.ejs`, `views/public/contact.ejs`
+- **Verifikasi:** Keempat view seragam menggunakan `<img class="page-hero-bg-img">`, `.page-hero-scrim`, dan `.page-hero-inner` tanpa `data-scrim-level` maupun inline `style=`; `lint:views`, `lint:i18n`, & `test-modul12-public.js` lulus. Selesai 2026-12-17.
+
+### T-616: Pembaruan Unit Test & Tes Kontrak Terdampak (`overlay_opacity`, Hero Filter, Dropdown) [DONE]
+- **File Terdampak:** `tests/test-admin-batch3-services.js`, `tests/test-admin-dropdown-migration.js`, `tests/test-t243-hero-filter.js`, `tests/test-revisi-admin-v1.js`
+- **Verifikasi:** Seluruh kontrak test diperbarui ke payload tanpa `overlay_opacity`, redirect `?tab=`, serta kontrak overlay lokal/kontras AA baru; `lint`, `test-admin-batch3-services.js`, `test-admin-dropdown-migration.js`, `test-t243-hero-filter.js`, `test-revisi-admin-v1.js`, & `npm test` lulus 100%. Selesai 2026-12-17.
+
+### T-617: Penyesuaian E2E Eksisting & Suite Playwright Multi-Viewport (Tab Admin & Overlay Publik) [DONE]
+- **File Terdampak:** `tests/test-entity-seo-e2e.js`, `tests/e2e/seo-content-analysis.spec.js`, `tests/test-t289-posts-views-refactor-qa.js`, `tests/e2e/admin-tabs-hero-overlay.spec.js` (baru)
+- **Verifikasi:** Seluruh E2E artikel ter-tab & suite Playwright baru `admin-tabs-hero-overlay.spec.js` (5 viewport `320px-1440px`, ID/EN, 0 console/page/asset error, 0 overflow) plus regresi penuh `lint`, `lint:views`, `lint:i18n`, `test:seed`, & `npm test` lulus 100%. Selesai 2026-12-17.

@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-07 | Kode: views/public/contact.ejs, views/partials/contact/*.ejs, views/partials/footer.ejs, views/partials/cta-global.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: views/public/contact.ejs, views/partials/contact/*.ejs, views/partials/footer.ejs, views/partials/cta-global.ejs
 
 # PRD: Modul Kontak, Footer & WhatsApp (Contact, Footer & WhatsApp)
 
@@ -10,7 +10,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 ## 2. Functional Requirements
 
 ### FR-14: Halaman Kontak Publik & Formulir RFQ (`/contact`)
-- Antarmuka kontak dua kolom di `/contact` melalui *thin page* `views/public/contact.ejs` (`.page-hero` dengan `<img class="page-hero-bg-img" fetchpriority="high">`, `.page-hero-scrim` top scrim navbar, dan `.page-hero-inner` glow lokal belakang teks `[PENDING T-614, T-615]`) mengorkestrasikan partial `status-alerts.ejs`, `rfq-form.ejs`, dan `locations-map.ejs` tanpa inline style/script/komentar HTML, dengan teks fallback & validasi dari `t('contact.*')` (`locales/id.json` & `locales/en.json`):
+- Antarmuka kontak dua kolom di `/contact` melalui *thin page* `views/public/contact.ejs` (`.page-hero` dengan `<img class="page-hero-bg-img" fetchpriority="high">`, `.page-hero-scrim` top scrim navbar, dan `.page-hero-inner` glow lokal belakang teks) mengorkestrasikan partial `status-alerts.ejs`, `rfq-form.ejs`, dan `locations-map.ejs` tanpa inline style/script/komentar HTML, dengan teks fallback & validasi dari `t('contact.*')` (`locales/id.json` & `locales/en.json`):
   1. **Kolom Kiri - Formulir RFQ Terisolasi (`.cf-*`):**
      - Input: Nama (`name`, required, max 100), Perusahaan (`company`, optional, max 100), Email Bisnis (`email`, required, max 100), Telepon/WA (`phone`, required, 7–30 char), Produk Terkait (`product_id` auto-select), Estimasi Kuantitas (`quantity`, max 100), Jenis Permintaan (`type`: RFQ / Kemitraan Distributor / Umum), dan Pesan Detail (`message`, required, 10–3000 char).
      - Konteks Varian Produk (`.cf-var-*`): menerima parameter varian dari PDP, menampilkan chip terpilih yang dapat dihapus/dipilih ulang sesuai produk aktif pada `product_id` (reset/sinkron otomatis), dan tersimpan bersama inquiry.
@@ -29,7 +29,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 ### FR-25: Distribusi Rolling Floating WhatsApp Multi-Nomor Berbasis Persentase
 - Distribusi prospek B2B ke multi-nomor sales berdasarkan bobot integer kumulatif (total wajib 100%) saat SSR; hanya nomor terpilih yang dicetak ke DOM publik dan tooltip memakai teks standar dwibahasa.
 
-### FR-26: Standardisasi Overlay Lokal Hero Banner Sub-Page `[PENDING T-614, T-615]`
+### FR-26: Standardisasi Overlay Lokal Hero Banner Sub-Page
 - Overlay hero 4 sub-halaman publik (`/about`, `/products`, `/news`, `/contact`) selaras 100% dengan Hero Homepage: foto latar tampil jernih/terang dengan `<img class="page-hero-bg-img">` (tanpa inline `style=`), top scrim tipis di area navbar (`.page-hero-scrim`), dan glow hijau gelap terblur lokal di belakang teks konten & breadcrumbs (`.page-hero-inner::before`, adaptif pada `<= 768px`) disertai `text-shadow` memadai sehingga navbar transparan, breadcrumbs, judul, deskripsi, dan CTA memenuhi WCAG AA (`>= 4.5:1` teks normal, `>= 3.0:1` teks besar) di atas foto terang maupun gelap. Fitur lama `overlay_opacity` dihapus permanen (`archive/removed-hero-overlay-opacity.md`).
 
 ### FR-29: Kustomisasi Ikon & Label Badge Kartu Lokasi Kontak (`/contact`)

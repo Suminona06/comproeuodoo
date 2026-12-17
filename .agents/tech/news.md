@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
 
 # Tech Spec: Modul Berita & Publikasi (News & Articles)
 
@@ -45,7 +45,7 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 - Query parameter (`type`, `category`, `search`, `page`) divalidasi whitelist di server.
 - `services/postCategoryService.js` memakai `utils/slugHelper.js` untuk normalisasi slug kategori, menerapkan guard `NaN` pada `sort_order`, memvalidasi whitelist `type` (`['berita', 'blog']`) selaras `postCategoryModel` pada `index`/`store`/`update`, serta menerapkan guard `not_found` pada `destroy`.
 - Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; `body.image_url` wajib lolos `sanitizeSafePath()` (`400`) & pembersihan berkas via `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)).
-- **Form Artikel 3 Tab (`views/admin/posts/{create,edit}.ejs`) `[PENDING T-612]`:** Satu `<form>` dengan 3 `.about-tab-pane` (`post-tab-pub`: Publikasi, Judul ID/EN, Slug, Sampul; `post-tab-content`: TinyMCE `#content_id`/`#content_en`; `post-tab-seo`: `views/partials/admin-seo-panel.ejs`) + `.about-sticky-actions`. `admin-editor.js` & `admin-entity-seo.js` mendengarkan `admin:tab-changed` untuk refresh layout TinyMCE & sinkronisasi preview/analyzer SEO ([tech/settings-seo.md](settings-seo.md), [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)).
+- **Form Artikel 3 Tab (`views/admin/posts/{create,edit}.ejs`):** Satu `<form>` dengan 3 `.about-tab-pane` (`post-tab-pub`: Publikasi, Judul ID/EN, Slug, Sampul; `post-tab-content`: TinyMCE `#content_id`/`#content_en`; `post-tab-seo`: `views/partials/admin-seo-panel.ejs`) + `.about-sticky-actions`. `admin-editor.js` & `admin-entity-seo.js` mendengarkan `admin:tab-changed` untuk refresh layout TinyMCE & sinkronisasi preview/analyzer SEO ([tech/settings-seo.md](settings-seo.md), [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)).
 
 ---
 
@@ -55,7 +55,7 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 ---
 
 ## 7. Struktur Section, Latar Selang-Seling, & Komponen Kartu Bersama
-- **Pemecahan 2 Section (`views/public/news.ejs`):** Di bawah `.page-hero` (`<img class="page-hero-bg-img">` + `.page-hero-inner` tanpa inline style `[PENDING T-615]`), `/news` memakai 2 `<section>` via partial `headline-section.ejs` & `filter-bar.ejs` (`<= 100` baris, CSP-safe): `.nwl-sec-headline#nwlHeadlineSec` (`var(--bg-soft-green)`) dan `.nwl-sec-directory` (`var(--bg-subtle)` dengan gradasi transisi `48px`/`80px` `var(--trans-soft-green-to-subtle)`).
+- **Pemecahan 2 Section (`views/public/news.ejs`):** Di bawah `.page-hero` (`<img class="page-hero-bg-img">` + `.page-hero-inner` tanpa inline style), `/news` memakai 2 `<section>` via partial `headline-section.ejs` & `filter-bar.ejs` (`<= 100` baris, CSP-safe): `.nwl-sec-headline#nwlHeadlineSec` (`var(--bg-soft-green)`) dan `.nwl-sec-directory` (`var(--bg-subtle)` dengan gradasi transisi `48px`/`80px` `var(--trans-soft-green-to-subtle)`).
 - **Lokalisasi, Kartu Bersama & Isolasi:** Empty state via `t('news.empty_desc')`/`t('news.empty_reset')`; kartu flat editorial 16:9 (`.nwl-card`/`.news-card-v2`) & panah SVG `.nwl-arrow-btn` dirinci pada [tech/news-card.md](news-card.md); isolasi prefix `.nwl-*` (listing) dan `.nwd-*` (detail).
 
 ---

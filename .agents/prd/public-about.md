@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-30 | Kode: views/public/about.ejs, views/partials/about/vision-mission.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: views/public/about.ejs, views/partials/about/vision-mission.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js
 
 # PRD: Modul Tentang Kami (Public About)
 
@@ -11,7 +11,7 @@ Modul Tentang Kami (`/about`) memuat rekam jejak perusahaan sejak 1990, angka st
 
 ### FR-05 (Sub-fitur: Tentang Kami): Render Halaman Profil Perusahaan
 - Sistem merender halaman Tentang Kami (`/about`) secara SSR melalui *thin page* `views/public/about.ejs` yang mengorkestrasikan partial per section:
-  1. **Hero & Breadcrumb:** `.page-hero` dan `nav.breadcrumbs` langsung di *thin page* dengan `<img class="page-hero-bg-img" fetchpriority="high">`, `.page-hero-scrim` (top scrim navbar), dan `.page-hero-inner` (glow hijau gelap lokal belakang teks & breadcrumb, tanpa inline style) `[PENDING T-614, T-615]`.
+  1. **Hero & Breadcrumb:** `.page-hero` dan `nav.breadcrumbs` langsung di *thin page* dengan `<img class="page-hero-bg-img" fetchpriority="high">`, `.page-hero-scrim` (top scrim navbar), dan `.page-hero-inner` (glow hijau gelap lokal belakang teks & breadcrumb, tanpa inline style).
   2. **Profil, Statistik & Linimasa (`.sec-story#sejarah`):** Partial `story-counter` dan `history-timeline` (detail PRD di [prd/public-about-timeline.md](public-about-timeline.md)).
   3. **Visi & Misi (`.sec-vm` / `.abt-vm-*`):** Partial `vision-mission` memuat pernyataan visi & misi korporat beserta foto pabrik/tim.
   4. **Budaya Kerja (`.abt-tkt-*`):** Partial `ticket-accordion` berisi 6 pilar budaya kerja interaktif.

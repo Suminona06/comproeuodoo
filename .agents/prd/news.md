@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/public/postController.js, views/public/news.ejs, views/public/news-detail.ejs, views/admin/posts/edit.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/postController.js, views/public/news.ejs, views/public/news-detail.ejs, views/admin/posts/edit.ejs
 
 # PRD: Modul Berita & Publikasi (News & Articles)
 
@@ -22,7 +22,7 @@ Modul Berita mengelola publikasi konten editorial perusahaan (berita terkini, si
 - Rich Text Editor TinyMCE: editor visual self-hosted dengan toolbar pemformatan lengkap, embedding tabel, kutipan, dan unggah gambar di dalam teks.
 - Pengunggahan gambar sampul mandiri dengan kompresi WebP otomatis.
 - **Custom Slug & Redirect 301 Otomatis:** Admin dapat menyesuaikan URL slug artikel. Perubahan slug artikel `published` otomatis dicatat ke tabel `slug_redirects` untuk menjalankan HTTP 301 Permanent Redirect dari slug lama ke baru.
-- **Form Bertab & Pengaturan SEO (`FR-43`, `FR-45`) `[PENDING T-612]`:** Form `/admin/posts/create` & `/:id/edit` disusun dalam **3 tab** Growing Underline (`1. Publikasi & Info`, `2. Konten Artikel ID/EN`, `3. SEO & Open Graph`) + sticky action bar dalam 1 `<form>` ([prd/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)); tab 3 memuat panel SEO 2 kolom + Live Preview SERP/OG + Media Picker `og_image` ([prd/seo-security.md](seo-security.md)).
+- **Form Bertab & Pengaturan SEO (`FR-43`, `FR-45`):** Form `/admin/posts/create` & `/:id/edit` disusun dalam **3 tab** Growing Underline (`1. Publikasi & Info`, `2. Konten Artikel ID/EN`, `3. SEO & Open Graph`) + sticky action bar dalam 1 `<form>` ([prd/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)); tab 3 memuat panel SEO 2 kolom + Live Preview SERP/OG + Media Picker `og_image` ([prd/seo-security.md](seo-security.md)).
 
 ### FR-24 & FR-29: Headline Slider & Judul Dinamis Mengikuti Slide Aktif
 - Komposisi asimetris 2 kolom di desktop (`1440x900`, tinggi maksimal ~420-450px: gambar 16:9 `var(--r-2xl)` di kiri, tanggal, judul tebal, ringkasan 2-3 baris, tautan "Baca Selengkapnya", indikator garis kiri bawah, panah sirkular kanan bawah) dan tumpukan vertikal terpusat di mobile (`<768px`).
