@@ -10,7 +10,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 ## 2. Functional Requirements
 
 ### FR-14: Halaman Kontak Publik & Formulir RFQ (`/contact`)
-- Antarmuka kontak dua kolom di `/contact` melalui *thin page* `views/public/contact.ejs` (`.page-hero` dengan `<img class="page-hero-bg-img" fetchpriority="high">` dan `.page-hero-scrim[data-scrim-level]`) mengorkestrasikan partial `status-alerts.ejs`, `rfq-form.ejs`, dan `locations-map.ejs` tanpa inline style/script/komentar HTML, dengan teks fallback & validasi dari `t('contact.*')` (`locales/id.json` & `locales/en.json`):
+- Antarmuka kontak dua kolom di `/contact` melalui *thin page* `views/public/contact.ejs` (`.page-hero` dengan `<img class="page-hero-bg-img" fetchpriority="high">`, `.page-hero-scrim` top scrim navbar, dan `.page-hero-inner` glow lokal belakang teks `[PENDING T-614, T-615]`) mengorkestrasikan partial `status-alerts.ejs`, `rfq-form.ejs`, dan `locations-map.ejs` tanpa inline style/script/komentar HTML, dengan teks fallback & validasi dari `t('contact.*')` (`locales/id.json` & `locales/en.json`):
   1. **Kolom Kiri - Formulir RFQ Terisolasi (`.cf-*`):**
      - Input: Nama (`name`, required, max 100), Perusahaan (`company`, optional, max 100), Email Bisnis (`email`, required, max 100), Telepon/WA (`phone`, required, 7–30 char), Produk Terkait (`product_id` auto-select), Estimasi Kuantitas (`quantity`, max 100), Jenis Permintaan (`type`: RFQ / Kemitraan Distributor / Umum), dan Pesan Detail (`message`, required, 10–3000 char).
      - Konteks Varian Produk (`.cf-var-*`): menerima parameter varian dari PDP, menampilkan chip terpilih yang dapat dihapus/dipilih ulang sesuai produk aktif pada `product_id` (reset/sinkron otomatis), dan tersimpan bersama inquiry.
@@ -29,8 +29,8 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 ### FR-25: Distribusi Rolling Floating WhatsApp Multi-Nomor Berbasis Persentase
 - Distribusi prospek B2B ke multi-nomor sales berdasarkan bobot integer kumulatif (total wajib 100%) saat SSR; hanya nomor terpilih yang dicetak ke DOM publik dan tooltip memakai teks standar dwibahasa.
 
-### FR-26: Standardisasi Filter/Overlay Hero Banner Sub-Page
-- Filter overlay hero sub-page (Products, News, Contact, About) selaras dengan slide ke-2 beranda: latar pabrik tampil jernih dengan aksen hijau lembut (`var(--color-primary-dark)` / `var(--color-primary)`) dan teks/breadcrumb memenuhi WCAG AA (`>= 4.5:1` teks normal, `>= 3.0:1` teks besar).
+### FR-26: Standardisasi Overlay Lokal Hero Banner Sub-Page `[PENDING T-614, T-615]`
+- Overlay hero 4 sub-halaman publik (`/about`, `/products`, `/news`, `/contact`) selaras 100% dengan Hero Homepage: foto latar tampil jernih/terang dengan `<img class="page-hero-bg-img">` (tanpa inline `style=`), top scrim tipis di area navbar (`.page-hero-scrim`), dan glow hijau gelap terblur lokal di belakang teks konten & breadcrumbs (`.page-hero-inner::before`, adaptif pada `<= 768px`) disertai `text-shadow` memadai sehingga navbar transparan, breadcrumbs, judul, deskripsi, dan CTA memenuhi WCAG AA (`>= 4.5:1` teks normal, `>= 3.0:1` teks besar) di atas foto terang maupun gelap. Fitur lama `overlay_opacity` dihapus permanen (`archive/removed-hero-overlay-opacity.md`).
 
 ### FR-29: Kustomisasi Ikon & Label Badge Kartu Lokasi Kontak (`/contact`)
 - Kedua kartu lokasi di `/contact` (Head Office & Factory) merender ikon SVG terkurasi berbasis *whitelist* server dari CMS dengan bawaan **`building`** (Head Office) dan **`factory`** (Factory, menggantikan ikon *briefcase*).
@@ -56,5 +56,5 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 | **Single Source of Truth Alamat & Kontak** | Mengeliminasi inkonsistensi kontak antar `/contact`, footer, dan WA. | 2026-10-15 |
 | **Visibilitas Kartu Alamat Terpisah** | Memungkinkan penyembunyian tiap kartu tanpa celah kosong atau *layout shift*. | 2026-10-30 |
 | **Rotasi Rolling WA SSR Berbobot** | Membagi beban sales proporsional tanpa membocorkan daftar nomor ke DOM. | 2026-10-30 |
-| **Standardisasi Filter Hero Sub-Page Jernih** | Menyeragamkan estetika hero sub-page dengan slide pabrik beranda dan kontras WCAG AA. | 2026-10-30 |
+| **Overlay Lokal Hero Sub-Page Ala Homepage (4a, 5a)** | Menampilkan foto hero jernih dengan glow lokal belakang teks + top scrim navbar, 0 inline style, dan kontras WCAG AA di 4 sub-halaman. | 2026-12-17 |
 | **Ikon Whitelist & Badge Kartu Kontak Khusus `/contact`** | Memberi fleksibilitas branding kartu lokasi dwibahasa secara aman tanpa mengubah tata letak Footer global. | 2026-12-05 |

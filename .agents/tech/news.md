@@ -44,7 +44,8 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 - Konten HTML disanitasi menggunakan `sanitize-html` di server sebelum disimpan.
 - Query parameter (`type`, `category`, `search`, `page`) divalidasi whitelist di server.
 - `services/postCategoryService.js` memakai `utils/slugHelper.js` untuk normalisasi slug kategori, menerapkan guard `NaN` pada `sort_order`, memvalidasi whitelist `type` (`['berita', 'blog']`) selaras `postCategoryModel` pada `index`/`store`/`update`, serta menerapkan guard `not_found` pada `destroy`.
-- Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; input `body.image_url` non-kosong wajib lolos `sanitizeSafePath()` (tolak `validation_error` HTTP `400`) dan pembersihan berkas memakai `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)); form `views/admin/posts/{create,edit}.ejs` memakai partial `views/partials/admin-seo-panel.ejs` + `admin-entity-seo.js` ([tech/settings-seo.md](settings-seo.md)).
+- Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; `body.image_url` wajib lolos `sanitizeSafePath()` (`400`) & pembersihan berkas via `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)).
+- **Form Artikel 3 Tab (`views/admin/posts/{create,edit}.ejs`) `[PENDING T-612]`:** Satu `<form>` dengan 3 `.about-tab-pane` (`post-tab-pub`: Publikasi, Judul ID/EN, Slug, Sampul; `post-tab-content`: TinyMCE `#content_id`/`#content_en`; `post-tab-seo`: `views/partials/admin-seo-panel.ejs`) + `.about-sticky-actions`. `admin-editor.js` & `admin-entity-seo.js` mendengarkan `admin:tab-changed` untuk refresh layout TinyMCE & sinkronisasi preview/analyzer SEO ([tech/settings-seo.md](settings-seo.md), [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)).
 
 ---
 
@@ -54,28 +55,23 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 ---
 
 ## 7. Struktur Section, Latar Selang-Seling, & Komponen Kartu Bersama
-- **Pemecahan 2 Section (`views/public/news.ejs`):** Di bawah `.page-hero`, `/news` memakai 2 `<section>` terpisah yang diekstrak ke `views/partials/news/headline-section.ejs` dan `views/partials/news/filter-bar.ejs` (`<= 100` baris, zero `style="..."`, zero `<script>` inline):
-  1. `.nwl-sec-headline#nwlHeadlineSec`: `background-color: var(--bg-soft-green)`.
-  2. `.nwl-sec-directory`: `background-color: var(--bg-subtle)` dengan `::before` gradasi pendek (`48px` mobile, `80px` desktop) memakai `var(--trans-soft-green-to-subtle)` (atau fallback `var(--bg-soft-green)` bila headline kosong).
-- **Lokalisasi Empty State:** `t('news.empty_desc')` dan `t('news.empty_reset')` simetris di ID & EN.
-- **Shared Card Component (`.nwl-card`):** Gaya flat editorial 16:9 menyatu latar (garis `var(--color-border)`, tanpa author, tautan rata kanan `>= 44px`, alias `.news-card-v2` tetap dijaga, sinkron SSR + `renderCard()`) untuk `/news` & `/news/:slug`; lihat [tech/news-card.md](news-card.md).
-- **Isolasi Class:** Prefix `.nwl-*` (listing) dan `.nwd-*` (detail).
+- **Pemecahan 2 Section (`views/public/news.ejs`):** Di bawah `.page-hero` (`<img class="page-hero-bg-img">` + `.page-hero-inner` tanpa inline style `[PENDING T-615]`), `/news` memakai 2 `<section>` via partial `headline-section.ejs` & `filter-bar.ejs` (`<= 100` baris, CSP-safe): `.nwl-sec-headline#nwlHeadlineSec` (`var(--bg-soft-green)`) dan `.nwl-sec-directory` (`var(--bg-subtle)` dengan gradasi transisi `48px`/`80px` `var(--trans-soft-green-to-subtle)`).
+- **Lokalisasi, Kartu Bersama & Isolasi:** Empty state via `t('news.empty_desc')`/`t('news.empty_reset')`; kartu flat editorial 16:9 (`.nwl-card`/`.news-card-v2`) & panah SVG `.nwl-arrow-btn` dirinci pada [tech/news-card.md](news-card.md); isolasi prefix `.nwl-*` (listing) dan `.nwd-*` (detail).
 
 ---
 
 ## 8. Headline Slider & Judul Dinamis per Slide Aktif
-- **Controller Data:** `postController.index` mengambil hingga 5 artikel (`is_headline = 1`, `status = 'published'`) lintas tipe, tidak terpengaruh filter direktori.
-- **Judul Dinamis `.nwl-headline-sec-title`:** Setiap `.nwl-slide` menyematkan `data-post-type="<%= hPost.type %>"` dan `#nwlHeadlineSlider` menyimpan atribut kamus `news.headline_title_*` & `news.headline_aria_*`. SSR memakai `headlinePosts[0].type`; saat pindah slide, JS menyinkronkan `.nwl-headline-sec-title` dan `aria-label` `#nwlHeadlineSec`.
-- **Desktop (`1440x900`) & Mobile (`<768px`):** Desktop asimetris 2 col (~420-450px max-height); mobile terpusat. Headline = 1 statis; > 1 autoplay 6 detik, pause saat hover/fokus, mati saat `prefers-reduced-motion` aktif. Panah `.nwl-arrow-btn` memakai ikon panah SVG tegas tema hijau (`46x46px`) seragam dengan carousel beranda; rincian pada [tech/news-card.md](news-card.md).
+- **Controller & Judul Dinamis:** `postController.index` mengambil hingga 5 artikel (`is_headline = 1`, `status = 'published'`) lintas tipe. Tiap `.nwl-slide` menyematkan `data-post-type` dan `#nwlHeadlineSlider` menyimpan kamus `news.headline_title_*`/`headline_aria_*` untuk menyinkronkan `.nwl-headline-sec-title` & `aria-label` `#nwlHeadlineSec` saat berpindah slide.
+- **Perilaku Responsif:** Desktop asimetris 2 col (~420–450px); mobile terpusat. Headline = 1 statis; > 1 autoplay 6 detik, pause saat hover/fokus, mati saat `prefers-reduced-motion` aktif ([tech/news-card.md](news-card.md)).
 
 ---
 
 ## 9. Sistem Filter Fetch API, Kategori Geser Mobile, & Paginasi Bersama `.pgn-*`
 - **Endpoint Fetch (`postController.index`):** `limit = 9`, JSON `{ success: true, posts, currentPage, totalPages, totalPosts }` bila `Accept: application/json` atau `ajax=1`.
-- **Filter Kategori Geser Mobile (`.nwl-cat-pills`):** Pada `@media (max-width: 767px)`, `flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;`, pill `>= 44px`, `:focus-visible`, dan `scrollActivePillIntoView()`. `.nwl-search-form` selebar 100% di bawah baris pill.
-- **Paginasi Bersama (`views/partials/pagination.ejs` / `.pgn-bar--public`):** Menyatu dengan `.nwl-sec-directory` (tanpa kartu pembungkus luar), tampil saat `totalPosts > 0` (`disabled` bila `totalPages === 1`), desktop tampilkan nomor & elipsis, mobile tampilkan 4 tombol ikon `>= 44x44px` mengapit `currentPage / totalPages`. Menggunakan `t('pagination.*')`, `aria-current="page"`, `renderPagination()` di `public/js/news-filter.js`, serta `history.pushState` / `popstate`.
+- **Kategori Geser Mobile (`.nwl-cat-pills`):** `< 768px` 1 baris `overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;`, pill `>= 44px`, `:focus-visible`, `scrollActivePillIntoView()`; `.nwl-search-form` selebar 100% di bawahnya.
+- **Paginasi Bersama (`views/partials/pagination.ejs` / `.pgn-bar--public`):** Tampil saat `totalPosts > 0` (`disabled` bila `totalPages === 1`), desktop nomor+elipsis, mobile 4 tombol `>= 44x44px` + `currentPage / totalPages`, `t('pagination.*')`, `aria-current="page"`, `renderPagination()` (`public/js/news-filter.js`), `history.pushState`/`popstate`.
 
 ---
 
 ## 10. Penanganan Fallback Gambar Netral
-- Mencegah 404 saat berkas hilang atau `cover_image` bernilai `null`; memakai placeholder netral terverifikasi di `public/images/` atau kontainer `var(--color-surface-container)`, rasio 16:9 terkunci (CLS = 0), tanpa inline `onerror` (CSP-safe).
+- Mencegah 404 saat berkas hilang/`cover_image = null`: placeholder netral `public/images/` atau `var(--color-surface-container)`, rasio 16:9 (CLS 0), CSP-safe tanpa inline `onerror`.
