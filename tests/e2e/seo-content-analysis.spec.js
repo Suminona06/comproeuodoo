@@ -1,14 +1,15 @@
 import { test, expect } from 'playwright/test';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import 'dotenv/config';
 
 process.env.NODE_ENV = 'test';
 
 const { default: app } = await import('../../app.js');
-const { default: pool, query, execute } = await import('../../config/database.js');
-const { APP_CONFIG } = await import('../../config/constants.js');
-const { getJwtSecret } = await import('../../config/secrets.js');
+const { default: pool, execute } = await import('../../config/database.js');
+const { closeSessionStore } = await import('../../config/session.js');
 const { clearSettingsCache } = await import('../../middleware/settingsMiddleware.js');
+const { default: userModel } = await import('../../models/userModel.js');
+const { default: sessionModel } = await import('../../models/sessionModel.js');
 const { default: settingModel } = await import('../../models/settingModel.js');
 const { default: productModel } = await import('../../models/productModel.js');
 const { default: postModel } = await import('../../models/postModel.js');
@@ -24,21 +25,28 @@ const VIEWPORTS = [
 
 let server;
 let baseUrl;
-let superuser;
+let tempAdmin;
 let companyName;
 let seoSnapshot;
-const cleanup = { productIds: [], postIds: [] };
+const cleanup = { productIds: [], postIds: [], userIds: [] };
 
 function getAll45SeoKeys() {
   return SEO_PAGE_SLOTS.flatMap((slot) => Object.values(slot.keys));
 }
 
-async function resolveSuperadminPayload() {
-  const rows = await query(
-    "SELECT id, email, full_name AS name, role FROM users WHERE role = 'superadmin' ORDER BY id ASC LIMIT 1"
-  );
-  if (rows.length > 0) return rows[0];
-  return { id: 1, email: 'admin@euodoo.com', name: 'Super Administrator', role: 'superadmin' };
+async function createTempSuperadmin() {
+  const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const email = `e2e-seo-analyzer-${suffix}@euodoo.local`;
+  const password = 'E2eSeoAnalyzer!2026';
+  const passwordHash = await bcrypt.hash(password, 10);
+  const id = await userModel.create({
+    name: `E2E SEO Analyzer ${suffix}`,
+    email,
+    password_hash: passwordHash,
+    role: 'superadmin'
+  });
+  cleanup.userIds.push(id);
+  return { id, email, password };
 }
 
 async function snapshotAllSeoSettings() {
@@ -83,9 +91,19 @@ function assertNoPageErrors(errors) {
   expect(errors.assets).toEqual([]);
 }
 
-async function authenticateContext(context) {
-  const token = jwt.sign(superuser, getJwtSecret(), { expiresIn: '1h' });
-  await context.addCookies([{ name: APP_CONFIG.SESSION_COOKIE_NAME, value: token, url: baseUrl }]);
+async function loginViaUi(page) {
+  await page.goto(`${baseUrl}/admin/login`, { waitUntil: 'load' });
+  await page.locator('#email').fill(tempAdmin.email);
+  await page.locator('#password').fill(tempAdmin.password);
+  await Promise.all([
+    page.waitForURL(/\/admin\/dashboard$/),
+    page.locator('button[aria-label="Masuk ke Sistem"]').click()
+  ]);
+}
+
+async function clickPostTab(page, tabId) {
+  await page.locator(`button[data-tab="${tabId}"]`).click();
+  await expect(page.locator(`#${tabId}`)).toHaveClass(/active/);
 }
 
 async function waitForAnalyzeResponse(page, actionFn) {
@@ -291,8 +309,8 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
         resolve();
       });
     });
-    const [user, allSettings] = await Promise.all([resolveSuperadminPayload(), settingModel.getAll()]);
-    superuser = user;
+    const [user, allSettings] = await Promise.all([createTempSuperadmin(), settingModel.getAll()]);
+    tempAdmin = user;
     companyName = allSettings.company_name || 'PT Euodoo Plastic';
     seoSnapshot = await snapshotAllSeoSettings();
   });
@@ -306,16 +324,22 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
       await slugRedirectModel.deleteByEntity('post', id).catch(() => {});
       await postModel.delete(id).catch(() => {});
     }
+    for (const uid of cleanup.userIds) {
+      await sessionModel.deleteByUserId(uid).catch(() => {});
+      await userModel.delete(uid).catch(() => {});
+    }
     await restoreAllSeoSettings(seoSnapshot);
     if (server) {
+      server.closeAllConnections?.();
       await new Promise((resolve) => server.close(resolve));
     }
+    await closeSessionStore();
     await pool.end();
   });
 
-  test('/admin/seo-settings: 5 tabs (no Capabilities), keywords save, Bawaan sistem, >580px, ID/EN sync, OG picker, 320-1440px', async ({ context, page }) => {
+  test('/admin/seo-settings: 5 tabs (no Capabilities), keywords save, Bawaan sistem, >580px, ID/EN sync, OG picker, 320-1440px', async ({ page }) => {
     const errors = attachMonitors(page);
-    await authenticateContext(context);
+    await loginViaUi(page);
 
     await waitForAnalyzeResponse(page, () => page.goto(`${baseUrl}/admin/seo-settings`, { waitUntil: 'load' }));
     await expect(page.locator('.about-tabs-nav .about-tab-btn')).toHaveCount(5);
@@ -368,9 +392,9 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
     assertNoPageErrors(errors);
   });
 
-  test('/admin/products/create & edit: tabs, short-content guard, inactive duplicate badge, keywords persist, 320-1440px', async ({ context, page }) => {
+  test('/admin/products/create & edit: tabs, short-content guard, inactive duplicate badge, keywords persist, 320-1440px', async ({ page }) => {
     const errors = attachMonitors(page);
-    await authenticateContext(context);
+    await loginViaUi(page);
 
     const runId = Date.now();
     const inactiveDupKw = `frasa produk nonaktif ${runId}`;
@@ -447,9 +471,9 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
     assertNoPageErrors(errors);
   });
 
-  test('/admin/posts/create & edit: TinyMCE analysis, ID/EN sync, inline & SweetAlert2 duplicate flow, 320-1440px', async ({ context, page }) => {
+  test('/admin/posts/create & edit: TinyMCE analysis, ID/EN sync, inline & SweetAlert2 duplicate flow, 320-1440px', async ({ page }) => {
     const errors = attachMonitors(page);
-    await authenticateContext(context);
+    await loginViaUi(page);
 
     const runId = Date.now();
     const dupTitle = `Judul Duplikat E2E ${runId}`;
@@ -466,7 +490,8 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
     });
     cleanup.postIds.push(existingPostId);
 
-    await waitForAnalyzeResponse(page, () => page.goto(`${baseUrl}/admin/posts/create`, { waitUntil: 'load' }));
+    await page.goto(`${baseUrl}/admin/posts/create`, { waitUntil: 'load' });
+    await waitForAnalyzeResponse(page, () => clickPostTab(page, 'post-tab-seo'));
     const panel = page.locator('[data-seo-preview-slot="post"]');
     await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
 
@@ -481,16 +506,20 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
       page.locator('#meta_description_id')
     );
 
+    await clickPostTab(page, 'post-tab-pub');
     const coverUrl = await pickOgViaModal(page, 'post_image_url', 0);
+    await clickPostTab(page, 'post-tab-seo');
     const ogUrl = await pickOgViaModal(page, 'post_og_image', 1);
     await expect(page.locator('#post_image_url')).toHaveValue(coverUrl);
     await expect(panel.locator('[data-preview-og-img]')).toHaveAttribute('src', ogUrl);
 
+    await clickPostTab(page, 'post-tab-pub');
     const slug = `artikel-e2e-analyzer-${runId}`;
     await page.locator('#title_id').fill(`Artikel Analyzer ${runId}`);
     await page.locator('#title_en').fill(`Analyzer Article ${runId}`);
     await page.locator('#slug').fill(slug);
 
+    await clickPostTab(page, 'post-tab-content');
     await waitForAnalyzeResponse(page, async () => {
       await page.evaluate((kw) => {
         const html = `<p>Paragraf pembuka membahas ${kw} dengan kemasan ramah lingkungan. Selain itu, <a href="/products">katalog produk kami</a> mendukung kebutuhan retail modern.</p><h2>Subjudul ${kw}</h2><p>Detail produksi plastik degradable terus ditingkatkan setiap tahun. Oleh karena itu, standar mutu kami merujuk pada <a href="https://example.org/eco-standard">panduan ramah lingkungan</a>. Akhirnya, ${kw} siap digunakan berbagai industri.</p>`;
@@ -508,6 +537,7 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
         }
       }, dupFocusKw);
     });
+    await waitForAnalyzeResponse(page, () => clickPostTab(page, 'post-tab-seo'));
     await expect(panel.locator('[data-seo-audit-state]')).toHaveAttribute('data-state', 'ready');
 
     await verifyLangToggleSync(page, panel, `/en/news/${slug}`, `/news/${slug}`);
@@ -557,7 +587,8 @@ test.describe('T-566: SEO Content Analysis & Readability Multi-Viewport E2E', ()
     expect(saved?.id).toBeTruthy();
     cleanup.postIds.push(saved.id);
 
-    await waitForAnalyzeResponse(page, () => page.goto(`${baseUrl}/admin/posts/${saved.id}/edit`, { waitUntil: 'load' }));
+    await page.goto(`${baseUrl}/admin/posts/${saved.id}/edit`, { waitUntil: 'load' });
+    await waitForAnalyzeResponse(page, () => clickPostTab(page, 'post-tab-seo'));
     await expect(page.locator('#focus_keyphrase_id')).toHaveValue(dupFocusKw);
     await expect(page.locator('#focus_keyphrase_en')).toHaveValue(`analyzer en ${runId}`);
     await expect(page.locator('#secondary_keywords_id')).toHaveValue('kemasan ramah lingkungan, plastik degradable');

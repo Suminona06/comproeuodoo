@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 5 Task Open (`T-613` s/d `T-617`), 4 Task Done (`T-609`, `T-610`, `T-611`, `T-612`) — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`
+- **Task Aktif Terbuka:** 0 Task Open, 9 Task Done (`T-609` s/d `T-617`) — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`
 - **Total Task Selesai Terarsip:** 608 Task (`T-01` s/d `T-608`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-618**.
@@ -180,7 +180,7 @@
 
 ---
 
-### [OPEN] `T-617` [Tier: Argon Medium] — Penyesuaian E2E Eksisting & Suite Playwright Multi-Viewport (Tab Admin & Overlay Publik)
+### [DONE] `T-617` [Tier: Argon Medium] — Penyesuaian E2E Eksisting & Suite Playwright Multi-Viewport (Tab Admin & Overlay Publik)
 - **File Terdampak (4 file):** `tests/test-entity-seo-e2e.js`, `tests/e2e/seo-content-analysis.spec.js`, `tests/test-t289-posts-views-refactor-qa.js`, `tests/e2e/admin-tabs-hero-overlay.spec.js` *(baru)*
 - **Langkah Kerja:**
   1. Pada `tests/test-entity-seo-e2e.js`, `tests/e2e/seo-content-analysis.spec.js`, dan `tests/test-t289-posts-views-refactor-qa.js`, tambahkan klik tab artikel (`button[data-tab="post-tab-pub|post-tab-content|post-tab-seo"]`) sebelum mengisi/memeriksa field terkait pada `/admin/posts/create` dan `/admin/posts/:id/edit`.
