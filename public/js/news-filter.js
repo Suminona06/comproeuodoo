@@ -207,15 +207,13 @@
     var activePill = catPillsContainer.querySelector('.nwl-cat-pill.active');
     if (!activePill) return;
 
-    var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var behavior = prefersReducedMotion ? 'auto' : 'smooth';
-
-    if (activePill.scrollIntoView) {
-      activePill.scrollIntoView({
-        behavior: behavior,
-        inline: 'center',
-        block: 'nearest'
-      });
+    var targetLeft = activePill.offsetLeft - (catPillsContainer.clientWidth - activePill.offsetWidth) / 2;
+    var maxScroll = Math.max(0, catPillsContainer.scrollWidth - catPillsContainer.clientWidth);
+    var clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+    if (typeof catPillsContainer.scrollTo === 'function') {
+      catPillsContainer.scrollTo({ left: clampedLeft, behavior: 'auto' });
+    } else {
+      catPillsContainer.scrollLeft = clampedLeft;
     }
     updateScrollHints();
   }

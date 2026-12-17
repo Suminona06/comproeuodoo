@@ -61,7 +61,7 @@
     const activePageStyles = [...new Set([...(PAGE_STYLES[navKey] || []), ...extraStyles])];
   %>
   <% activePageStyles.forEach((cssFile) => { %>
-    <link rel="stylesheet" href="/css/admin/<%= cssFile %>?v=20261207-1">
+    <link rel="stylesheet" href="/css/admin/<%= cssFile %>?v=20261217-1">
   <% }); %>
   <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 
