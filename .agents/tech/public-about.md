@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-20 | Kode: views/public/about.ejs, views/partials/about/story-counter.ejs, views/partials/about/history-timeline.ejs, views/partials/about/vision-mission.ejs, views/partials/about/ticket-accordion.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js, services/publicPageService.js, controllers/admin/aboutController.js, services/aboutService.js, services/aboutCrudService.js, public/js/about-story.js, public/js/ticket-accordion.js, public/js/main.js, public/js/lightbox.js, public/css/lightbox.css
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: views/public/about.ejs, views/partials/about/story-counter.ejs, views/partials/about/history-timeline.ejs, views/partials/about/vision-mission.ejs, views/partials/about/ticket-accordion.ejs, views/partials/about/gallery-bento.ejs, controllers/public/pageController.js, services/publicPageService.js, controllers/admin/aboutController.js, services/aboutService.js, services/aboutCrudService.js, public/js/about-story.js, public/js/ticket-accordion.js, public/js/main.js, public/js/lightbox.js, public/css/lightbox.css
 
 # Tech Spec: Modul Tentang Kami (Public About)
 
@@ -45,7 +45,7 @@ Halaman Tentang Kami (`/about`) memadukan profil korporat dari tabel `settings` 
 ---
 
 ## 4. Komponen Antarmuka & Prefix CSS
-- **Thin Page & Hero (`views/public/about.ejs`):** `<= 100` baris, nesting `<= 2`, bebas komentar HTML, inline style, dan string fallback literal (`t('about.*')`). `.page-hero` menggunakan `<img class="page-hero-bg-img" fetchpriority="high" decoding="async">` + `.page-hero-scrim[data-scrim-level]` di CSS.
+- **Thin Page & Hero (`views/public/about.ejs`):** `<= 100` baris, nesting `<= 2`, bebas komentar HTML, inline style, dan string fallback literal (`t('about.*')`). `.page-hero` menggunakan `<img class="page-hero-bg-img" fetchpriority="high" decoding="async">` + `.page-hero-scrim` (top scrim navbar `--hero-overlay-top-scrim`) + `.page-hero-inner` (glow lokal `--hero-ambient-green`).
 - **Visi & Misi (`views/partials/about/vision-mission.ejs`):** Partial `<= 100` baris dengan `.sec-vm`, `.vm-*`, `.abt-vm-*`, dan fallback `t('about.*')`.
 - **Galeri Bento (`views/partials/about/gallery-bento.ejs`) & Lightbox:**
   - Partial `<= 100` baris; indeks animasi stagger dipetakan di CSS (`.abt-gal-tile--pos-1..6`) tanpa `style="--tile-i: ..."`.

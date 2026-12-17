@@ -8,11 +8,6 @@
     : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const data = typeof about !== 'undefined' && about ? about : {};
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
-  const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
-  let scrimLevel = 'standard';
-  if (userOpacity <= 0.35) scrimLevel = 'soft';
-  else if (userOpacity <= 0.45) scrimLevel = 'light';
-  else if (userOpacity <= 0.55) scrimLevel = 'medium';
   const hasHeroBg = Boolean(heroObj && heroObj.image_url);
   const heroTitle = (heroObj && (lang === 'en' ? heroObj.title_en : heroObj.title_id))
     || (lang === 'en' ? data.slogan_en : data.slogan_id)
@@ -26,18 +21,20 @@
   <section class="page-hero <%= hasHeroBg ? 'page-hero--has-bg' : '' %>">
     <% if (hasHeroBg) { %>
       <img src="<%= heroObj.image_url %>" alt="" class="page-hero-bg-img" fetchpriority="high" decoding="async">
-      <div class="page-hero-scrim" data-scrim-level="<%= scrimLevel %>" aria-hidden="true"></div>
+      <div class="page-hero-scrim" aria-hidden="true"></div>
     <% } %>
     <div class="container">
-      <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
-        <span class="separator" aria-hidden="true">&rsaquo;</span>
-        <span class="current"><%= t('nav.about') %></span>
-      </nav>
+      <div class="page-hero-inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
+          <span class="separator" aria-hidden="true">&rsaquo;</span>
+          <span class="current"><%= t('nav.about') %></span>
+        </nav>
 
-      <div class="page-hero-content abt-hero-content">
-        <h1 class="page-hero-title"><%= heroTitle %></h1>
-        <p class="page-hero-desc"><%= heroDesc %></p>
+        <div class="page-hero-content abt-hero-content">
+          <h1 class="page-hero-title"><%= heroTitle %></h1>
+          <p class="page-hero-desc"><%= heroDesc %></p>
+        </div>
       </div>
     </div>
   </section>

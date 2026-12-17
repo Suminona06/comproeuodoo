@@ -9,11 +9,6 @@
     : (u) => (isEn && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
   const settingsObj = typeof settings !== 'undefined' && settings ? settings : {};
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
-  const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
-  let scrimLevel = 'standard';
-  if (userOpacity <= 0.35) scrimLevel = 'soft';
-  else if (userOpacity <= 0.45) scrimLevel = 'light';
-  else if (userOpacity <= 0.55) scrimLevel = 'medium';
   const hasHeroBg = Boolean(heroObj && heroObj.image_url);
   const heroTitle = (heroObj && (isEn ? heroObj.title_en : heroObj.title_id)) || t('contact.page_title');
   const heroDesc = (heroObj && (isEn ? heroObj.subtitle_en : heroObj.subtitle_id)) || t('contact.page_subtitle');
@@ -24,22 +19,24 @@
   <section class="page-hero <%= hasHeroBg ? 'page-hero--has-bg' : '' %>">
     <% if (hasHeroBg) { %>
       <img src="<%= heroObj.image_url %>" alt="" class="page-hero-bg-img" fetchpriority="high" decoding="async">
-      <div class="page-hero-scrim" data-scrim-level="<%= scrimLevel %>" aria-hidden="true"></div>
+      <div class="page-hero-scrim" aria-hidden="true"></div>
     <% } %>
     <div class="container">
-      <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
-        <span class="separator" aria-hidden="true">&rsaquo;</span>
-        <span class="current"><%= t('nav.contact') %></span>
-      </nav>
-      <div class="page-hero-content cf-hero-content">
-        <h1 class="page-hero-title"><%= heroTitle %></h1>
-        <p class="page-hero-desc"><%= heroDesc %></p>
-        <% if (heroObj && heroObj.cta_url && heroCtaText) { %>
-          <div class="cf-hero-cta">
-            <a href="<%= heroObj.cta_url %>" class="btn btn-primary"><%= heroCtaText %></a>
-          </div>
-        <% } %>
+      <div class="page-hero-inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="<%= toLocalePath('/') %>"><%= t('nav.home') %></a>
+          <span class="separator" aria-hidden="true">&rsaquo;</span>
+          <span class="current"><%= t('nav.contact') %></span>
+        </nav>
+        <div class="page-hero-content cf-hero-content">
+          <h1 class="page-hero-title"><%= heroTitle %></h1>
+          <p class="page-hero-desc"><%= heroDesc %></p>
+          <% if (heroObj && heroObj.cta_url && heroCtaText) { %>
+            <div class="cf-hero-cta">
+              <a href="<%= heroObj.cta_url %>" class="btn btn-primary"><%= heroCtaText %></a>
+            </div>
+          <% } %>
+        </div>
       </div>
     </div>
   </section>

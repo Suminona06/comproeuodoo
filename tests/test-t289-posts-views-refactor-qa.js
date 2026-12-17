@@ -1,17 +1,28 @@
 import 'dotenv/config';
 import { chromium } from 'playwright';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import assert from 'assert';
 import { execSync } from 'child_process';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import app from '../app.js';
-import postModel from '../models/postModel.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_in_production_min_32_chars';
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { default: pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { default: postModel } = await import('../models/postModel.js');
+const { default: userModel } = await import('../models/userModel.js');
+const { default: sessionModel } = await import('../models/sessionModel.js');
+
 const BRAIN_DIR = process.env.ANTIGRAVITY_BRAIN_DIR || '/home/itpc/.gemini/antigravity/brain/9f11355d-9552-45f1-9bf5-7218dad8c8aa';
 const SCREENSHOT_DIR = path.join(BRAIN_DIR, 'screenshots/t289');
+
+async function clickPostTab(page, tabId) {
+  await page.locator(`button[data-tab="${tabId}"]`).click();
+  await page.locator(`#${tabId}.active`).waitFor({ state: 'visible' });
+}
 
 console.log('=== TEST SUITE T-289: QA Verifikasi Visual, Fungsional & Regresi (Posts Views Refactor) ===\n');
 
@@ -43,21 +54,15 @@ async function runQAVerification() {
   const consoleErrors = [];
   const pageErrors = [];
 
-  const adminToken = jwt.sign({
-    id: 1,
-    email: 'admin@euodoo.com',
-    name: 'Super Administrator',
+  const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const tempEmail = `e2e-t289-${suffix}@euodoo.local`;
+  const tempPassword = 'E2eT289Pass!2026';
+  const tempUserId = await userModel.create({
+    name: `E2E T289 ${suffix}`,
+    email: tempEmail,
+    password_hash: await bcrypt.hash(tempPassword, 10),
     role: 'superadmin'
-  }, JWT_SECRET, { expiresIn: '1h' });
-
-  await context.addCookies([
-    {
-      name: 'euodoo_session',
-      value: adminToken,
-      domain: '127.0.0.1',
-      path: '/'
-    }
-  ]);
+  });
 
   const page = await context.newPage();
 
@@ -80,6 +85,13 @@ async function runQAVerification() {
   let createdPostId = null;
 
   try {
+    await page.goto(`${baseUrl}/admin/login`, { waitUntil: 'load' });
+    await page.fill('#email', tempEmail);
+    await page.fill('#password', tempPassword);
+    await Promise.all([
+      page.waitForURL(/\/admin\/dashboard$/),
+      page.click('button[aria-label="Masuk ke Sistem"]')
+    ]);
     // [3] TEST 3: Menguji Tampilan Index Posts di 4 Viewport
     console.log('\n[3] Menguji Render Daftar Artikel (/admin/posts) di 4 Viewport...');
     for (const vp of viewports) {
@@ -126,7 +138,7 @@ async function runQAVerification() {
 
     // Verifikasi ketiadaan inline styles pada static form elements (abaikan container TinyMCE library)
     const createInlineStyles = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll('.form-card [style]:not(#scheduledRow), .form-actions-bar [style]'))
+      return Array.from(document.querySelectorAll('.form-card [style]:not(#scheduledRow), .about-sticky-actions [style]'))
         .filter((el) => !el.closest('.tox') && !el.classList.contains('tox') && !el.classList.contains('tox-tinymce') && el.id !== 'content_id' && el.id !== 'content_en')
         .length;
     });
@@ -167,11 +179,16 @@ async function runQAVerification() {
     });
     assert.strictEqual(isScheduledVisible, true, 'Scheduled row harus tersembunyi kembali');
 
-    // Lengkapi formulir artikel
-    await page.fill('#title_id', 'Artikel Berita QA T289 Otomatis');
-    await page.fill('#title_en', 'Automated QA News Article T289');
-    await page.fill('#slug', 'artikel-berita-qa-t289-otomatis');
-    // Isi konten artikel (via TinyMCE & form textarea)
+    // Lengkapi formulir artikel (Tab 1: Publikasi & Info)
+    const uniqueSuffix = Date.now();
+    const postSlug = `artikel-berita-qa-t289-${uniqueSuffix}`;
+    await page.fill('#title_id', `Artikel Berita QA T289 Otomatis ${uniqueSuffix}`);
+    await page.fill('#title_en', `Automated QA News Article T289 ${uniqueSuffix}`);
+    await page.fill('#slug', postSlug);
+    await page.check('input[name="is_headline"]');
+
+    // Tab 2: Konten Artikel Bilingual (via TinyMCE & form textarea)
+    await clickPostTab(page, 'post-tab-content');
     await page.evaluate(({ contentId, contentEn }) => {
       if (window.tinymce && window.tinymce.get('content_id')) {
         window.tinymce.get('content_id').setContent(contentId);
@@ -184,28 +201,31 @@ async function runQAVerification() {
       }
       const elEn = document.getElementById('content_en');
       if (elEn) elEn.value = contentEn;
+      if (window.tinymce) window.tinymce.triggerSave();
     }, {
       contentId: '<p>Ini adalah isi artikel pengujian otomatis untuk modul posts refactor.</p>',
       contentEn: '<p>This is automated test content for the posts refactor module.</p>'
     });
-    await page.fill('#meta_title_id', 'Meta Title Berita QA');
-    await page.fill('#meta_title_en', 'Meta Title News QA');
-    await page.fill('#meta_desc_id', 'Deskripsi meta artikel QA');
-    await page.fill('#meta_desc_en', 'Meta description of QA news article');
-    await page.check('input[name="is_headline"]');
+
+    // Tab 3: SEO & Open Graph
+    await clickPostTab(page, 'post-tab-seo');
+    await page.fill('#meta_title_id', `Meta Title Berita QA ${uniqueSuffix}`);
+    await page.fill('#meta_title_en', `Meta Title News QA ${uniqueSuffix}`);
+    await page.fill('#meta_description_id', 'Deskripsi meta artikel QA');
+    await page.fill('#meta_description_en', 'Meta description of QA news article');
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'posts-create-1280.png') });
 
     // Submit form pembuatan artikel
     await Promise.all([
       page.waitForURL(/\/admin\/posts(\?.*)?$/),
-      page.click('button[type="submit"]')
+      page.click('button[aria-label="Simpan dan publikasikan artikel"]')
     ]);
 
-    const createdPost = await postModel.findBySlug('artikel-berita-qa-t289-otomatis');
+    const createdPost = await postModel.findBySlug(postSlug);
     assert.ok(createdPost, 'Artikel baru harus tersimpan dalam database');
     createdPostId = createdPost.id;
-    assert.strictEqual(createdPost.title_id, 'Artikel Berita QA T289 Otomatis', 'Judul artikel harus sesuai');
+    assert.strictEqual(createdPost.title_id, `Artikel Berita QA T289 Otomatis ${uniqueSuffix}`, 'Judul artikel harus sesuai');
     assert.strictEqual(createdPost.is_headline, 1, 'Headline flag harus 1');
     console.log(`  ✓ Form tambah artikel, slug generator & toggle jadwal berhasil (ID #${createdPostId}).`);
 
@@ -214,28 +234,28 @@ async function runQAVerification() {
     const editResp = await page.goto(`${baseUrl}/admin/posts/${createdPostId}/edit`, { waitUntil: 'networkidle' });
     assert.strictEqual(editResp.status(), 200, 'Halaman edit artikel harus status 200');
 
-    // Verifikasi data pre-filled
+    // Verifikasi data pre-filled di Tab 1 & Tab 3
     const editTitleId = await page.inputValue('#title_id');
     const editSlug = await page.inputValue('#slug');
-    const editMetaTitle = await page.inputValue('#meta_title_id');
-    assert.strictEqual(editTitleId, 'Artikel Berita QA T289 Otomatis', 'Judul harus pre-filled');
-    assert.strictEqual(editSlug, 'artikel-berita-qa-t289-otomatis', 'Slug harus pre-filled');
-    assert.strictEqual(editMetaTitle, 'Meta Title Berita QA', 'Meta title harus pre-filled');
+    assert.strictEqual(editTitleId, `Artikel Berita QA T289 Otomatis ${uniqueSuffix}`, 'Judul harus pre-filled');
+    assert.strictEqual(editSlug, postSlug, 'Slug harus pre-filled');
+    await page.fill('#title_id', `Artikel Berita QA T289 (Updated) ${uniqueSuffix}`);
 
-    // Perbarui judul dan meta
-    await page.fill('#title_id', 'Artikel Berita QA T289 (Updated)');
-    await page.fill('#meta_title_id', 'Meta Title Berita QA (Updated)');
+    await clickPostTab(page, 'post-tab-seo');
+    const editMetaTitle = await page.inputValue('#meta_title_id');
+    assert.strictEqual(editMetaTitle, `Meta Title Berita QA ${uniqueSuffix}`, 'Meta title harus pre-filled');
+    await page.fill('#meta_title_id', `Meta Title Berita QA (Updated) ${uniqueSuffix}`);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'posts-edit-1280.png') });
 
     await Promise.all([
       page.waitForURL(/\/admin\/posts(\?.*)?$/),
-      page.click('button[type="submit"]')
+      page.click('button[aria-label="Simpan perubahan artikel"]')
     ]);
 
     const updatedPost = await postModel.findById(createdPostId);
-    assert.strictEqual(updatedPost.title_id, 'Artikel Berita QA T289 (Updated)', 'Judul artikel harus diperbarui');
-    assert.strictEqual(updatedPost.meta_title_id, 'Meta Title Berita QA (Updated)', 'Meta title artikel harus diperbarui');
+    assert.strictEqual(updatedPost.title_id, `Artikel Berita QA T289 (Updated) ${uniqueSuffix}`, 'Judul artikel harus diperbarui');
+    assert.strictEqual(updatedPost.meta_title_id, `Meta Title Berita QA (Updated) ${uniqueSuffix}`, 'Meta title artikel harus diperbarui');
     console.log('  ✓ Form edit artikel & pembaruan data berhasil diverifikasi.');
 
     // [7] TEST 7: Hapus Artikel dengan Konfirmasi SweetAlert2
@@ -286,13 +306,17 @@ async function runQAVerification() {
     console.log('  ✓ Nol error konsol browser pada seluruh pengujian.');
 
     console.log('\n🎉 SELURUH GERBANG KUALITAS BATCH 13 (T-289) LULUS 100%!');
-    process.exit(0);
   } finally {
     if (createdPostId) {
       await postModel.delete(createdPostId).catch(() => {});
     }
+    await sessionModel.deleteByUserId(tempUserId).catch(() => {});
+    await userModel.delete(tempUserId).catch(() => {});
     await browser.close();
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
+    await pool.end();
   }
 }
 

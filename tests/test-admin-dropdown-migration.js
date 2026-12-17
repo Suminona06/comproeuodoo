@@ -1,7 +1,25 @@
 import fs from 'fs';
+import path from 'path';
 import assert from 'assert';
 import { chromium } from 'playwright';
 import { readAllAdminCss } from './helpers/readAdminCss.js';
+
+function readEjsWithIncludes(filePath, visited = new Set()) {
+  const absPath = path.resolve(filePath);
+  if (visited.has(absPath) || !fs.existsSync(absPath)) return '';
+  visited.add(absPath);
+
+  const raw = fs.readFileSync(absPath, 'utf8');
+  let combined = raw;
+  const includeRe = /<%[-_]?\s*include\(\s*['"]([^'"]+)['"]/g;
+  let match;
+  while ((match = includeRe.exec(raw)) !== null) {
+    const incRel = match[1].endsWith('.ejs') ? match[1] : `${match[1]}.ejs`;
+    const incPath = path.resolve(path.dirname(absPath), incRel);
+    combined += '\n' + readEjsWithIncludes(incPath, visited);
+  }
+  return combined;
+}
 
 console.log('Testing T-265: Admin CMS Dropdown Migration & Integration Suite...');
 
@@ -30,19 +48,18 @@ const checks = [
   { file: 'views/admin/post-categories/create.ejs', selector: '#type', variant: 'outlined' },
   { file: 'views/admin/post-categories/edit.ejs', selector: '#type', variant: 'outlined' },
   { file: 'views/admin/settings/index.ejs', selector: '#whatsapp_button_theme', variant: 'outlined' },
-  { file: 'views/admin/hero-banners/index.ejs', selector: 'name="overlay_opacity"', variant: 'outlined' },
   { file: 'views/admin/home-content/index.ejs', selector: '#wcu_chip_icon', variant: 'outlined' },
   { file: 'views/admin/home-content/index.ejs', selector: 'name="home_cat_', variant: 'outlined' }
 ];
 
 checks.forEach(c => {
-  const content = fs.readFileSync(c.file, 'utf8');
+  const content = readEjsWithIncludes(c.file);
   assert(
     content.includes(`data-eu-dropdown="${c.variant}"`),
     `File ${c.file} must declare data-eu-dropdown="${c.variant}" for ${c.selector}`
   );
 });
-console.log('  1. Static audit of 27 admin dropdown points: PASSED (all declared with proper variants)');
+console.log(`  1. Static audit of ${checks.length} admin dropdown points: PASSED (all declared with proper variants)`);
 
 // 2. Playwright Headless Runtime Tests
 (async () => {

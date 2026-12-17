@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import 'dotenv/config';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { chromium } from 'playwright';
 
 process.env.NODE_ENV = 'test';
 
 const { default: app } = await import('../app.js');
-const { default: pool, query, execute } = await import('../config/database.js');
-const { APP_CONFIG } = await import('../config/constants.js');
-const { getJwtSecret } = await import('../config/secrets.js');
+const { default: pool, execute } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
 const { clearSettingsCache } = await import('../middleware/settingsMiddleware.js');
+const { default: userModel } = await import('../models/userModel.js');
+const { default: sessionModel } = await import('../models/sessionModel.js');
 const { default: settingModel } = await import('../models/settingModel.js');
 const { default: productModel } = await import('../models/productModel.js');
 const { default: postModel } = await import('../models/postModel.js');
@@ -49,17 +50,34 @@ function attachPageMonitors(page, state) {
   });
 }
 
-async function resolveSuperadminPayload() {
-  const rows = await query(
-    "SELECT id, email, full_name AS name, role FROM users WHERE role = 'superadmin' ORDER BY id ASC LIMIT 1"
-  );
-  if (rows.length > 0) return rows[0];
-  return { id: 1, email: 'admin@euodoo.com', name: 'Super Administrator', role: 'superadmin' };
+async function createTempSuperadmin(cleanup) {
+  const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const email = `e2e-entity-seo-${suffix}@euodoo.local`;
+  const password = 'E2eEntitySeo!2026';
+  const passwordHash = await bcrypt.hash(password, 10);
+  const id = await userModel.create({
+    name: `E2E Entity SEO ${suffix}`,
+    email,
+    password_hash: passwordHash,
+    role: 'superadmin'
+  });
+  cleanup.userIds.push(id);
+  return { id, email, password };
 }
 
-async function addAuthCookie(context, baseUrl, userPayload) {
-  const token = jwt.sign(userPayload, getJwtSecret(), { expiresIn: '1h' });
-  await context.addCookies([{ name: APP_CONFIG.SESSION_COOKIE_NAME, value: token, url: baseUrl }]);
+async function loginViaUi(page, baseUrl, user) {
+  await page.goto(`${baseUrl}/admin/login`, { waitUntil: 'load' });
+  await page.locator('#email').fill(user.email);
+  await page.locator('#password').fill(user.password);
+  await Promise.all([
+    page.waitForURL(/\/admin\/dashboard$/),
+    page.locator('button[aria-label="Masuk ke Sistem"]').click()
+  ]);
+}
+
+async function clickPostTab(page, tabId) {
+  await page.locator(`button[data-tab="${tabId}"]`).click();
+  await page.locator(`#${tabId}.active`).waitFor({ state: 'visible' });
 }
 
 function getAllSeoSettingKeys() {
@@ -321,6 +339,7 @@ async function verifyProductEntitySeoFlow(adminPage, pubPage, baseUrl, companyNa
 }
 
 async function verifyPostDynamicPreviewAndPickers(page, companyName, runId) {
+  await clickPostTab(page, 'post-tab-pub');
   const coverUrl = await pickSingleMediaViaModal(page, '.btn-open-media-picker[data-target="post_image_url"]', '#post_image_url', 0);
   const slug = `artikel-e2e-seo-${runId}`;
 
@@ -328,6 +347,7 @@ async function verifyPostDynamicPreviewAndPickers(page, companyName, runId) {
   await page.locator('#title_en').fill(`Dynamic Test Article ${runId}`);
   await page.locator('#slug').fill(slug);
 
+  await clickPostTab(page, 'post-tab-seo');
   const panel = page.locator('[data-seo-preview-slot="post"]');
   assert.strictEqual(await panel.locator('[data-preview-title]').textContent(), `Artikel Uji Dinamis ${runId} | ${companyName}`);
   assert.strictEqual(await panel.locator('[data-preview-url]').textContent(), `euodoo.co.id/news/${slug}`);
@@ -349,6 +369,7 @@ async function verifyPostDynamicPreviewAndPickers(page, companyName, runId) {
 
 async function verifyPostEntitySeoFlow(adminPage, pubPage, baseUrl, companyName, runId, cleanup) {
   await adminPage.goto(`${baseUrl}/admin/posts/create`, { waitUntil: 'load' });
+  await clickPostTab(adminPage, 'post-tab-seo');
   await assertSeoWorkspaceResponsive(adminPage, '/admin/posts/create');
   await assertEntityCountersAndSubmitBlock(adminPage, 'button[aria-label="Simpan dan publikasikan artikel"]', '/admin/posts/create');
 
@@ -363,14 +384,22 @@ async function verifyPostEntitySeoFlow(adminPage, pubPage, baseUrl, companyName,
     descEn: `Custom English article meta description ${runId}.`
   };
 
+  await clickPostTab(adminPage, 'post-tab-pub');
   await adminPage.locator('#title_id').fill(titleId);
   await adminPage.locator('#title_en').fill(titleEn);
   await adminPage.locator('#slug').fill(slug);
+
+  await clickPostTab(adminPage, 'post-tab-content');
   await adminPage.evaluate(() => {
+    const html = '<p>Konten artikel E2E pengujian Entity SEO.</p>';
+    const tiny = window.tinymce?.get('content_id');
+    if (tiny) tiny.setContent(html);
     const cId = document.getElementById('content_id');
-    if (cId) cId.value = '<p>Konten artikel E2E pengujian Entity SEO.</p>';
+    if (cId) cId.value = html;
     if (window.tinymce) window.tinymce.triggerSave();
   });
+
+  await clickPostTab(adminPage, 'post-tab-seo');
   await adminPage.locator('#meta_title_id').fill(seoFx.titleId);
   await adminPage.locator('#meta_title_en').fill(seoFx.titleEn);
   await adminPage.locator('#meta_description_id').fill(seoFx.descId);
@@ -386,6 +415,7 @@ async function verifyPostEntitySeoFlow(adminPage, pubPage, baseUrl, companyName,
   cleanup.postIds.push(saved.id);
 
   await adminPage.goto(`${baseUrl}/admin/posts/${saved.id}/edit`, { waitUntil: 'load' });
+  await clickPostTab(adminPage, 'post-tab-seo');
   await assertSeoWorkspaceResponsive(adminPage, `/admin/posts/${saved.id}/edit`);
   assert.strictEqual(await adminPage.locator('#meta_title_id').inputValue(), seoFx.titleId);
   assert.strictEqual(await adminPage.locator('#meta_title_en').inputValue(), seoFx.titleEn);
@@ -449,12 +479,16 @@ async function verifySeoSettingsAndCapabilitiesRemoval(adminPage, pubPage, baseU
 
 async function cleanupCreatedEntities(cleanup) {
   for (const id of cleanup.productIds) {
-    await slugRedirectModel.deleteByEntity('product', id);
-    await productModel.delete(id);
+    await slugRedirectModel.deleteByEntity('product', id).catch(() => {});
+    await productModel.delete(id).catch(() => {});
   }
   for (const id of cleanup.postIds) {
-    await slugRedirectModel.deleteByEntity('post', id);
-    await postModel.delete(id);
+    await slugRedirectModel.deleteByEntity('post', id).catch(() => {});
+    await postModel.delete(id).catch(() => {});
+  }
+  for (const uid of cleanup.userIds) {
+    await sessionModel.deleteByUserId(uid).catch(() => {});
+    await userModel.delete(uid).catch(() => {});
   }
 }
 
@@ -463,21 +497,21 @@ async function runEntitySeoE2e() {
   const { server, baseUrl } = await startServer();
   const browser = await chromium.launch({ headless: true });
   const seoSnapshot = await snapshotSeoSettings();
-  const cleanup = { productIds: [], postIds: [] };
+  const cleanup = { productIds: [], postIds: [], userIds: [] };
   const state = { consoleErrors: [], pageErrors: [], assetErrors: [], allowHttpErrorStatus: null };
   const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const pubContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 
   try {
-    const [superuser, allSettings] = await Promise.all([resolveSuperadminPayload(), settingModel.getAll()]);
+    const [tempAdmin, allSettings] = await Promise.all([createTempSuperadmin(cleanup), settingModel.getAll()]);
     const companyName = allSettings.company_name || 'PT Euodoo Plastic';
     const runId = Date.now();
-    await addAuthCookie(adminContext, baseUrl, superuser);
 
     const adminPage = await adminContext.newPage();
     const pubPage = await pubContext.newPage();
     attachPageMonitors(adminPage, state);
     attachPageMonitors(pubPage, state);
+    await loginViaUi(adminPage, baseUrl, tempAdmin);
 
     await verifyProductEntitySeoFlow(adminPage, pubPage, baseUrl, companyName, runId, cleanup);
     console.log('  [PASS] Product Add/Edit Entity SEO (2-col->1-col, 70/160 block, live fallback, isolated OG picker, Bug A1 & public meta)');
@@ -498,7 +532,9 @@ async function runEntitySeoE2e() {
     await adminContext.close();
     await pubContext.close();
     await browser.close();
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
     await pool.end();
   }
 }

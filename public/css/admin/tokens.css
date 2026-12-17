@@ -100,4 +100,11 @@
   --eu-dd-panel-max-height: 260px;
   --focus-ring: 0 0 0 3px rgba(0, 117, 90, 0.25);
   --z-dropdown: 1010;
+
+  /* Admin Hero Banner Preview Tokens (.adm-hbn-*) */
+  --adm-hbn-surface-dark: #071f17;
+  --adm-hbn-ambient-green: #124536;
+  --adm-hbn-top-scrim: linear-gradient(180deg, rgba(11, 40, 30, 0.72) 0%, rgba(11, 40, 30, 0.56) 58%, rgba(11, 40, 30, 0) 100%);
+  --adm-hbn-text-shadow: 0 2px 14px rgba(7, 31, 23, 0.60), 0 1px 4px rgba(0, 0, 0, 0.45);
+  --adm-hbn-tag-color: #d1ecb9;
 }

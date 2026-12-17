@@ -16,7 +16,6 @@ import * as settingService from '../services/settingService.js';
 import { applyLogoUpdates, applyFaviconUpdates } from '../services/settingMediaService.js';
 import { validateFooterDescriptions, parseAndValidateFooterNavLinks } from '../services/settingFooterService.js';
 import {
-  normalizeOverlayOpacity,
   isSafeActionUrl,
   updatePageHeroBanner
 } from '../services/pageHeroBannerService.js';
@@ -271,15 +270,6 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
   });
 
   describe('3. pageHeroBannerService & pageHeroBannerController (T-365)', () => {
-    it('3a. normalizeOverlayOpacity clamps 0..1, falls back to 0.60, and preserves 0', () => {
-      assert.equal(normalizeOverlayOpacity('0'), 0);
-      assert.equal(normalizeOverlayOpacity(0), 0);
-      assert.equal(normalizeOverlayOpacity('-0.5'), 0);
-      assert.equal(normalizeOverlayOpacity('1.7'), 1);
-      assert.equal(normalizeOverlayOpacity('not-a-num'), 0.6);
-      assert.equal(normalizeOverlayOpacity(''), 0.6);
-    });
-
     it('3b. isSafeActionUrl blocks javascript:, data:, and protocol-relative // URLs', () => {
       assert.equal(isSafeActionUrl('/products', true), true);
       assert.equal(isSafeActionUrl('#contact', true), true);
@@ -289,7 +279,7 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
       assert.equal(isSafeActionUrl('//evil.com/x', true), false);
     });
 
-    it('3c. updatePageHeroBanner validates pageKey/URLs and preserves overlay_opacity=0', async () => {
+    it('3c. updatePageHeroBanner validates pageKey/URLs, omits overlay_opacity, and controller redirects with active tab', async () => {
       let updated = null;
       const mockModel = {
         async updateByPageKey(key, data) { updated = { key, data }; return true; }
@@ -306,13 +296,36 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
 
       const ok = await updatePageHeroBanner(
         'products',
-        { title_id: ' Produk ', overlay_opacity: '0', cta_url: '/contact', is_active: '1' },
+        { title_id: ' Produk ', overlay_opacity: '0.5', cta_url: '/contact', is_active: '1' },
         null,
         { pageHeroBannerModel: mockModel }
       );
       assert.equal(ok.status, 'ok');
       assert.equal(updated.key, 'products');
-      assert.equal(updated.data.overlay_opacity, 0);
+      assert.equal(updated.data.title_id, 'Produk');
+      assert.equal(updated.data.cta_url, '/contact');
+      assert.equal(updated.data.is_active, 1);
+      assert.equal(Object.hasOwn(updated.data, 'overlay_opacity'), false);
+
+      const origUpdate = pageHeroBannerModel.updateByPageKey;
+      let controllerPayload = null;
+      pageHeroBannerModel.updateByPageKey = async (key, data) => {
+        controllerPayload = { key, data };
+        return true;
+      };
+      const resRedirect = createMockRes();
+      try {
+        await pageHeroBannerController.update(
+          { params: { pageKey: 'products' }, body: { title_id: 'Produk', cta_url: '/contact', is_active: '1' }, user: { email: 'a@b.com' } },
+          resRedirect
+        );
+      } finally {
+        pageHeroBannerModel.updateByPageKey = origUpdate;
+      }
+      assert.equal(controllerPayload.key, 'products');
+      assert.equal(Object.hasOwn(controllerPayload.data, 'overlay_opacity'), false);
+      assert.equal(resRedirect.redirectedTo.includes('success='), true);
+      assert.equal(resRedirect.redirectedTo.includes('&tab=hbn-tab-products'), true);
     });
 
     it('3d. pageHeroBannerController.update returns generic error on DB exception', async () => {
@@ -321,7 +334,7 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
       const res = createMockRes();
       try {
         await pageHeroBannerController.update(
-          { params: { pageKey: 'about' }, body: { title_id: 'About', overlay_opacity: '0.5' }, user: { email: 'a@b.com' } },
+          { params: { pageKey: 'about' }, body: { title_id: 'About' }, user: { email: 'a@b.com' } },
           res
         );
       } finally {
@@ -329,6 +342,7 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
       }
       assert.equal(res.redirectedTo.includes('SQL'), false);
       assert.equal(decodeURIComponent(res.redirectedTo).includes('Gagal memperbarui hero banner.'), true);
+      assert.equal(res.redirectedTo.includes('&tab=hbn-tab-about'), true);
     });
   });
 

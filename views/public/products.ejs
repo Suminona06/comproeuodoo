@@ -3,40 +3,38 @@
 
 <% const lang = typeof currentLang !== 'undefined' ? currentLang : 'id'; %>
 <% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u); %>
-<% 
+<%
   const heroObj = typeof heroBanner !== 'undefined' && heroBanner && heroBanner.is_active ? heroBanner : null;
-  const userOpacity = heroObj && heroObj.overlay_opacity ? parseFloat(heroObj.overlay_opacity) : 0.35;
-  const midOpacity = Math.min(0.85, Math.max(0.40, (userOpacity * 1.85))).toFixed(2);
-  const edgeOpacity = Math.min(0.60, Math.max(0.15, (userOpacity * 1.00))).toFixed(2);
-  const heroBgAttr = heroObj && heroObj.image_url 
-    ? 'style' + `="background-image: url('${heroObj.image_url}'); --hero-scrim-mid: ${midOpacity}; --hero-scrim-edge: ${edgeOpacity};"` 
-    : '';
+  const hasHeroBg = Boolean(heroObj && heroObj.image_url);
 %>
 
 <main id="main-content">
-  <section class="page-hero <%= heroObj && heroObj.image_url ? 'page-hero--has-bg' : '' %>" <%- heroBgAttr %>>
-    <% if (heroObj && heroObj.image_url) { %>
+  <section class="page-hero <%= hasHeroBg ? 'page-hero--has-bg' : '' %>">
+    <% if (hasHeroBg) { %>
+      <img src="<%= heroObj.image_url %>" alt="" class="page-hero-bg-img" fetchpriority="high" decoding="async">
       <div class="page-hero-scrim" aria-hidden="true"></div>
     <% } %>
     <div class="container">
-      <div class="page-hero-content plp-hero-content">
-        <h1 class="page-hero-title">
-          <%= (heroObj && (lang === 'en' ? heroObj.title_en : heroObj.title_id))
-              ? (lang === 'en' ? heroObj.title_en : heroObj.title_id)
-              : t('products.hero_default_title') %>
-        </h1>
-        <p class="page-hero-desc">
-          <%= (heroObj && (lang === 'en' ? heroObj.subtitle_en : heroObj.subtitle_id))
-              ? (lang === 'en' ? heroObj.subtitle_en : heroObj.subtitle_id)
-              : t('products.hero_default_desc') %>
-        </p>
-        <% if (heroObj && heroObj.cta_url && (lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id)) { %>
-          <div class="page-hero-cta-wrap plp-hero-cta-wrap">
-            <a href="<%= toLocalePath(heroObj.cta_url) %>" class="btn btn-primary">
-              <%= lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id %>
-            </a>
-          </div>
-        <% } %>
+      <div class="page-hero-inner">
+        <div class="page-hero-content plp-hero-content">
+          <h1 class="page-hero-title">
+            <%= (heroObj && (lang === 'en' ? heroObj.title_en : heroObj.title_id))
+                ? (lang === 'en' ? heroObj.title_en : heroObj.title_id)
+                : t('products.hero_default_title') %>
+          </h1>
+          <p class="page-hero-desc">
+            <%= (heroObj && (lang === 'en' ? heroObj.subtitle_en : heroObj.subtitle_id))
+                ? (lang === 'en' ? heroObj.subtitle_en : heroObj.subtitle_id)
+                : t('products.hero_default_desc') %>
+          </p>
+          <% if (heroObj && heroObj.cta_url && (lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id)) { %>
+            <div class="page-hero-cta-wrap plp-hero-cta-wrap">
+              <a href="<%= toLocalePath(heroObj.cta_url) %>" class="btn btn-primary">
+                <%= lang === 'en' ? heroObj.cta_text_en : heroObj.cta_text_id %>
+              </a>
+            </div>
+          <% } %>
+        </div>
       </div>
     </div>
   </section>

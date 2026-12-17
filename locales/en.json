@@ -442,5 +442,20 @@
     "check_readability_transition_words": "Transition Words",
     "check_readability_passive_voice": "Passive Voice",
     "check_readability_consecutive_sentences": "Consecutive Sentence Starts"
+  },
+  "admin_post_tabs": {
+    "nav_aria": "Article form sections",
+    "pub_info": "1. Publishing & Info",
+    "content_bilingual": "2. Article Content (ID/EN)",
+    "seo_og": "3. SEO & Open Graph",
+    "sticky_hint": "All 3 tabs are saved together in one click."
+  },
+  "admin_hero_tabs": {
+    "nav_aria": "Select hero banner page",
+    "about": "About Us",
+    "products": "Product Catalog",
+    "news": "News & Articles",
+    "contact": "Contact & RFQ",
+    "subtitle": "Manage background images, bilingual headlines, subtitles, and CTA buttons for the 4 main public pages."
   }
 }

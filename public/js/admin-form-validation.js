@@ -248,16 +248,72 @@
   }
 
   /**
-   * Automatically open the tab containing the error field if it's hidden
+   * Automatically open the tab(s) containing the error field if hidden
    */
   function ensureFieldVisible(field) {
-    // Check for about tabs / home-content tabs (.about-tab-pane)
-    const tabPane = field.closest('.about-tab-pane, .tab-pane, [role="tabpanel"]');
-    if (tabPane && tabPane.id) {
+    const panes = [];
+    let current = field;
+    while (current) {
+      const tabPane = current.closest('.about-tab-pane, .tab-pane, [role="tabpanel"]');
+      if (!tabPane) break;
+      panes.unshift(tabPane);
+      current = tabPane.parentElement;
+    }
+
+    panes.forEach(tabPane => {
+      if (!tabPane.id) return;
       const tabBtn = document.querySelector(`.about-tab-btn[data-tab="${tabPane.id}"], button[data-tab="${tabPane.id}"], [aria-controls="${tabPane.id}"]`);
-      if (tabBtn && !tabBtn.classList.contains('active')) {
+      if (!tabBtn) return;
+      const isInactive = tabPane.hidden ||
+        (tabPane.classList.contains('about-tab-pane') && !tabPane.classList.contains('active')) ||
+        (!tabBtn.classList.contains('active') && tabBtn.getAttribute('aria-selected') !== 'true');
+      if (isInactive) {
         tabBtn.click();
       }
+    });
+  }
+
+  function focusTinyMceField(field) {
+    if (!window.tinymce || !field.id) return false;
+    const editor = tinymce.get(field.id);
+    if (!editor) return false;
+
+    const container = typeof editor.getContainer === 'function' ? editor.getContainer() : null;
+    const toxWrapper = (container && container.closest('.tox-tinymce')) || container || field.parentElement?.querySelector('.tox-tinymce');
+    if (toxWrapper && typeof toxWrapper.scrollIntoView === 'function') {
+      toxWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (typeof editor.focus === 'function') {
+      editor.focus();
+    }
+    return true;
+  }
+
+  function resolveFocusableErrorTarget(field) {
+    if (field.type === 'hidden') {
+      const mediaPicker = field.closest('.media-picker-component');
+      if (mediaPicker) {
+        return mediaPicker.querySelector('.btn-open-media-picker, button:not([disabled])') || mediaPicker;
+      }
+    }
+    const dd = field.closest('.eu-dd') || (field.id && document.querySelector(`.eu-dd[data-dropdown-id="${field.id}"]`));
+    return dd ? dd.querySelector('.eu-dd-trigger') : field;
+  }
+
+  /**
+   * Scroll to and focus the first invalid field (supporting TinyMCE, Media Picker, and .eu-dd)
+   */
+  function focusInvalidField(firstErrorField) {
+    try {
+      if (focusTinyMceField(firstErrorField)) return;
+      const targetFocus = resolveFocusableErrorTarget(firstErrorField);
+      if (!targetFocus) return;
+      targetFocus.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (typeof targetFocus.focus === 'function') {
+        targetFocus.focus();
+      }
+    } catch (_e) {
+      // Fallback
     }
   }
 
@@ -310,23 +366,27 @@
 
     if (!isValid && firstErrorField) {
       ensureFieldVisible(firstErrorField);
-      setTimeout(() => {
-        try {
-          const dd = firstErrorField.closest('.eu-dd') || (firstErrorField.id && document.querySelector(`.eu-dd[data-dropdown-id="${firstErrorField.id}"]`));
-          const targetFocus = dd ? dd.querySelector('.eu-dd-trigger') : firstErrorField;
-          if (targetFocus) {
-            targetFocus.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (typeof targetFocus.focus === 'function') {
-              targetFocus.focus();
-            }
-          }
-        } catch (e) {
-          // Fallback
-        }
-      }, 60);
+      setTimeout(() => focusInvalidField(firstErrorField), 60);
     }
 
     return isValid;
+  }
+
+  function bindTinyMceLiveRevalidation(editor) {
+    if (!editor || editor._admValidationBound) return;
+    editor._admValidationBound = true;
+    editor.on('input change keyup', () => {
+      const textarea = document.getElementById(editor.id);
+      if (textarea && textarea.getAttribute('data-had-error') === 'true') {
+        const result = validateField(textarea);
+        if (result.valid) {
+          clearFieldError(textarea);
+          textarea.removeAttribute('data-had-error');
+        } else {
+          showFieldError(textarea, result.message);
+        }
+      }
+    });
   }
 
   /**
@@ -349,22 +409,15 @@
     form.addEventListener('input', handleLiveInput);
     form.addEventListener('change', handleLiveInput);
 
-    // TinyMCE live binding if initialized later
+    // TinyMCE live binding (existing and future editors)
     if (window.tinymce) {
-      tinymce.on('AddEditor', (e) => {
-        e.editor.on('input change keyup', () => {
-          const textarea = document.getElementById(e.editor.id);
-          if (textarea && textarea.getAttribute('data-had-error') === 'true') {
-            const result = validateField(textarea);
-            if (result.valid) {
-              clearFieldError(textarea);
-              textarea.removeAttribute('data-had-error');
-            } else {
-              showFieldError(textarea, result.message);
-            }
-          }
-        });
-      });
+      if (Array.isArray(tinymce.editors)) {
+        tinymce.editors.forEach(bindTinyMceLiveRevalidation);
+      }
+      if (!form._admTinymceAddBound) {
+        form._admTinymceAddBound = true;
+        tinymce.on('AddEditor', (e) => bindTinyMceLiveRevalidation(e.editor));
+      }
     }
   }
 

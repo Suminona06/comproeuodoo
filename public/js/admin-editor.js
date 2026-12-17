@@ -75,6 +75,31 @@
     });
   }
 
+  function refreshVisibleTinyMceEditors(pane) {
+    if (typeof tinymce === 'undefined') return;
+    ['content_id', 'content_en'].forEach((id) => {
+      const editor = tinymce.get(id);
+      if (!editor || typeof editor.getContainer !== 'function') return;
+      const container = editor.getContainer();
+      if (!container || (pane && !pane.contains(container))) return;
+      if (parseInt(container.style.height, 10) !== 480) {
+        container.style.height = '480px';
+      }
+    });
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  function bindTabChangeResize() {
+    document.addEventListener('admin:tab-changed', (e) => {
+      if (e.detail?.tabId !== 'post-tab-content') return;
+      const pane = e.detail.pane || document.getElementById('post-tab-content');
+      refreshVisibleTinyMceEditors(pane);
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => refreshVisibleTinyMceEditors(pane));
+      }
+    });
+  }
+
   function initArticleEditors() {
     if (typeof tinymce === 'undefined') {
       return;
@@ -217,6 +242,8 @@
         }
       });
     });
+
+    bindTabChangeResize();
   }
 
   if (document.readyState === 'loading') {

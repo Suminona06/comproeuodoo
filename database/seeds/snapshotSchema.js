@@ -78,7 +78,7 @@ export const SNAPSHOT_TABLES = [
     orderBy: 'id ASC',
     columns: [
       'page_key', 'title_id', 'title_en', 'subtitle_id', 'subtitle_en', 'image_url',
-      'overlay_opacity', 'cta_text_id', 'cta_text_en', 'cta_url', 'is_active'
+      'cta_text_id', 'cta_text_en', 'cta_url', 'is_active'
     ],
     conflictKey: 'page_key'
   },
