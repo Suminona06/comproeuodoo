@@ -4,17 +4,21 @@ import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
 import { buildSessionClearCookieOptions } from '../config/session.js';
 import { getJwtSecret } from '../config/secrets.js';
+import { BCRYPT_SALT_ROUNDS } from '../config/constants.js';
+import logger from '../utils/logger.js';
+import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
+import { loginSchema, changePasswordSchema } from '../validators/authUserSchemas.js';
 
 export const MAX_FAILED_ATTEMPTS = 5;
-export const MIN_PASSWORD_LENGTH = 8;
-const BCRYPT_SALT_ROUNDS = 10;
+export { MIN_PASSWORD_LENGTH };
 const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const LOCK_DURATION_MINUTES = 15;
-const DUMMY_PASSWORD_HASH = '$2a$10$WVVoC0hxC/6G.OscfohjI.OybwUxe33EOG8PgPDM5vyaFEmWpnsSa';
+export const DUMMY_PASSWORD_HASH = '$2a$12$Y2vjbeh1x.pweS4RrHinRu9A3LdL9cpzgt4YGeMlBQH2QPbRLEqc2';
 const GENERIC_AUTH_ERROR = 'Kombinasi email atau kata sandi tidak valid.';
 
 const asString = (val) => (typeof val === 'string' ? val : '');
+const toBodyObject = (rawBody) => (rawBody && typeof rawBody === 'object' ? rawBody : {});
 
 export function getRemainingLockMinutes(lockedUntil, nowMs = Date.now()) {
   const diffMs = new Date(lockedUntil).getTime() - nowMs;
@@ -58,42 +62,26 @@ export function signAdminSessionToken(user, deps = {}) {
 }
 
 export function validateLoginInput(rawBody) {
-  const body = rawBody || {};
-  const email = asString(body.email).trim().toLowerCase();
-  const password = asString(body.password);
-  if (!email || !password) {
-    return { error: 'Email dan kata sandi wajib diisi.' };
+  const result = parseWithSchema(loginSchema, toBodyObject(rawBody), 'Email dan kata sandi wajib diisi.');
+  if (!result.success) {
+    return { error: result.error };
   }
-  return { email, password };
-}
-
-function hasBlankPassword(currentPassword, newPassword, confirmPassword) {
-  return !currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim();
-}
-
-function isTooShortPassword(value) {
-  return value.length < MIN_PASSWORD_LENGTH || value.trim().length < MIN_PASSWORD_LENGTH;
+  return result.data;
 }
 
 export function validatePasswordChangeInput(rawBody) {
-  const body = rawBody || {};
-  const currentPassword = asString(body.current_password);
-  const newPassword = asString(body.new_password);
-  const confirmPassword = asString(body.confirm_password);
-
-  if (hasBlankPassword(currentPassword, newPassword, confirmPassword)) {
-    return { error: 'Semua kolom kata sandi wajib diisi.' };
+  const result = parseWithSchema(
+    changePasswordSchema,
+    toBodyObject(rawBody),
+    'Semua kolom kata sandi wajib diisi.'
+  );
+  if (!result.success) {
+    return { error: result.error };
   }
-  if (isTooShortPassword(newPassword)) {
-    return { error: 'Kata sandi baru minimal harus 8 karakter.' };
-  }
-  if (newPassword !== confirmPassword) {
-    return { error: 'Konfirmasi kata sandi baru tidak sesuai.' };
-  }
-  if (newPassword === currentPassword) {
-    return { error: 'Kata sandi baru tidak boleh sama dengan kata sandi lama.' };
-  }
-  return { currentPassword, newPassword };
+  return {
+    currentPassword: result.data.current_password,
+    newPassword: result.data.new_password
+  };
 }
 
 async function resetExpiredLockIfNeeded(model, user) {
@@ -129,6 +117,34 @@ async function findUserByEmail(model, userEmail) {
   return await model.findByEmail(normalizedEmail);
 }
 
+export function needsPasswordRehash(passwordHash, hasher = bcrypt) {
+  if (typeof passwordHash !== 'string' || !passwordHash || !hasher || typeof hasher.getRounds !== 'function') {
+    return false;
+  }
+  const rounds = hasher.getRounds(passwordHash);
+  return Number.isFinite(rounds) && rounds < BCRYPT_SALT_ROUNDS;
+}
+
+async function upgradePasswordHashIfNeeded(model, hasher, user, plainPassword) {
+  if (!hasher || typeof hasher.hash !== 'function' || !model || typeof model.updatePassword !== 'function') {
+    return false;
+  }
+  try {
+    if (!needsPasswordRehash(user.password_hash, hasher)) {
+      return false;
+    }
+    const upgradedHash = await hasher.hash(plainPassword, BCRYPT_SALT_ROUNDS);
+    await model.updatePassword(user.id, upgradedHash);
+    return true;
+  } catch (err) {
+    logger.warn('Transparent bcrypt rehash gagal; login tetap dilanjutkan.', {
+      userId: user.id,
+      message: err.message
+    });
+    return false;
+  }
+}
+
 export async function authenticateAdmin(rawBody, deps = {}) {
   const model = deps.userModel || userModel;
   const hasher = deps.bcrypt || bcrypt;
@@ -162,6 +178,7 @@ export async function authenticateAdmin(rawBody, deps = {}) {
   }
 
   await model.resetFailedAttempts(user.id);
+  await upgradePasswordHashIfNeeded(model, hasher, user, input.password);
   return {
     status: 'ok',
     user
@@ -204,6 +221,8 @@ export async function changeAdminPassword(userEmail, rawBody, deps = {}) {
 export default {
   MAX_FAILED_ATTEMPTS,
   MIN_PASSWORD_LENGTH,
+  DUMMY_PASSWORD_HASH,
+  needsPasswordRehash,
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
   buildSessionClearCookieOptions,

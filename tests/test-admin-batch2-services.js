@@ -45,6 +45,28 @@ import {
   deleteInquiry,
   getInquiryCsvExportPayload
 } from '../services/inquiryService.js';
+import {
+  AppValidationError,
+  isSafeClientError,
+  resolveAdminErrorMessage,
+  resolveAdminErrorStatus
+} from '../utils/adminError.js';
+import { mediaFilter, processAndSaveImage, saveVideoFile } from '../middleware/uploadMiddleware.js';
+import inquiryController from '../controllers/admin/inquiryController.js';
+import mediaController from '../controllers/admin/mediaController.js';
+import bannerController from '../controllers/admin/bannerController.js';
+import brandController from '../controllers/admin/brandController.js';
+import aboutController from '../controllers/admin/aboutController.js';
+import homeContentController from '../controllers/admin/homeContentController.js';
+import inquiryModel from '../models/inquiryModel.js';
+import mediaModel from '../models/mediaModel.js';
+import bannerModel from '../models/bannerModel.js';
+import brandModel from '../models/brandModel.js';
+import settingModel from '../models/settingModel.js';
+import aboutModel from '../models/aboutModel.js';
+import aboutTimelineModel from '../models/aboutTimelineModel.js';
+import homeContentModel from '../models/homeContentModel.js';
+import storage from '../config/storage.js';
 
 describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
   describe('1. authService (A1 & Keputusan 3 Opsi a)', () => {
@@ -614,6 +636,312 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       );
       assert.equal(csvPayload.filename, 'inquiries-rfq-euodoo-2026-11-19.csv');
       assert.equal(csvPayload.columns.length, 12);
+    });
+  });
+
+  describe('5. adminError, uploadMiddleware, inquiryController & mediaController error masking (T-599)', () => {
+    it('5a. utils/adminError.js distinguishes safe client errors (400) from system errors (500)', () => {
+      const valErr = new AppValidationError('Format berkas tidak valid.');
+      assert.equal(valErr.isValidationError, true);
+      assert.equal(valErr.statusCode, 400);
+      assert.equal(isSafeClientError(valErr), true);
+      assert.equal(resolveAdminErrorStatus(valErr), 400);
+      assert.equal(resolveAdminErrorMessage(valErr, 'Fallback.'), 'Format berkas tidak valid.');
+      assert.equal(resolveAdminErrorMessage(valErr, 'Fallback.', 'Gagal: '), 'Gagal: Format berkas tidak valid.');
+
+      const settingErr = new Error('Bobot harus 100%');
+      settingErr.name = 'SettingValidationError';
+      assert.equal(isSafeClientError(settingErr), true);
+      assert.equal(resolveAdminErrorStatus(settingErr), 400);
+
+      const multerErr = new Error('File too large');
+      multerErr.name = 'MulterError';
+      multerErr.code = 'LIMIT_FILE_SIZE';
+      assert.equal(isSafeClientError(multerErr), true);
+      assert.equal(resolveAdminErrorStatus(multerErr), 400);
+      assert.equal(resolveAdminErrorMessage(multerErr, 'Fallback.').includes('Ukuran berkas'), true);
+
+      const dbErr = new Error('ER_ACCESS_DENIED_ERROR: secret_table');
+      assert.equal(isSafeClientError(dbErr), false);
+      assert.equal(resolveAdminErrorStatus(dbErr), 500);
+      assert.equal(resolveAdminErrorMessage(dbErr, 'Gagal memproses data.'), 'Gagal memproses data.');
+    });
+
+    it('5b. uploadMiddleware marks controlled upload validation errors with AppValidationError', async () => {
+      await new Promise((resolve) => {
+        mediaFilter({}, { originalname: 'evil.svg', mimetype: 'image/svg+xml' }, (err) => {
+          assert.equal(err instanceof AppValidationError, true);
+          assert.equal(err.isValidationError, true);
+          assert.equal(err.statusCode, 400);
+          resolve();
+        });
+      });
+
+      await assert.rejects(
+        () => processAndSaveImage(Buffer.from('<svg/>'), 'media', 'bad.svg', 'image/svg+xml'),
+        (err) => err instanceof AppValidationError && err.isValidationError === true
+      );
+      await assert.rejects(
+        () => saveVideoFile(Buffer.from('not-mp4'), 'bad.mp4', 'banners', 'video/mp4'),
+        (err) => err instanceof AppValidationError && err.isValidationError === true
+      );
+    });
+
+    it('5c. inquiryController masks DB err.message on updateStatus and destroy', async () => {
+      const origUpdate = inquiryModel.updateStatus;
+      const origFind = inquiryModel.findById;
+      inquiryModel.updateStatus = async () => { throw new Error('SQLSTATE[42S22] secret column'); };
+      inquiryModel.findById = async () => { throw new Error('ECONNREFUSED 127.0.0.1:3306'); };
+
+      const makeRes = () => ({
+        statusCode: 200,
+        jsonPayload: null,
+        redirectedTo: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.jsonPayload = body; return this; },
+        redirect(url) { this.redirectedTo = url; return this; }
+      });
+
+      try {
+        const resUpd = makeRes();
+        await inquiryController.updateStatus(
+          { params: { id: '1' }, body: { status: 'dibaca' }, headers: { accept: 'application/json' } },
+          resUpd
+        );
+        assert.equal(resUpd.statusCode, 500);
+        assert.equal(resUpd.jsonPayload.success, false);
+        assert.equal(resUpd.jsonPayload.message, 'Gagal memperbarui status inquiry.');
+
+        const resDel = makeRes();
+        await inquiryController.destroy(
+          { params: { id: '1' }, headers: { accept: 'application/json' } },
+          resDel
+        );
+        assert.equal(resDel.statusCode, 500);
+        assert.equal(resDel.jsonPayload.success, false);
+        assert.equal(resDel.jsonPayload.message, 'Gagal menghapus inquiry.');
+      } finally {
+        inquiryModel.updateStatus = origUpdate;
+        inquiryModel.findById = origFind;
+      }
+    });
+
+    it('5d. mediaController masks system errors (500) and maps AppValidationError (400)', async () => {
+      const origFindAll = mediaModel.findAll;
+      const origFindById = mediaModel.findById;
+      const origCheckUsage = mediaModel.checkUsage;
+      const origSave = storage.save;
+
+      const makeRes = () => ({
+        statusCode: 200,
+        jsonPayload: null,
+        redirectedTo: null,
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.jsonPayload = body; return this; },
+        redirect(url) { this.redirectedTo = url; return this; }
+      });
+
+      try {
+        mediaModel.findAll = async () => { throw new Error('SELECT * FROM media failed'); };
+        const resList = makeRes();
+        await mediaController.apiList({ query: {} }, resList);
+        assert.equal(resList.statusCode, 500);
+        assert.equal(resList.jsonPayload.success, false);
+        assert.equal(resList.jsonPayload.message.includes('SELECT'), false);
+
+        mediaModel.findById = async () => { throw new Error('ENOENT /var/www/secret'); };
+        const resDestroy = makeRes();
+        await mediaController.destroy(
+          { params: { id: '1' }, query: {}, headers: { accept: 'application/json' } },
+          resDestroy
+        );
+        assert.equal(resDestroy.statusCode, 500);
+        assert.equal(resDestroy.jsonPayload.message, 'Gagal menghapus media.');
+
+        mediaModel.checkUsage = async () => { throw new Error('ER_BAD_FIELD_ERROR internal'); };
+        const resUsage = makeRes();
+        await mediaController.apiCheckUsage({ body: { file_url: '/uploads/a.webp' }, query: {} }, resUsage);
+        assert.equal(resUsage.statusCode, 500);
+        assert.equal(resUsage.jsonPayload.success, false);
+        assert.equal(resUsage.jsonPayload.message.includes('ER_BAD_FIELD_ERROR'), false);
+
+        const resApiUploadVal = makeRes();
+        await mediaController.apiUpload(
+          { file: { mimetype: 'video/mp4', originalname: 'bad.mp4', buffer: Buffer.from('not-mp4') }, user: { id: 1 } },
+          resApiUploadVal
+        );
+        assert.equal(resApiUploadVal.statusCode, 400);
+        assert.equal(resApiUploadVal.jsonPayload.success, false);
+        assert.equal(resApiUploadVal.jsonPayload.message.includes('Gagal mengunggah media: '), true);
+
+        storage.save = async () => { throw new Error('EACCES /root/uploads/fail'); };
+        const resUploadSys = makeRes();
+        await mediaController.upload(
+          { file: { mimetype: 'image/png', originalname: 'a.png', buffer: Buffer.from('x') }, user: { id: 1 } },
+          resUploadSys
+        );
+        assert.equal(resUploadSys.redirectedTo.includes('EACCES'), false);
+        assert.equal(decodeURIComponent(resUploadSys.redirectedTo).includes('Gagal mengunggah media.'), true);
+      } finally {
+        mediaModel.findAll = origFindAll;
+        mediaModel.findById = origFindById;
+        mediaModel.checkUsage = origCheckUsage;
+        storage.save = origSave;
+      }
+    });
+  });
+
+  describe('6. banner, brand, about & homeContent controller error masking (T-600)', () => {
+    const makeMockRes = () => ({
+      locals: {},
+      statusCode: 200,
+      jsonPayload: null,
+      redirectedTo: null,
+      rendered: null,
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.jsonPayload = body; return this; },
+      redirect(url) { this.redirectedTo = url; return this; },
+      render(view, data) { this.rendered = { view, data }; return this; }
+    });
+
+    it('6a. bannerController masks system errors and preserves AppValidationError on store & update', async () => {
+      const origCreate = bannerModel.create;
+      const origFindById = bannerModel.findById;
+
+      try {
+        bannerModel.create = async () => { throw new Error('ER_DUP_ENTRY secret_banners'); };
+        const resStoreDb = makeMockRes();
+        await bannerController.store(
+          { body: { title_id: 'Hero', media_type: 'image', file_url: '/uploads/hero.webp' } },
+          resStoreDb
+        );
+        assert.equal(resStoreDb.redirectedTo.includes('ER_DUP_ENTRY'), false);
+        assert.equal(decodeURIComponent(resStoreDb.redirectedTo), '/admin/banners?error=Gagal menyimpan banner.');
+
+        bannerModel.create = async () => { throw new AppValidationError('Format media tidak valid.'); };
+        const resStoreVal = makeMockRes();
+        await bannerController.store(
+          { body: { title_id: 'Hero', media_type: 'image', file_url: '/uploads/hero.webp' } },
+          resStoreVal
+        );
+        assert.equal(
+          decodeURIComponent(resStoreVal.redirectedTo),
+          '/admin/banners?error=Gagal menyimpan banner: Format media tidak valid.'
+        );
+
+        bannerModel.findById = async () => { throw new Error('SQLSTATE[42S22] secret'); };
+        const resUpdateDb = makeMockRes();
+        await bannerController.update({ params: { id: '1' }, body: {} }, resUpdateDb);
+        assert.equal(resUpdateDb.redirectedTo.includes('SQLSTATE'), false);
+        assert.equal(decodeURIComponent(resUpdateDb.redirectedTo), '/admin/banners?error=Gagal memperbarui banner.');
+      } finally {
+        bannerModel.create = origCreate;
+        bannerModel.findById = origFindById;
+      }
+    });
+
+    it('6b. brandController masks DB errors and resolves status/message on updateSectionTitle, store & toggleStatus', async () => {
+      const origUpdateMany = settingModel.updateMany;
+      const origCreate = brandModel.create;
+      const origFindById = brandModel.findById;
+
+      try {
+        settingModel.updateMany = async () => { throw new Error('ECONNREFUSED 127.0.0.1:3306'); };
+        const resTitle = makeMockRes();
+        await brandController.updateSectionTitle({ body: { home_brand_title_id: 'Merek' } }, resTitle);
+        assert.equal(resTitle.redirectedTo.includes('ECONNREFUSED'), false);
+        assert.equal(
+          decodeURIComponent(resTitle.redirectedTo),
+          '/admin/brands?error=Gagal memperbarui judul section merek.'
+        );
+
+        brandModel.create = async () => { throw new Error('ER_ACCESS_DENIED_ERROR'); };
+        const resStoreDb = makeMockRes();
+        await brandController.store({ body: { name: 'Brand A' } }, resStoreDb);
+        assert.equal(resStoreDb.statusCode, 500);
+        assert.equal(resStoreDb.rendered.view, 'admin/brands/create');
+        assert.equal(resStoreDb.rendered.data.error, 'Gagal menyimpan merek.');
+
+        brandModel.create = async () => { throw new AppValidationError('Logo wajib WebP.'); };
+        const resStoreVal = makeMockRes();
+        await brandController.store({ body: { name: 'Brand A' } }, resStoreVal);
+        assert.equal(resStoreVal.statusCode, 400);
+        assert.equal(resStoreVal.rendered.data.error, 'Gagal menyimpan merek: Logo wajib WebP.');
+
+        brandModel.findById = async () => { throw new Error('SELECT * FROM brands'); };
+        const resToggleJson = makeMockRes();
+        await brandController.toggleStatus(
+          { params: { id: '1' }, headers: { accept: 'application/json' } },
+          resToggleJson
+        );
+        assert.equal(resToggleJson.statusCode, 500);
+        assert.deepEqual(resToggleJson.jsonPayload, {
+          success: false,
+          message: 'Gagal mengubah status merek.'
+        });
+      } finally {
+        settingModel.updateMany = origUpdateMany;
+        brandModel.create = origCreate;
+        brandModel.findById = origFindById;
+      }
+    });
+
+    it('6c. aboutController and homeContentController mask DB errors and preserve controlled validation messages', async () => {
+      const origTimelineFind = aboutTimelineModel.findById;
+      const origAboutUpdate = aboutModel.updateAboutData;
+      const origHomeUpdate = homeContentModel.updateHomeContent;
+
+      try {
+        aboutTimelineModel.findById = async () => { throw new Error('DB timeline fail'); };
+        const resTabJson = makeMockRes();
+        await aboutController.deleteTimeline(
+          { params: { id: '1' }, xhr: true, headers: { accept: 'application/json' } },
+          resTabJson
+        );
+        assert.equal(resTabJson.statusCode, 500);
+        assert.deepEqual(resTabJson.jsonPayload, {
+          success: false,
+          message: 'Gagal memproses perubahan data.'
+        });
+
+        aboutTimelineModel.findById = async () => { throw new AppValidationError('Timeline terkunci.'); };
+        const resTabVal = makeMockRes();
+        await aboutController.deleteTimeline(
+          { params: { id: '1' }, xhr: true, headers: { accept: 'application/json' } },
+          resTabVal
+        );
+        assert.equal(resTabVal.statusCode, 400);
+        assert.deepEqual(resTabVal.jsonPayload, { success: false, message: 'Timeline terkunci.' });
+
+        aboutModel.updateAboutData = async () => { throw new Error('SQL leak about'); };
+        const resAboutDb = makeMockRes();
+        await aboutController.update({ body: {} }, resAboutDb);
+        assert.equal(resAboutDb.redirectedTo.includes('SQL'), false);
+        assert.equal(decodeURIComponent(resAboutDb.redirectedTo), '/admin/about?error=Gagal memperbarui konten.');
+
+        const settingErr = new Error('Nilai wajib tepat 100%');
+        settingErr.name = 'SettingValidationError';
+        aboutModel.updateAboutData = async () => { throw settingErr; };
+        const resAboutVal = makeMockRes();
+        await aboutController.update({ body: {} }, resAboutVal);
+        assert.equal(
+          decodeURIComponent(resAboutVal.redirectedTo),
+          '/admin/about?error=Gagal memperbarui konten: Nilai wajib tepat 100%'
+        );
+
+        homeContentModel.updateHomeContent = async () => { throw new Error('ER_NO_SUCH_TABLE'); };
+        const resHomeDb = makeMockRes();
+        await homeContentController.update({ body: {} }, resHomeDb);
+        assert.equal(resHomeDb.redirectedTo.includes('ER_NO_SUCH_TABLE'), false);
+        assert.equal(
+          decodeURIComponent(resHomeDb.redirectedTo),
+          '/admin/home-content?error=Gagal memperbarui konten.'
+        );
+      } finally {
+        aboutTimelineModel.findById = origTimelineFind;
+        aboutModel.updateAboutData = origAboutUpdate;
+        homeContentModel.updateHomeContent = origHomeUpdate;
+      }
     });
   });
 });

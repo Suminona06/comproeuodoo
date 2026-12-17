@@ -12,23 +12,14 @@ export const APP_CONFIG = {
 };
 
 export const ROLES = {
-  SUPER_ADMIN: 'super_admin',
-  ADMIN: 'admin'
+  SUPERADMIN: 'superadmin',
+  ADMIN: 'admin',
+  EDITOR: 'editor'
 };
 
-export const LEAD_STATUS = {
-  PENDING: 'pending',
-  CONTACTED: 'contacted',
-  QUOTED: 'quoted',
-  COMPLETED: 'completed',
-  REJECTED: 'rejected'
-};
+export const ALLOWED_ROLES = Object.values(ROLES);
 
-export const LEAD_TYPE = {
-  RFQ: 'rfq',
-  PARTNERSHIP: 'partnership',
-  GENERAL: 'general'
-};
+export const BCRYPT_SALT_ROUNDS = 12;
 
 export const BANNER_MEDIA_TYPE = {
   IMAGE: 'image',

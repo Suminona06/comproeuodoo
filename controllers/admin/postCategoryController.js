@@ -6,6 +6,7 @@ import {
   deletePostCategory,
   bulkDeletePostCategories
 } from '../../services/postCategoryService.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const postCategoryRedirect = (res, type, message) =>
@@ -66,9 +67,9 @@ export const postCategoryController = {
       return postCategoryRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Post category store error:', err);
-      return renderCreateView(req, res, 500, {
+      return renderCreateView(req, res, resolveAdminErrorStatus(err), {
         pageTitle: 'Tambah Kategori',
-        error: 'Gagal menyimpan kategori: ' + err.message,
+        error: resolveAdminErrorMessage(err, 'Gagal menyimpan kategori.', 'Gagal menyimpan kategori: '),
         formData: req.body
       });
     }

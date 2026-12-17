@@ -8,6 +8,7 @@ import {
   deleteMediaItem
 } from '../../services/mediaService.js';
 import { cleanupTempFile } from '../../middleware/uploadMiddleware.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const wantsJson = (req) =>
@@ -67,7 +68,8 @@ export const mediaController = {
       return mediaRedirect(res, 'success', 'Berkas media berhasil diunggah.');
     } catch (err) {
       logger.error('Media controller upload error:', err);
-      return mediaRedirect(res, 'error', 'Gagal mengunggah media: ' + err.message);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal mengunggah media.', 'Gagal mengunggah media: ');
+      return mediaRedirect(res, 'error', safeMessage);
     } finally {
       await cleanupTempFile(req.file);
     }
@@ -98,9 +100,10 @@ export const mediaController = {
       return respondDestroyResult(res, isJson, result);
     } catch (err) {
       logger.error('Media controller destroy error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal menghapus media.');
       return isJson
-        ? res.status(500).json({ success: false, message: err.message })
-        : mediaRedirect(res, 'error', 'Gagal menghapus media.');
+        ? res.status(resolveAdminErrorStatus(err)).json({ success: false, message: safeMessage })
+        : mediaRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -110,7 +113,9 @@ export const mediaController = {
       return res.json({ success: true, data: list, pagination });
     } catch (err) {
       logger.error('mediaController.apiList error:', err);
-      return res.status(500).json({ success: false, message: err.message });
+      return res
+        .status(resolveAdminErrorStatus(err))
+        .json({ success: false, message: resolveAdminErrorMessage(err, 'Gagal memuat daftar media.') });
     }
   },
 
@@ -126,7 +131,8 @@ export const mediaController = {
       return res.json({ success: true, data: result.media });
     } catch (err) {
       logger.error('mediaController.apiUpload error:', err);
-      return res.status(500).json({ success: false, message: 'Gagal mengunggah media: ' + err.message });
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal mengunggah media.', 'Gagal mengunggah media: ');
+      return res.status(resolveAdminErrorStatus(err)).json({ success: false, message: safeMessage });
     } finally {
       await cleanupTempFile(req.file);
     }
@@ -141,7 +147,10 @@ export const mediaController = {
       const usage = await checkMediaUsage(fileUrl, mediaId);
       return res.json(usage);
     } catch (err) {
-      return res.status(500).json({ success: false, message: err.message });
+      logger.error('mediaController.apiCheckUsage error:', err);
+      return res
+        .status(resolveAdminErrorStatus(err))
+        .json({ success: false, message: resolveAdminErrorMessage(err, 'Gagal memeriksa penggunaan media.') });
     }
   }
 };

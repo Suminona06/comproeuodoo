@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-15 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
@@ -43,9 +43,10 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 ### Proteksi Keamanan Aplikasi
 - **Cross-Site Request Forgery (CSRF):** Validasi token CSRF konstan-waktu (`timingSafeEqual`) pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`) melalui field body `_csrf` atau header `X-CSRF-Token` tanpa dukungan parameter query string `?_csrf=`.
 - **Content Security Policy (CSP):** Penegakan CSP Helmet ketat tanpa `'unsafe-inline'` pada `scriptSrc` maupun `scriptSrcAttr` di seluruh halaman publik dan admin.
-- **Rate Limiting:** Login Admin maks 5 percobaan gagal per IP/akun per 15 menit; Formulir Kontak/RFQ maks 10 submisi per IP per 15 menit.
+- **Rate Limiting (`FR-51`):** Login Admin maks 5 gagal/IP/15 mnt; Form Kontak/RFQ maks 3/IP/10 mnt; rute publik (termasuk `/products?search=...` & `/news?search=...`) dibatasi `generalLimiter` 120 req/mnt tanpa menghitung aset statis, memakai `TRUST_PROXY` env (default `1`, produksi `2` di belakang Cloudflare + cPanel) dan `MemoryStore` (Passenger 1 worker).
+- **Validasi Skema & Masking Error Admin (`FR-52`):** Endpoint kritis (`login`, `users`, `contact`, `settings`, `posts`, `products`) wajib lolos validasi skema terpusat (tipe, panjang, sandi <= 72 byte UTF-8, URL bebas `javascript:`/`data:`/`//`); seluruh controller admin me-masking `err.message` internal sambil mempertahankan pesan validasi bisnis terkendali.
 - **Cloudflare Turnstile CAPTCHA:** Verifikasi token interaktif tak kasat mata (*invisible CAPTCHA*) pada pengiriman formulir kontak publik.
-- **Sanitasi HTML Anti-XSS:** Pembersihan kode berbahaya pada seluruh input teks dan konten rich text editor TinyMCE.
+- **Sanitasi HTML Anti-XSS:** Pembersihan kode berbahaya pada seluruh input teks dan konten rich text editor TinyMCE, baik saat simpan maupun saat baca (`news-detail`, `product-detail`).
 
 ---
 

@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-14 | Kode: public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/js/admin-form-validation.js, public/js/admin.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: public/css/admin/tokens.css, public/css/admin/buttons.css, public/css/admin/forms-inputs.css, public/js/admin-form-validation.js, public/js/admin.js
 
 # Tech Spec: Standar Komponen UI, Tombol & Validasi Form Admin (Admin UI)
 
@@ -50,4 +50,4 @@ Sub-modul ini mendefinisikan arsitektur teknis komponen tombol terpadu (`.adm-bt
 - **Anti-Stored XSS Dialog & Toast (`public/js/admin.js`, `public/js/media-picker.js`, `public/css/admin/modals-overlays.css`):**
   - `showAdminAlert` dan `showAdminConfirm` secara default menggunakan properti `text:` SweetAlert2 (teks murni aman) disertai class `.adm-swal-preline` (`white-space: pre-line`) agar karakter `\n` (seperti di `public/js/admin-bulk-delete.js`) tampil rapi tanpa parsing HTML. Properti `html:` hanya aktif bila pemanggil mengirim `isTrustedHtml: true` secara eksplisit (termasuk dialog peringatan media sedang dipakai di `public/js/media-picker.js` dengan seluruh nilai dinamis ter-escape `& < > " '`).
   - `showAdminToast` membangun ikon centang SVG statis via DOM API (`createElementNS`, class `.adm-toast-icon`, `aria-hidden="true"`, `stroke="currentColor"`, warna token `var(--emerald-border)` di `modals-overlays.css` tanpa hex mentah) dan menulis pesan melalui `textContent` (bebas `innerHTML`).
-- Seluruh interaksi menggunakan event delegation di script eksternal tanpa handler inline HTML.
+- Seluruh interaksi memakai event delegation di script eksternal tanpa handler inline; seluruh tautan `target="_blank"` di `views/admin/**/*.ejs` wajib menyertakan `rel="noopener noreferrer"`.

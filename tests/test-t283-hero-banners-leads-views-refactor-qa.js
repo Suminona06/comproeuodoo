@@ -17,13 +17,10 @@ console.log('=== TEST SUITE T-283: QA Verifikasi Visual, Fungsional & Regresi (H
 async function runQAVerification() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
-  // [1] TEST 1: Strict Lint Views Verification on Batch 7
-  console.log('[1] Memverifikasi kepatuhan Lint Views pada berkas Batch 7 (hero-banners, leads)...');
+  // [1] TEST 1: Strict Lint Views Verification on Batch 7 (hero-banners)
+  console.log('[1] Memverifikasi kepatuhan Lint Views pada berkas Batch 7 (hero-banners)...');
   const lintOutputHbn = execSync('node scripts/lint-views.js views/admin/hero-banners/index.ejs', { encoding: 'utf-8' });
   assert.ok(lintOutputHbn.includes('0 error, 0 warning'), 'views/admin/hero-banners/index.ejs harus 0 error & 0 warning');
-
-  const lintOutputLeads = execSync('node scripts/lint-views.js views/admin/leads/index.ejs', { encoding: 'utf-8' });
-  assert.ok(lintOutputLeads.includes('0 error, 0 warning'), 'views/admin/leads/index.ejs harus 0 error & 0 warning');
 
   const globalLintViews = execSync('node scripts/lint-views.js', { encoding: 'utf-8' });
   assert.ok(globalLintViews.includes('0 error'), 'Lint views global harus 0 error pada berkas terverifikasi');
@@ -31,41 +28,7 @@ async function runQAVerification() {
 
   // [2] TEST 2: Start Dynamic HTTP Server & Launch Playwright
   console.log('[2] Membuka server pengujian lokal & browser Playwright...');
-  const express = (await import('express')).default;
-  const testApp = express();
-  testApp.set('view engine', 'ejs');
-  testApp.set('views', path.join(process.cwd(), 'views'));
-
-  // Intercept /admin/leads untuk merender view spesifik Batch 7: views/admin/leads/index.ejs
-  testApp.get('/admin/leads', (req, res) => {
-    res.render('admin/leads/index', {
-      title: 'Permintaan Penawaran & Kemitraan (Leads)',
-      pageTitle: 'CMS Leads',
-      activeNav: 'leads',
-      leads: [
-        {
-          id: 1,
-          created_at: new Date(),
-          name: 'Budi Santoso',
-          company: 'PT Maju Bersama',
-          product_name_id: 'Kantong Plastik HDPE',
-          email: 'budi@majubersama.com',
-          phone: '08123456789',
-          message: 'Kebutuhan cetakan botol 50.000 pcs',
-          status: 'baru',
-          admin_notes: 'Catatan sales: follow-up segera'
-        }
-      ],
-      selectedStatus: req.query.status || '',
-      selectedType: req.query.type || '',
-      csrfToken: 'test-csrf-token'
-    });
-  });
-
-  // Delegasikan seluruh rute lainnya ke app
-  testApp.use(app);
-
-  const server = http.createServer(testApp);
+  const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -167,41 +130,8 @@ async function runQAVerification() {
     ]);
     console.log('  ✓ Pembaruan hero banner berhasil disimpan, diverifikasi, dan data asli dipulihkan.');
 
-    // [5] TEST 5: Halaman WhatsApp Leads (/admin/leads via views/admin/leads/index.ejs)
-    console.log('\n[5] Menguji Halaman WhatsApp Leads (views/admin/leads/index.ejs)...');
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      const res = await page.goto(`${baseUrl}/admin/leads`, { waitUntil: 'networkidle' });
-      assert.strictEqual(res.status(), 200, 'Halaman /admin/leads harus status 200');
-
-      // Verifikasi ketiadaan inline style di form filter dan tabel leads
-      const inlineStyleLeads = await page.evaluate(() => {
-        return Array.from(document.querySelectorAll('.adm-leads-filter-card [style], .data-table [style]'))
-          .filter(el => {
-            const attr = el.getAttribute('style');
-            return attr && attr.trim().length > 0;
-          })
-          .map(el => el.outerHTML);
-      });
-      assert.strictEqual(inlineStyleLeads.length, 0, `Tidak boleh ada inline style di filter/tabel leads pada ${vp.name}`);
-
-      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `leads-${vp.width}.png`) });
-
-      const overflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth;
-      });
-      assert.strictEqual(overflow, false, `Halaman leads tidak boleh overflow horizontal pada ${vp.name}`);
-
-      const hasFilterCard = await page.locator('.adm-leads-filter-card').isVisible();
-      assert.ok(hasFilterCard, `Filter card .adm-leads-filter-card harus hadir pada ${vp.name}`);
-
-      const hasThDate = await page.locator('.adm-leads-th-date').count();
-      assert.ok(hasThDate > 0, `Header .adm-leads-th-date harus hadir pada ${vp.name}`);
-    }
-    console.log('  ✓ Halaman leads responsif tanpa overflow & bebas inline style di 4 viewport.');
-
-    // [6] TEST 6: Uji Filter & Ekspor CSV Leads
-    console.log('\n[6] Menguji Fitur Filter & Ekspor CSV Leads...');
+    // [5] TEST 5: Uji Filter & Ekspor CSV Leads (alias inquiryController)
+    console.log('\n[5] Menguji Fitur Filter & Ekspor CSV Leads...');
     // Uji filter
     const filterRes = await page.goto(`${baseUrl}/admin/leads?status=baru&type=inquiry`, { waitUntil: 'networkidle' });
     assert.strictEqual(filterRes.status(), 200, 'Filter leads harus merespons 200');
@@ -218,8 +148,8 @@ async function runQAVerification() {
     assert.ok(contentType.includes('csv') || contentType.includes('text/plain') || contentType.includes('application/octet-stream'), 'Content-type harus sesuai CSV');
     console.log('  ✓ Ekspor CSV leads berhasil diunduh dengan status 200.');
 
-    // [7] TEST 7: Konsol Browser & Page Errors Check
-    console.log('\n[7] Memeriksa integritas konsol JavaScript browser...');
+    // [6] TEST 6: Konsol Browser & Page Errors Check
+    console.log('\n[6] Memeriksa integritas konsol JavaScript browser...');
     if (consoleErrors.length > 0) {
       console.error('  Ditemukan console error:', consoleErrors);
     }

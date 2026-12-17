@@ -155,6 +155,42 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
       assert.equal(okRes.viewData.title, 'Title | PT Euodoo Plastic');
       assert.equal(okRes.viewData.recentPosts.length, 3);
     });
+
+    it('1d. sanitizes XSS payloads (<script> and <img onerror>) from article content_id, content_en, and renderedArticleHtml (T-607)', async () => {
+      const deps = {
+        postModel: {
+          async findBySlug() {
+            return {
+              id: 42,
+              slug: 'xss-article',
+              type: 'berita',
+              status: 'published',
+              title_id: 'Artikel Aman',
+              title_en: 'Safe Article',
+              content_id: '<p>Konten ID</p><script>alert(1)</script><img src=x onerror=alert(1)>',
+              content_en: '<p>Content EN</p><script>alert(1)</script><img src=x onerror=alert(1)>'
+            };
+          },
+          async findAll() { return []; }
+        }
+      };
+
+      const resId = await getPostDetailData('xss-article', { currentLang: 'id' }, deps);
+      assert.equal(resId.status, 'ok');
+      assert.equal(resId.viewData.post.content_id.includes('<script>'), false);
+      assert.equal(/onerror\s*=/i.test(resId.viewData.post.content_id), false);
+      assert.equal(resId.viewData.post.content_en.includes('<script>'), false);
+      assert.equal(/onerror\s*=/i.test(resId.viewData.post.content_en), false);
+      assert.equal(resId.viewData.renderedArticleHtml.includes('<script>'), false);
+      assert.equal(/onerror\s*=/i.test(resId.viewData.renderedArticleHtml), false);
+      assert.ok(resId.viewData.renderedArticleHtml.includes('<p>Konten ID</p>'));
+
+      const resEn = await getPostDetailData('xss-article', { currentLang: 'en' }, deps);
+      assert.equal(resEn.status, 'ok');
+      assert.equal(resEn.viewData.renderedArticleHtml.includes('<script>'), false);
+      assert.equal(/onerror\s*=/i.test(resEn.viewData.renderedArticleHtml), false);
+      assert.ok(resEn.viewData.renderedArticleHtml.includes('<p>Content EN</p>'));
+    });
   });
 
   describe('2. publicPageService (T-370)', () => {

@@ -1,4 +1,4 @@
-import { getSettingsMap, SettingValidationError } from '../../services/settingService.js';
+import { getSettingsMap } from '../../services/settingService.js';
 import { updatePageSeoSettings } from '../../services/settingSeoService.js';
 import {
   SEO_PAGE_SLOTS,
@@ -9,14 +9,8 @@ import {
   SEO_SECONDARY_KW_MAX_ITEMS
 } from '../../utils/pageSeoMeta.js';
 import { buildAllDefaultPageSeoMap } from '../../utils/seoDefaultResolver.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
-
-function formatSeoErrorMessage(err) {
-  if (err instanceof SettingValidationError || err?.isValidationError) {
-    return 'Gagal memperbarui SEO Settings: ' + err.message;
-  }
-  return 'Gagal memperbarui SEO Settings. Silakan coba lagi.';
-}
 
 export const seoSettingsController = {
   async index(req, res) {
@@ -52,7 +46,12 @@ export const seoSettingsController = {
       res.redirect('/admin/seo-settings?success=' + encodeURIComponent('Pengaturan SEO halaman berhasil diperbarui.'));
     } catch (err) {
       logger.error('SEO settings update error:', err);
-      res.redirect('/admin/seo-settings?error=' + encodeURIComponent(formatSeoErrorMessage(err)));
+      const msg = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui SEO Settings. Silakan coba lagi.',
+        'Gagal memperbarui SEO Settings: '
+      );
+      res.redirect('/admin/seo-settings?error=' + encodeURIComponent(msg));
     }
   }
 };

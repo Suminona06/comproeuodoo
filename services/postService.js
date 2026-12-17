@@ -5,10 +5,11 @@ import mediaModel from '../models/mediaModel.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
-import { sanitizeArticleHtml, sanitizeSafePath } from '../utils/sanitizer.js';
+import { sanitizeArticleHtml } from '../utils/sanitizer.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
 import { deleteOrphanUploadFile } from './bannerService.js';
+import { postCreateSchema, postUpdateSchema, validatePostPayload } from '../validators/contentSchemas.js';
 
 export const ALLOWED_EDITOR_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -16,7 +17,6 @@ const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEADLINE_VALUES = new Set(['on', '1', true]);
 const CREATE_INVALID_SLUG_MSG = 'Format slug URL tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (-) tanpa spasi.';
 const UPDATE_INVALID_SLUG_MSG = 'Format slug URL tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (-).';
-const INVALID_POST_IMAGE_MSG = 'Path gambar tidak valid. Gunakan berkas dari Media Library atau unggah gambar baru.';
 
 const NOOP_MEDIA_MODEL = { isRegisteredByUrl: async () => false, checkUsage: async () => [] };
 
@@ -85,32 +85,13 @@ async function validateSlugAvailability(cleanSlug, invalidMsg, takenMsg, exclude
   return { slug: cleanSlug };
 }
 
-function validateOptionalPostImageUrl(rawImageUrl) {
-  if (rawImageUrl === undefined) return { imageUrl: undefined };
-  if (rawImageUrl === null) return { imageUrl: null };
-  if (typeof rawImageUrl !== 'string') return { error: INVALID_POST_IMAGE_MSG };
-  const trimmed = rawImageUrl.trim();
-  if (!trimmed) return { imageUrl: null };
-  const safePath = sanitizeSafePath(trimmed, '');
-  return safePath ? { imageUrl: safePath } : { error: INVALID_POST_IMAGE_MSG };
-}
-
-async function resolveCoverForCreate(body, file, d) {
+async function resolveCoverImage(body, file, d, fallbackUndefined) {
   if (file) {
     const imageUrl = await d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
     return { imageUrl };
   }
-  const checked = validateOptionalPostImageUrl(body.image_url);
-  if (checked.error) return { error: checked.error };
-  return { imageUrl: checked.imageUrl ?? null };
-}
-
-async function resolveCoverForUpdate(body, file, d) {
-  if (file) {
-    const imageUrl = await d.processAndSaveWebP(file.buffer, 'posts', { maxWidth: 1200, maxHeight: 800, quality: 80 });
-    return { imageUrl };
-  }
-  return validateOptionalPostImageUrl(body.image_url);
+  if (body.image_url === undefined) return { imageUrl: fallbackUndefined };
+  return { imageUrl: body.image_url || null };
 }
 
 function buildCreatePostPayload(body, titleId, cleanSlug, imageUrl, sanitizeFn, seoFields) {
@@ -197,13 +178,12 @@ export async function getPostEditData(id, deps = {}) {
 
 export async function createAdminPost(rawBody, file, deps = {}) {
   const d = useDeps(deps);
-  const body = rawBody || {};
-  const titleId = trimOrNull(body.title_id);
-  if (!titleId) {
-    return validationFail(d.postCategoryModel, 'Judul artikel (Bahasa Indonesia) wajib diisi.');
+  const schemaCheck = validatePostPayload(postCreateSchema, rawBody, formatSlug);
+  if (!schemaCheck.success) {
+    return validationFail(d.postCategoryModel, schemaCheck.error);
   }
-
-  const candidateSlug = trimOrNull(body.slug) ? formatSlug(body.slug) : formatSlug(titleId);
+  const body = schemaCheck.data;
+  const candidateSlug = body.slug || formatSlug(body.title_id);
   const slugCheck = await validateSlugAvailability(
     candidateSlug,
     CREATE_INVALID_SLUG_MSG,
@@ -216,11 +196,9 @@ export async function createAdminPost(rawBody, file, deps = {}) {
   const seoCheck = validateEntitySeoFields(body);
   if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error);
 
-  const coverResult = await resolveCoverForCreate(body, file, d);
-  if (coverResult.error) return validationFail(d.postCategoryModel, coverResult.error);
-
+  const coverResult = await resolveCoverImage(body, file, d, null);
   const id = await d.postModel.create(
-    buildCreatePostPayload(body, titleId, slugCheck.slug, coverResult.imageUrl, d.sanitizeArticleHtml, seoCheck.seoFields)
+    buildCreatePostPayload(body, body.title_id, slugCheck.slug, coverResult.imageUrl, d.sanitizeArticleHtml, seoCheck.seoFields)
   );
   d.invalidateSitemapCache();
   return { status: 'ok', id, message: 'Artikel berhasil disimpan.' };
@@ -228,11 +206,15 @@ export async function createAdminPost(rawBody, file, deps = {}) {
 
 export async function updateAdminPost(id, rawBody, file, deps = {}) {
   const d = useDeps(deps);
-  const body = rawBody || {};
   const post = await d.postModel.findById(id);
   if (!post) return { status: 'not_found', error: 'Artikel tidak ditemukan.' };
 
-  const candidateSlug = trimOrNull(body.slug) ? formatSlug(body.slug) : post.slug;
+  const schemaCheck = validatePostPayload(postUpdateSchema, rawBody, formatSlug);
+  if (!schemaCheck.success) {
+    return validationFail(d.postCategoryModel, schemaCheck.error, { post });
+  }
+  const body = schemaCheck.data;
+  const candidateSlug = body.slug || post.slug;
   const slugCheck = await validateSlugAvailability(
     candidateSlug,
     UPDATE_INVALID_SLUG_MSG,
@@ -245,9 +227,7 @@ export async function updateAdminPost(id, rawBody, file, deps = {}) {
   const seoCheck = validateEntitySeoFields(body);
   if (seoCheck.error) return validationFail(d.postCategoryModel, seoCheck.error, { post });
 
-  const coverResult = await resolveCoverForUpdate(body, file, d);
-  if (coverResult.error) return validationFail(d.postCategoryModel, coverResult.error, { post });
-
+  const coverResult = await resolveCoverImage(body, file, d, undefined);
   const updateData = preparePostUpdateData(body, post, slugCheck.slug, coverResult.imageUrl, d, seoCheck.seoFields);
   await d.postModel.update(id, updateData);
   await finalizePostUpdate(post, slugCheck.slug, coverResult.imageUrl, d);

@@ -1,5 +1,6 @@
 import { query } from '../config/database.js';
 import { validateEntitySeoFields, pickPresentEntitySeoFields } from '../utils/entitySeoHelper.js';
+import { isSafeGalleryUrl, validateProductPayload } from '../validators/productSchemas.js';
 import { parseDynamicSizeTable } from './productSizeTableService.js';
 import {
   isVariantGroupObject,
@@ -69,19 +70,27 @@ function parseRawGalleryList(raw) {
 }
 
 function normalizeGalleryObject(item) {
-  if (item.id && (typeof item.id === 'number' || /^\d+$/.test(item.id))) return parseInt(item.id, 10);
-  if (typeof item.url === 'string') return item.url.trim();
-  return typeof item.file_url === 'string' ? item.file_url.trim() : null;
+  if (item.id && (typeof item.id === 'number' || /^\d+$/.test(String(item.id).trim()))) {
+    const parsed = parseInt(String(item.id).trim(), 10);
+    return parsed > 0 ? parsed : null;
+  }
+  if (typeof item.url === 'string') return normalizeStringGalleryEntry(item.url);
+  return typeof item.file_url === 'string' ? normalizeStringGalleryEntry(item.file_url) : null;
 }
 
 function normalizeStringGalleryEntry(item) {
+  if (typeof item !== 'string') return null;
   const str = item.trim();
-  if (/^\d+$/.test(str)) return parseInt(str, 10);
-  return /^(https?:\/\/|\/)/i.test(str) ? str : null;
+  if (!str) return null;
+  if (/^\d+$/.test(str)) {
+    const parsed = parseInt(str, 10);
+    return parsed > 0 ? parsed : null;
+  }
+  return isSafeGalleryUrl(str) ? str : null;
 }
 
 function normalizeGalleryEntry(item) {
-  if (typeof item === 'number' && Number.isInteger(item)) return item;
+  if (typeof item === 'number' && Number.isInteger(item) && item > 0) return item;
   if (typeof item === 'string') return normalizeStringGalleryEntry(item);
   return item && typeof item === 'object' ? normalizeGalleryObject(item) : null;
 }
@@ -130,51 +139,29 @@ export function parseVariantLabels(body) {
     .filter(Boolean);
 }
 
-const stripTags = (val) => String(val).replace(/<[^>]*>/g, '').trim();
-
-function findFirstLengthError(checks) {
-  for (const [val, maxLen, message] of checks) {
-    if (val && val.length > maxLen) return message;
-  }
-  return null;
-}
-
-const cleanOptionalCta = (raw) => {
-  if (raw === undefined) return null;
-  return raw ? stripTags(raw) : '';
-};
-
 function checkVariantsJsonError(variantsJson) {
   if (variantsJson === undefined) return null;
   return validateRawVariantGroups(variantsJson).error || null;
 }
 
-function findTextFieldsError(body, cleanCtaId, cleanCtaEn) {
-  const varErr = checkVariantsJsonError(body.variants_json);
-  if (varErr) return varErr;
-  return findFirstLengthError([
-    [trimOpt(body.short_description_id), 200, 'Deskripsi singkat (ID) maksimal 200 karakter.'],
-    [trimOpt(body.short_description_en), 200, 'Deskripsi singkat (EN) maksimal 200 karakter.'],
-    [cleanCtaId, 50, 'Teks tombol CTA (ID) maksimal 50 karakter.'],
-    [cleanCtaEn, 50, 'Teks tombol CTA (EN) maksimal 50 karakter.']
-  ]);
-}
-
 export function validateProductFields(body = {}, options = {}) {
-  const requireNameId = Boolean(options.requireNameId);
-  if (requireNameId && !trimOpt(body.name_id)) {
-    return { error: 'Nama produk (Bahasa Indonesia) wajib diisi.' };
+  const schemaResult = validateProductPayload(body, options);
+  if (!schemaResult.success) {
+    return { error: schemaResult.error };
   }
-  const cleanCtaId = cleanOptionalCta(body.cta_text_id);
-  const cleanCtaEn = cleanOptionalCta(body.cta_text_en);
 
-  const lengthError = findTextFieldsError(body, cleanCtaId, cleanCtaEn);
-  if (lengthError) return { error: lengthError };
+  const varErr = checkVariantsJsonError(body.variants_json);
+  if (varErr) return { error: varErr };
 
   const seoResult = validateEntitySeoFields(body);
   if (seoResult.error) return { error: seoResult.error };
 
-  return { cleanCtaId, cleanCtaEn, seoFields: seoResult.seoFields };
+  const { data } = schemaResult;
+  return {
+    cleanCtaId: data.cta_text_id === undefined ? null : data.cta_text_id,
+    cleanCtaEn: data.cta_text_en === undefined ? null : data.cta_text_en,
+    seoFields: seoResult.seoFields
+  };
 }
 
 function parseNullableInt(val) {

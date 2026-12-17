@@ -2,6 +2,7 @@ import {
   getAdminHomeContentData,
   updateAdminHomeContent
 } from '../../services/homeContentService.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 export const homeContentController = {
@@ -31,7 +32,12 @@ export const homeContentController = {
       return res.redirect('/admin/home-content?success=Konten+homepage+berhasil+diperbarui.');
     } catch (err) {
       logger.error('homeContentController.update error:', { message: err.message, stack: err.stack });
-      return res.redirect(`/admin/home-content?error=${encodeURIComponent('Gagal memperbarui konten: ' + err.message)}`);
+      const safeMessage = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui konten.',
+        'Gagal memperbarui konten: '
+      );
+      return res.redirect(`/admin/home-content?error=${encodeURIComponent(safeMessage)}`);
     }
   }
 };

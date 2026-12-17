@@ -8,6 +8,7 @@ import {
   bulkDeleteBrands,
   toggleBrandStatus
 } from '../../services/brandService.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const wantsJson = (req) => Boolean(req.xhr || req.headers?.accept?.includes('application/json'));
@@ -63,7 +64,12 @@ export const brandController = {
       return brandRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Brand updateSectionTitle error:', err);
-      return brandRedirect(res, 'error', 'Gagal memperbarui judul section merek: ' + err.message);
+      const safeMessage = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui judul section merek.',
+        'Gagal memperbarui judul section merek: '
+      );
+      return brandRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -85,8 +91,8 @@ export const brandController = {
     } catch (err) {
       logger.error('Brand controller store error:', err);
       return renderCreateBrandView(res, {
-        statusCode: 500,
-        error: 'Gagal menyimpan merek: ' + err.message,
+        statusCode: resolveAdminErrorStatus(err),
+        error: resolveAdminErrorMessage(err, 'Gagal menyimpan merek.', 'Gagal menyimpan merek: '),
         formData: req.body
       });
     }
@@ -173,9 +179,10 @@ export const brandController = {
         : brandRedirect(res, 'success', 'Status merek berhasil diperbarui.');
     } catch (err) {
       logger.error('Brand controller toggleStatus error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal mengubah status merek.');
       return isJson
-        ? res.status(500).json({ success: false, message: err.message })
-        : brandRedirect(res, 'error', 'Gagal mengubah status merek.');
+        ? res.status(resolveAdminErrorStatus(err)).json({ success: false, message: safeMessage })
+        : brandRedirect(res, 'error', safeMessage);
     }
   }
 };

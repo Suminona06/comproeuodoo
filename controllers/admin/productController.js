@@ -1,5 +1,6 @@
 import { sendCsvResponse } from '../../utils/csvExporter.js';
 import { resolveEntitySeoValues } from '../../utils/entitySeoHelper.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 import {
   parseGalleryImages,
@@ -190,8 +191,9 @@ export const productController = {
       if (result.status === 'validation_error') return renderCreateFormError(req, res, result.error);
       return productRedirect(res, 'success', result.message);
     } catch (err) {
-      logger.error('Product store error:', { message: err.message });
-      return productRedirect(res, 'error', 'Gagal menyimpan produk: ' + err.message);
+      logger.error('Product store error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal menyimpan produk.', 'Gagal menyimpan produk: ');
+      return productRedirect(res, 'error', safeMessage);
     }
   },
 
@@ -225,8 +227,9 @@ export const productController = {
       if (result.status === 'validation_error') return productRedirect(res, 'error', result.error, `/${id}/edit`);
       return productRedirect(res, 'success', result.message);
     } catch (err) {
-      logger.error('Product update error:', { message: err.message });
-      return productRedirect(res, 'error', err.message, `/${id}/edit`);
+      logger.error('Product update error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal memperbarui produk.');
+      return productRedirect(res, 'error', safeMessage, `/${id}/edit`);
     }
   },
 

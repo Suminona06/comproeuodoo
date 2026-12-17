@@ -7,6 +7,7 @@ import { UPLOAD_CONFIG } from '../config/constants.js';
 import storage from '../config/storage.js';
 import logger from '../utils/logger.js';
 import { sanitizeSafePath } from '../utils/sanitizer.js';
+import { AppValidationError } from '../utils/adminError.js';
 
 const memoryStorage = multer.memoryStorage();
 const tempDiskStorage = multer.diskStorage({
@@ -54,10 +55,9 @@ function isAllowedDocumentUpload(ext, mime) {
   return ALLOWED_DOCUMENT_TYPES.includes(mime) && ALLOWED_DOCUMENT_EXTS.has(ext);
 }
 
-// File filter validator
 export const mediaFilter = (req, file, cb) => {
   if (isSvgUpload(file.originalname, file.mimetype)) {
-    return cb(new Error('Format berkas SVG tidak diizinkan demi keamanan.'), false);
+    return cb(new AppValidationError('Format berkas SVG tidak diizinkan demi keamanan.'), false);
   }
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
@@ -67,7 +67,7 @@ export const mediaFilter = (req, file, cb) => {
 
   if (allowed) return cb(null, true);
   return cb(
-    new Error(
+    new AppValidationError(
       'Format berkas tidak didukung. Harap unggah gambar (JPG, PNG, WebP, ICO), video (MP4, WebM), atau PDF.'
     ),
     false
@@ -142,11 +142,11 @@ async function assertValidMagicBytes(source, expectedKind, errorMessage, byteLen
     headerBuf = await readFileHeaderBytes(source, byteLength);
   } catch {
     if (typeof source === 'string') await cleanupTempFile({ path: source });
-    throw new Error(errorMessage);
+    throw new AppValidationError(errorMessage);
   }
   if (validateMagicBytes(headerBuf, expectedKind)) return;
   if (typeof source === 'string') await cleanupTempFile({ path: source });
-  throw new Error(errorMessage);
+  throw new AppValidationError(errorMessage);
 }
 
 function persistUploadSource(source, filename, mimeType, subFolder) {
@@ -155,7 +155,6 @@ function persistUploadSource(source, filename, mimeType, subFolder) {
     : storage.save(source, filename, mimeType, subFolder);
 }
 
-// Dimension presets based on context
 const DIMENSION_PRESETS = {
   banners: { maxWidth: 1920, maxHeight: 1080, quality: 80 },
   products: { maxWidth: 800, maxHeight: 800, quality: 80 },
@@ -194,18 +193,9 @@ export const processAndSaveWebP = async (buffer, subFolder = 'media', options = 
   return saved.url;
 };
 
-/**
- * Process raster image buffer via Sharp and return metadata
- * @param {Buffer} buffer
- * @param {string} subFolder
- * @param {string} originalName
- * @param {string} mimeType
- * @param {Object} options
- * @returns {Promise<Object>} storage result object { url, filename, size, driver, mimeType }
- */
 export const processAndSaveImage = async (buffer, subFolder = 'media', originalName = '', mimeType = 'image/jpeg', options = {}) => {
   if (isSvgUpload(originalName, mimeType)) {
-    throw new Error('Format berkas SVG tidak diizinkan.');
+    throw new AppValidationError('Format berkas SVG tidak diizinkan.');
   }
   return await saveWebpAsset(buffer, subFolder, options);
 };
@@ -214,12 +204,12 @@ function resolveVideoFormat(originalName = '', mimeType = '') {
   if (mimeType) {
     const normalizedMime = String(mimeType).toLowerCase();
     const ext = VIDEO_MIME_TO_EXT[normalizedMime];
-    if (!ext) throw new Error('Format video tidak didukung. Hanya MP4 dan WebM yang diizinkan.');
+    if (!ext) throw new AppValidationError('Format video tidak didukung. Hanya MP4 dan WebM yang diizinkan.');
     return { ext, mimeType: normalizedMime };
   }
   const rawExt = path.extname(originalName).toLowerCase();
   const fallbackMime = VIDEO_EXT_TO_MIME[rawExt];
-  if (!fallbackMime) throw new Error('Ekstensi video tidak didukung. Hanya .mp4 dan .webm yang diizinkan.');
+  if (!fallbackMime) throw new AppValidationError('Ekstensi video tidak didukung. Hanya .mp4 dan .webm yang diizinkan.');
   return { ext: rawExt || '.mp4', mimeType: fallbackMime };
 }
 
@@ -258,16 +248,11 @@ export const processAndSaveVideo = async (source, originalName = '', mimeType = 
 
 export const processAndSaveDocument = async (source, originalName = '', mimeType = 'application/pdf', subFolder = 'media') => {
   if (String(mimeType || '').toLowerCase() !== 'application/pdf') {
-    throw new Error('Hanya dokumen PDF yang diizinkan.');
+    throw new AppValidationError('Hanya dokumen PDF yang diizinkan.');
   }
   return await saveDocumentFile(source, originalName, subFolder);
 };
 
-/**
- * Delete uploaded file by URL or path
- * @param {string} fileUrl
- * @returns {Promise<boolean>}
- */
 export const deleteUploadedFile = async (fileUrl) => {
   return await storage.delete(fileUrl);
 };
@@ -300,7 +285,7 @@ async function saveSettingPng(buffer, prefix) {
 export const saveSettingUpload = async (file, prefix = 'setting') => {
   if (!file || !file.buffer) return null;
   if (isSvgUpload(file.originalname, file.mimetype)) {
-    throw new Error('Format berkas SVG tidak diizinkan.');
+    throw new AppValidationError('Format berkas SVG tidak diizinkan.');
   }
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
@@ -318,7 +303,7 @@ async function readFaviconSourceBuffer(source) {
   if (Buffer.isBuffer(source)) return source;
   const safeUrl = sanitizeSafePath(source, '');
   if (!safeUrl) {
-    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+    throw new AppValidationError('Sumber berkas favicon tidak valid atau tidak ditemukan.');
   }
   const publicDir = path.resolve(process.cwd(), 'public');
   const uploadsDir = path.resolve(publicDir, 'uploads');
@@ -327,11 +312,11 @@ async function readFaviconSourceBuffer(source) {
   const inAllowedDir = resolvedPath.startsWith(uploadsDir + path.sep)
     || resolvedPath.startsWith(imagesDir + path.sep);
   if (!inAllowedDir || !fs.existsSync(resolvedPath)) {
-    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+    throw new AppValidationError('Sumber berkas favicon tidak valid atau tidak ditemukan.');
   }
   const stat = await fs.promises.stat(resolvedPath);
   if (!stat.isFile()) {
-    throw new Error('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+    throw new AppValidationError('Sumber berkas favicon tidak valid atau tidak ditemukan.');
   }
   return await fs.promises.readFile(resolvedPath);
 }

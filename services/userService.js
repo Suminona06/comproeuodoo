@@ -1,76 +1,65 @@
 import bcrypt from 'bcryptjs';
 import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
+import { BCRYPT_SALT_ROUNDS, ROLES } from '../config/constants.js';
+import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
+import { createUserSchema, updateUserSchema } from '../validators/authUserSchemas.js';
 
-export const MIN_PASSWORD_LENGTH = 8;
-const BCRYPT_SALT_ROUNDS = 10;
-const ALLOWED_ROLES = new Set(['superadmin', 'admin', 'editor']);
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export { MIN_PASSWORD_LENGTH, ROLES };
+const updateUserFieldsSchema = updateUserSchema.omit({ new_password: true });
+const updatePasswordFieldSchema = updateUserSchema.shape.new_password;
 
 const NOOP_SESSION_MODEL = { async deleteByUserId() { return 0; } };
 const useModel = (deps) => deps?.userModel || userModel;
 const useSessionModel = (deps) => deps?.sessionModel || (deps?.userModel ? NOOP_SESSION_MODEL : sessionModel);
 const useHasher = (deps) => deps?.bcrypt || bcrypt;
-const asTrimmed = (val) => (typeof val === 'string' ? val.trim() : '');
+const toBodyObject = (rawBody) => (rawBody && typeof rawBody === 'object' ? rawBody : {});
 
 export function parsePositiveIntId(rawId) {
   const num = Number(rawId);
   return Number.isInteger(num) && num > 0 ? num : null;
 }
 
-function isPasswordValidLength(password) {
-  return password.length >= MIN_PASSWORD_LENGTH && password.trim().length >= MIN_PASSWORD_LENGTH;
-}
-
-function validateUserIdentity(email, role) {
-  if (!EMAIL_REGEX.test(email)) return 'Format alamat email tidak valid.';
-  if (!ALLOWED_ROLES.has(role)) {
-    return 'Role tidak valid. Pilihan role: Superadmin, Admin, atau Editor.';
-  }
-  return null;
-}
-
-function hasAllRequiredStoreFields(name, email, password, role) {
-  return Boolean(name && email && password.trim() && role);
-}
-
 function validateStoreInput(rawBody) {
-  const body = rawBody || {};
-  const name = asTrimmed(body.name);
-  const email = asTrimmed(body.email).toLowerCase();
-  const role = asTrimmed(body.role);
-  const password = typeof body.password === 'string' ? body.password : '';
-
-  if (!hasAllRequiredStoreFields(name, email, password, role)) {
-    return { error: 'Seluruh kolom (Nama, Email, Sandi, Role) wajib diisi.' };
-  }
-  const identityError = validateUserIdentity(email, role);
-  if (identityError) return { error: identityError };
-  if (!isPasswordValidLength(password)) {
-    return { error: `Kata sandi minimal harus ${MIN_PASSWORD_LENGTH} karakter.` };
-  }
-  return { name, email, password, role };
+  const result = parseWithSchema(
+    createUserSchema,
+    toBodyObject(rawBody),
+    'Seluruh kolom (Nama, Email, Sandi, Role) wajib diisi.'
+  );
+  return result.success ? result.data : { error: result.error };
 }
 
 async function resolveUpdatePassword(newPassword, hasher) {
-  const raw = typeof newPassword === 'string' ? newPassword : '';
-  if (!raw) return { hash: null, error: null };
-  if (!isPasswordValidLength(raw)) {
-    return { hash: null, error: `Kata sandi baru minimal harus ${MIN_PASSWORD_LENGTH} karakter.` };
+  if (newPassword === undefined || newPassword === null || newPassword === '') {
+    return { hash: null, error: null };
   }
-  return { hash: await hasher.hash(raw, BCRYPT_SALT_ROUNDS), error: null };
+  const result = parseWithSchema(
+    updatePasswordFieldSchema,
+    newPassword,
+    `Kata sandi baru minimal harus ${MIN_PASSWORD_LENGTH} karakter.`
+  );
+  if (!result.success) {
+    return { hash: null, error: result.error };
+  }
+  return { hash: await hasher.hash(result.data, BCRYPT_SALT_ROUNDS), error: null };
+}
+
+function resolveUpdateRoleInput(rawRole, fallbackRole) {
+  if (rawRole === undefined || (typeof rawRole === 'string' && rawRole.trim() === '')) {
+    return fallbackRole || ROLES.ADMIN;
+  }
+  return rawRole;
 }
 
 function resolveUpdateFields(rawBody, user) {
-  const body = rawBody || {};
-  const name = body.name !== undefined ? asTrimmed(body.name) : user.name;
-  const email = body.email !== undefined ? asTrimmed(body.email).toLowerCase() : user.email;
-  const role = asTrimmed(body.role) || user.role;
-
-  if (!name) return { error: 'Nama pengguna wajib diisi.' };
-  const identityError = validateUserIdentity(email, role);
-  if (identityError) return { error: identityError };
-  return { name, email, role };
+  const body = toBodyObject(rawBody);
+  const candidate = {
+    name: body.name !== undefined ? body.name : user.name,
+    email: body.email !== undefined ? body.email : user.email,
+    role: resolveUpdateRoleInput(body.role, user.role)
+  };
+  const result = parseWithSchema(updateUserFieldsSchema, candidate, 'Data pengguna tidak valid.');
+  return result.success ? result.data : { error: result.error };
 }
 
 export async function listUsers(deps = {}) {
@@ -186,6 +175,7 @@ export async function deleteUser(rawId, currentUserId, deps = {}) {
 
 export default {
   MIN_PASSWORD_LENGTH,
+  ROLES,
   parsePositiveIntId,
   listUsers,
   createUser,

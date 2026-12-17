@@ -8,6 +8,7 @@ import {
 } from '../../services/bannerService.js';
 import { bulkDeleteBanners } from '../../services/bannerBulkService.js';
 import { cleanupTempFile } from '../../middleware/uploadMiddleware.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const bannerRedirect = (res, type, message) =>
@@ -79,8 +80,9 @@ export const bannerController = {
       }
       return bannerRedirect(res, 'success', 'Banner baru berhasil ditambahkan.');
     } catch (err) {
-      logger.error('Banner store error:', { message: err.message });
-      return bannerRedirect(res, 'error', 'Gagal menyimpan banner: ' + err.message);
+      logger.error('Banner store error:', err);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal menyimpan banner.', 'Gagal menyimpan banner: ');
+      return bannerRedirect(res, 'error', safeMessage);
     } finally {
       await cleanupTempFile(req.file);
     }
@@ -115,7 +117,8 @@ export const bannerController = {
       return bannerRedirect(res, 'success', 'Banner berhasil diperbarui.');
     } catch (err) {
       logger.error('Banner update error:', err);
-      return bannerRedirect(res, 'error', 'Gagal memperbarui banner: ' + err.message);
+      const safeMessage = resolveAdminErrorMessage(err, 'Gagal memperbarui banner.', 'Gagal memperbarui banner: ');
+      return bannerRedirect(res, 'error', safeMessage);
     } finally {
       await cleanupTempFile(req.file);
     }

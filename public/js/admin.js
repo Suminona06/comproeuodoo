@@ -637,7 +637,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const qError = urlParams.get('error');
 
   if (qSuccess) {
-    adminToast('success', decodeURIComponent(qSuccess));
+    adminToast('success', qSuccess);
     if (window.history && window.history.replaceState) {
       urlParams.delete('success');
       const newQuery = urlParams.toString();
@@ -645,7 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.history.replaceState(null, '', newUrl);
     }
   } else if (qError) {
-    adminToast('error', decodeURIComponent(qError));
+    adminToast('error', qError);
     if (window.history && window.history.replaceState) {
       urlParams.delete('error');
       const newQuery = urlParams.toString();

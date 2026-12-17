@@ -13,9 +13,8 @@
     "migrate": "node database/migrate.js",
     "seed": "node database/seeds/v2_seed.js",
     "seed:export": "node database/seeds/exportSnapshot.js",
-    "seed:v1": "node database/seeds/initial_seed.js",
     "seed:v2": "node database/seeds/v2_seed.js",
-    "test": "node --test tests/test-seed-snapshot.js tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js tests/test-t356-t360-admin-services.js tests/test-public-services.js && node tests/test-storage-driver.js && node tests/test-modul10-security.js && node tests/test-modul11-cms.js && node tests/test-modul12-public.js && node tests/test-modul13-seo-audit.js",
+    "test": "node --test tests/test-seed-snapshot.js tests/test-admin-batch2-services.js tests/test-admin-batch3-services.js tests/test-t356-t360-admin-services.js tests/test-public-services.js tests/test-security-hardening-batch2.js tests/test-admin-toast-decode.js && node tests/test-storage-driver.js && node tests/test-modul10-security.js && node tests/test-modul11-cms.js && node tests/test-modul12-public.js && node tests/test-modul13-seo-audit.js",
     "test:seed": "node --test tests/test-seed-snapshot.js",
     "test:storage": "node tests/test-storage-driver.js",
     "test:security": "node tests/test-modul10-security.js",
@@ -61,7 +60,8 @@
     "sastrawijs": "1.0.4",
     "sharp": "^0.35.6",
     "sweetalert2": "^11.26.25",
-    "tinymce": "^8.9.3"
+    "tinymce": "^8.9.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

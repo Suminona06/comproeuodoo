@@ -7,6 +7,7 @@ import {
   deleteProductCategory,
   bulkDeleteProductCategories
 } from '../../services/productCategoryService.js';
+import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 const categoryRedirect = (res, type, message) =>
@@ -92,9 +93,9 @@ export const productCategoryController = {
       return categoryRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Product category store error:', err);
-      return renderCreateView(req, res, 500, {
+      return renderCreateView(req, res, resolveAdminErrorStatus(err), {
         pageTitle: 'Tambah Kategori',
-        error: 'Gagal menyimpan kategori: ' + err.message,
+        error: resolveAdminErrorMessage(err, 'Gagal menyimpan kategori.', 'Gagal menyimpan kategori: '),
         formData: req.body
       });
     }
