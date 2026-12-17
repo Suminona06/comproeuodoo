@@ -278,15 +278,15 @@ async function runTests() {
     assert.ok(publicContactEn.body.includes('Test form subtitle EN'), 'Must render updated English form subtitle');
     console.log('  ✓ Public contact page correctly reflects bilingual CMS settings');
 
-    // 10. Test T-64 & T-65: GET /admin/settings renders file upload inputs & enctype
+    // 10. Test T-64 & T-65: GET /admin/settings renders favicon & dual logo media picker inputs & enctype
     console.log('\n[10] T-64 & T-65 Test: GET /admin/settings renders favicon & dual logo inputs');
     const settingsPageRes = await request('/admin/settings');
     assert.strictEqual(settingsPageRes.status, 200, 'GET /admin/settings must return 200');
     assert.ok(settingsPageRes.body.includes('enctype="multipart/form-data"'), 'Settings form must be multipart/form-data');
-    assert.ok(settingsPageRes.body.includes('name="favicon_file"'), 'Settings form must contain favicon_file input');
-    assert.ok(settingsPageRes.body.includes('name="logo_header_file"'), 'Settings form must contain logo_header_file input');
-    assert.ok(settingsPageRes.body.includes('name="logo_footer_file"'), 'Settings form must contain logo_footer_file input');
-    console.log('  ✓ Settings page renders all visual identity upload inputs properly');
+    assert.ok(settingsPageRes.body.includes('name="site_favicon"'), 'Settings form must contain site_favicon input');
+    assert.ok(settingsPageRes.body.includes('name="site_logo_header"'), 'Settings form must contain site_logo_header input');
+    assert.ok(settingsPageRes.body.includes('name="site_logo_footer"'), 'Settings form must contain site_logo_footer input');
+    console.log('  ✓ Settings page renders all visual identity inputs properly');
 
     // 11. Test T-64 & T-65: POST /admin/settings with multipart files
     console.log('\n[11] T-64 & T-65 Test: POST /admin/settings upload favicon & dual logos');
@@ -352,7 +352,9 @@ async function runTests() {
     assert.ok(heroBannersPageRes.body.includes('card-products'), 'Must contain Products card');
     assert.ok(heroBannersPageRes.body.includes('card-news'), 'Must contain News card');
     assert.ok(heroBannersPageRes.body.includes('card-contact'), 'Must contain Contact card');
-    console.log('  ✓ Hero banners admin page renders all 4 page cards properly');
+    assert.ok(heroBannersPageRes.body.includes('hbn-tab-about'), 'Must contain About tab pane');
+    assert.ok(!heroBannersPageRes.body.includes('name="overlay_opacity"'), 'Must NOT render overlay_opacity control');
+    console.log('  ✓ Hero banners admin page renders all 4 page tabs/cards without overlay_opacity');
 
     // 14. Test T-66: POST /admin/hero-banners/about update
     console.log('\n[14] T-66 Test: POST /admin/hero-banners/about update bilingual content');
@@ -362,7 +364,6 @@ async function runTests() {
       title_en: 'Euodoo Plant Excellence Profile EN',
       subtitle_id: 'Manufaktur kantong plastik ramah lingkungan modern',
       subtitle_en: 'Modern eco-friendly plastic bag manufacturing',
-      overlay_opacity: '0.70',
       cta_text_id: 'Hubungi Sales',
       cta_text_en: 'Contact Sales',
       cta_url: '/contact',
@@ -379,6 +380,7 @@ async function runTests() {
       body: heroMultipartBody
     });
     assert.strictEqual(updateHeroRes.status, 302, 'POST /admin/hero-banners/about must redirect (302)');
+    assert.ok(updateHeroRes.headers.get('location').includes('&tab=hbn-tab-about'), 'Redirect must preserve active tab hbn-tab-about');
     console.log('  ✓ Hero banner updated successfully via multipart without 403');
 
     // Verifikasi DB
@@ -745,10 +747,18 @@ async function runTests() {
     console.log('  ✓ C1, C4, C5: Collapsible sidebar toggle, RFQ table-footer, and modal close button verified');
 
     // C3 & C2: Inquiries & Brands layout and CRUD button symmetry
-    const inqRes = await request('/admin/inquiries');
-    assert.strictEqual(inqRes.status, 200, 'Inquiries page must return 200');
-    assert.ok(inqRes.body.includes('content-header'), 'Inquiries must use standard content-header');
-    assert.ok(inqRes.body.includes('btn-action'), 'Inquiries must use standardized btn-action');
+    const tempInqInsert = await execute(
+      'INSERT INTO inquiries (type, name, company, email, phone, message, source, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ['inquiry', 'Tester C3', 'PT Uji C3', 'c3@test.local', '08120000000', 'Uji tombol btn-action inquiries', 'contact_form', 'baru']
+    );
+    try {
+      const inqRes = await request('/admin/inquiries');
+      assert.strictEqual(inqRes.status, 200, 'Inquiries page must return 200');
+      assert.ok(inqRes.body.includes('content-header'), 'Inquiries must use standard content-header');
+      assert.ok(inqRes.body.includes('btn-action'), 'Inquiries must use standardized btn-action');
+    } finally {
+      await execute('DELETE FROM inquiries WHERE id = ?', [tempInqInsert.insertId]);
+    }
 
     const brandRes = await request('/admin/brands');
     assert.strictEqual(brandRes.status, 200, 'Brands page must return 200');

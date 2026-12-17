@@ -159,7 +159,7 @@
 
 ---
 
-### [OPEN] `T-616` [Tier: Argon Medium] — Pembaruan Unit Test & Tes Kontrak Terdampak (`overlay_opacity`, Hero Filter, Dropdown)
+### [DONE] `T-616` [Tier: Argon Medium] — Pembaruan Unit Test & Tes Kontrak Terdampak (`overlay_opacity`, Hero Filter, Dropdown)
 - **File Terdampak (4 file):** `tests/test-admin-batch3-services.js`, `tests/test-admin-dropdown-migration.js`, `tests/test-t243-hero-filter.js`, `tests/test-revisi-admin-v1.js`
 - **Langkah Kerja:**
   1. Di `tests/test-admin-batch3-services.js`, perbarui test case `3c. updatePageHeroBanner` untuk memverifikasi payload tidak mengirim `overlay_opacity`, URL aman tetap divalidasi, dan `pageHeroBannerController.update` melakukan redirect dengan `&tab=hbn-tab-<pageKey>`.
