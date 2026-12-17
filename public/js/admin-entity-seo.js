@@ -101,6 +101,31 @@ function submitBypassingDupCheck(form) {
   else form.submit();
 }
 
+function activateFieldTab(field) {
+  const pane = field.closest('.about-tab-pane');
+  if (!pane || !pane.id || pane.classList.contains('active')) return;
+  const tabBtn = document.querySelector(`.about-tab-btn[data-tab="${pane.id}"]`);
+  if (tabBtn) tabBtn.click();
+}
+
+function syncPanelsInTab(pane, panels) {
+  if (!pane) return;
+  const matching = panels.filter((panel) => pane.contains(panel));
+  if (matching.length === 0) return;
+  syncTinyMceEditors();
+  matching.forEach((panel) => {
+    syncSlotPreview(panel);
+    triggerSlotAnalysis(panel, { getContent: getEntityLiveContent });
+  });
+}
+
+function bindTabSync(panels) {
+  document.addEventListener('admin:tab-changed', (e) => {
+    const pane = e.detail?.pane || (e.detail?.tabId ? document.getElementById(e.detail.tabId) : null);
+    syncPanelsInTab(pane, panels);
+  });
+}
+
 function bindEntitySeoSubmit(form, fields, panels) {
   let isChecking = false;
   const analyzerOpts = { getContent: getEntityLiveContent };
@@ -109,7 +134,7 @@ function bindEntitySeoSubmit(form, fields, panels) {
       delete form.dataset.seoDupConfirmed;
       return;
     }
-    if (!validateSeoFields(fields)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (!validateSeoFields(fields, { onInvalid: activateFieldTab })) { e.preventDefault(); e.stopPropagation(); return; }
     syncTinyMceEditors();
     if (!isFormBaseValid(form)) return;
     if (isChecking) { e.preventDefault(); e.stopPropagation(); return; }
@@ -134,6 +159,7 @@ function bootEntitySeo() {
   bindPreviewSwitches();
   initSeoAnalyzer({ getContent: getEntityLiveContent });
   bindTinyMceListeners(panels);
+  bindTabSync(panels);
 
   const form = fields[0]?.closest('form') || panels[0].closest('form');
   if (form) bindEntitySeoSubmit(form, fields, panels);

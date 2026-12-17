@@ -2,7 +2,7 @@
 
 ## Ringkasan Status Task
 
-- **Task Aktif Terbuka:** 6 Task Open (`T-612` s/d `T-617`), 3 Task Done (`T-609`, `T-610`, `T-611`) — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`
+- **Task Aktif Terbuka:** 5 Task Open (`T-613` s/d `T-617`), 4 Task Done (`T-609`, `T-610`, `T-611`, `T-612`) — Proposal `changes/2026-12-17_admin-tabs-posts-hero-overlay.md`, Keputusan Terkunci: `1b, 2a, 3b, 4a, 5a`
 - **Total Task Selesai Terarsip:** 608 Task (`T-01` s/d `T-608`)
 - **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
 - **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-618**.
@@ -73,7 +73,7 @@
 
 ---
 
-### [OPEN] `T-612` [Tier: Argon Medium] — Tabulasi 3 Tab + Sticky Bar Form Tambah & Edit Artikel (`/admin/posts/create` & `/:id/edit`)
+### [DONE] `T-612` [Tier: Argon Medium] — Tabulasi 3 Tab + Sticky Bar Form Tambah & Edit Artikel (`/admin/posts/create` & `/:id/edit`)
 - **File Terdampak (4 file):** `views/admin/posts/create.ejs`, `views/admin/posts/edit.ejs`, `public/js/admin-editor.js`, `public/js/admin-entity-seo.js`
 - **Langkah Kerja:**
   1. Refactor `views/admin/posts/create.ejs` dan `views/admin/posts/edit.ejs` tetap dalam **1 `<form>`** (`action`, `enctype`, `_csrf` identik) memakai `.about-tabs-nav[role="tablist"]` + 3 `.about-tab-btn[role="tab"]` + 3 `.about-tab-pane[role="tabpanel"]` dengan label `t('admin_post_tabs.*')`:
