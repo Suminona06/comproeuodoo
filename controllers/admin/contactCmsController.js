@@ -1,16 +1,9 @@
 import {
   getSettingsMap,
-  updateContactSettings,
-  SettingValidationError
+  updateContactSettings
 } from '../../services/settingService.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
-
-function formatContactErrorMessage(err) {
-  if (err instanceof SettingValidationError || err?.isValidationError) {
-    return 'Gagal memperbarui pengaturan: ' + err.message;
-  }
-  return 'Gagal memperbarui pengaturan halaman kontak.';
-}
 
 export const contactCmsController = {
   async index(req, res) {
@@ -38,7 +31,12 @@ export const contactCmsController = {
       res.redirect('/admin/contact?success=' + encodeURIComponent('Pengaturan halaman kontak berhasil diperbarui.'));
     } catch (err) {
       logger.error('Contact CMS update error:', err);
-      res.redirect('/admin/contact?error=' + encodeURIComponent(formatContactErrorMessage(err)));
+      const msg = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui pengaturan halaman kontak.',
+        'Gagal memperbarui pengaturan: '
+      );
+      res.redirect('/admin/contact?error=' + encodeURIComponent(msg));
     }
   }
 };

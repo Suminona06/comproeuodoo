@@ -1,7 +1,6 @@
 import {
   getSettingsMap,
   updateSettings,
-  SettingValidationError,
   parseAndValidateGoogleMapsUrl,
   parseAndValidateWhatsAppNumbers
 } from '../../services/settingService.js';
@@ -13,6 +12,7 @@ import {
   CONTACT_BADGE_MAX_LEN,
   getContactIconSvg
 } from '../../utils/contactIcons.js';
+import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
 export { parseAndValidateGoogleMapsUrl, parseAndValidateWhatsAppNumbers };
@@ -25,13 +25,6 @@ const TEXT_SETTING_KEYS = [
   'factory_working_hours_id', 'factory_working_hours_en',
   'whatsapp_default_message', 'whatsapp_button_theme', 'whatsapp_floating_enabled'
 ];
-
-function formatSettingErrorMessage(err) {
-  if (err instanceof SettingValidationError || err?.isValidationError) {
-    return 'Gagal memperbarui pengaturan: ' + err.message;
-  }
-  return 'Gagal memperbarui pengaturan. Silakan coba lagi.';
-}
 
 export const settingController = {
   async index(req, res) {
@@ -65,7 +58,12 @@ export const settingController = {
       res.redirect('/admin/settings?success=' + encodeURIComponent('Pengaturan situs berhasil diperbarui.'));
     } catch (err) {
       logger.error('Setting update error:', err);
-      res.redirect('/admin/settings?error=' + encodeURIComponent(formatSettingErrorMessage(err)));
+      const msg = resolveAdminErrorMessage(
+        err,
+        'Gagal memperbarui pengaturan. Silakan coba lagi.',
+        'Gagal memperbarui pengaturan: '
+      );
+      res.redirect('/admin/settings?error=' + encodeURIComponent(msg));
     }
   }
 };

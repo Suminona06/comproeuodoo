@@ -18,6 +18,7 @@ const {
   createUserSchema,
   updateUserSchema
 } = await import('../validators/authUserSchemas.js');
+const { safeOptionalUrlSchema } = await import('../validators/commonSchemas.js');
 const { rfqSubmitSchema } = await import('../validators/contactSchemas.js');
 const { settingsPayloadSchema, postCreateSchema, postUpdateSchema } = await import('../validators/contentSchemas.js');
 const {
@@ -283,11 +284,14 @@ describe('Security Hardening Batch 2 Integrated Suite (T-607)', () => {
       const safeUrls = ['https://euodoo.co.id/promo', '/products', '#section'];
       for (const okUrl of safeUrls) {
         assert.equal(
-          settingsPayloadSchema.safeParse({ social_linkedin_url: okUrl }).success,
+          safeOptionalUrlSchema.safeParse(okUrl).success,
           true,
-          `Expected settingsPayloadSchema to accept ${okUrl}`
+          `Expected safeOptionalUrlSchema to accept ${okUrl}`
         );
       }
+      assert.equal(settingsPayloadSchema.safeParse({ social_linkedin_url: 'https://euodoo.co.id/promo' }).success, true);
+      assert.equal(settingsPayloadSchema.safeParse({ social_linkedin_url: 'http://linkedin.com/insecure' }).success, false);
+      assert.equal(settingsPayloadSchema.safeParse({ social_linkedin_url: '/products' }).success, false);
       assert.equal(isSafeGalleryUrl('https://euodoo.co.id/img.webp'), true);
       assert.equal(isSafeGalleryUrl('/products/img.webp'), true);
       assert.equal(isSafeGalleryUrl('#section'), false);
@@ -511,12 +515,12 @@ describe('Security Hardening Batch 2 Integrated Suite (T-607)', () => {
       assert.equal(eslintSrc.includes('leadService.js'), false);
     });
 
-    it('6b. verifies 0 <a target="_blank"> without rel="noopener noreferrer" across views/admin/**/*.ejs', () => {
-      const adminViewFiles = collectEjsFiles(path.join(ROOT_DIR, 'views/admin'));
-      assert.ok(adminViewFiles.length > 0, 'Expected admin EJS files');
+    it('6b. verifies 0 <a target="_blank"> without rel="noopener noreferrer" across views/**/*.ejs', () => {
+      const viewFiles = collectEjsFiles(path.join(ROOT_DIR, 'views'));
+      assert.ok(viewFiles.length > 0, 'Expected EJS view files');
 
       const offenders = [];
-      for (const filePath of adminViewFiles) {
+      for (const filePath of viewFiles) {
         const html = fs.readFileSync(filePath, 'utf8');
         const $ = cheerio.load(html);
         $('a[target="_blank"]').each((_idx, el) => {

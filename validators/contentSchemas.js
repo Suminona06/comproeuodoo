@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  safeOptionalUrlSchema,
+  safeOptionalHttpsUrlSchema,
   safeOptionalMediaPathSchema,
   parseWithSchema
 } from './commonSchemas.js';
@@ -79,14 +79,14 @@ export const settingsPayloadSchema = z
     footer_desc_id: optionalScalarString(350, 'Deskripsi footer bahasa Indonesia'),
     footer_desc_en: optionalScalarString(350, 'Deskripsi footer bahasa Inggris'),
     footer_nav_links_json: optionalJsonOrArray(10000, 'tautan menu footer'),
-    social_linkedin_url: safeOptionalUrlSchema,
-    social_instagram_url: safeOptionalUrlSchema,
-    social_facebook_url: safeOptionalUrlSchema,
-    social_youtube_url: safeOptionalUrlSchema,
-    linkedin_url: safeOptionalUrlSchema,
-    instagram_url: safeOptionalUrlSchema,
-    facebook_url: safeOptionalUrlSchema,
-    youtube_url: safeOptionalUrlSchema,
+    social_linkedin_url: safeOptionalHttpsUrlSchema,
+    social_instagram_url: safeOptionalHttpsUrlSchema,
+    social_facebook_url: safeOptionalHttpsUrlSchema,
+    social_youtube_url: safeOptionalHttpsUrlSchema,
+    linkedin_url: safeOptionalHttpsUrlSchema,
+    instagram_url: safeOptionalHttpsUrlSchema,
+    facebook_url: safeOptionalHttpsUrlSchema,
+    youtube_url: safeOptionalHttpsUrlSchema,
     site_favicon: safeOptionalMediaPathSchema,
     site_logo_header: safeOptionalMediaPathSchema,
     site_logo_footer: safeOptionalMediaPathSchema,

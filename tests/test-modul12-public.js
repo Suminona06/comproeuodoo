@@ -1,11 +1,35 @@
 import assert from 'assert';
-import inquiryModel from '../models/inquiryModel.js';
-import settingModel from '../models/settingModel.js';
+import http from 'http';
+import 'dotenv/config';
 
-const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { invalidateSitemapCache } = await import('../utils/sitemapGenerator.js');
+const { default: inquiryModel } = await import('../models/inquiryModel.js');
+const { default: settingModel } = await import('../models/settingModel.js');
+
+async function startLocalServer() {
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  return { server, baseUrl: `http://127.0.0.1:${port}` };
+}
 
 async function runModul12Tests() {
-  console.log('--- STARTING MODUL 12 (PUBLIC INTERFACE SSR & UX v2.0) TESTS ---');
+  const prevBaseUrl = process.env.APP_BASE_URL;
+  process.env.APP_BASE_URL = 'https://euodoo.co.id';
+  invalidateSitemapCache();
+
+  const started = process.env.TEST_BASE_URL
+    ? { server: null, baseUrl: process.env.TEST_BASE_URL }
+    : await startLocalServer();
+  const BASE_URL = started.baseUrl;
+
+  try {
+    console.log('--- STARTING MODUL 12 (PUBLIC INTERFACE SSR & UX v2.0) TESTS ---');
 
   // Test 1: Homepage
   console.log('\n[TEST 1] Testing Homepage (/) SSR...');
@@ -212,7 +236,18 @@ async function runModul12Tests() {
   assert.strictEqual(invalidProdBody.success, false, 'Non-existent product_id payload must indicate failure');
   console.log('  8b. Non-existent product_id rejected with HTTP 400: PASSED');
 
-  console.log('\n--- ALL MODUL 12 TESTS PASSED SUCCESSFULLY! ---');
+    console.log('\n--- ALL MODUL 12 TESTS PASSED SUCCESSFULLY! ---');
+  } finally {
+    if (prevBaseUrl === undefined) delete process.env.APP_BASE_URL;
+    else process.env.APP_BASE_URL = prevBaseUrl;
+    invalidateSitemapCache();
+    if (started.server) {
+      started.server.closeAllConnections?.();
+      await new Promise((resolve) => started.server.close(resolve));
+    }
+    await closeSessionStore();
+    await pool.end();
+  }
   process.exit(0);
 }
 

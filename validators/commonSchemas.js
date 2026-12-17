@@ -78,6 +78,17 @@ export const safeOptionalUrlSchema = z
   })
   .optional();
 
+export const safeOptionalHttpsUrlSchema = z
+  .union([z.null(), z.string()])
+  .refine((val) => typeof val !== 'string' || !hasControlChars(val), {
+    message: 'URL tidak boleh mengandung karakter kontrol.'
+  })
+  .transform((val) => (typeof val === 'string' ? val.trim() : ''))
+  .refine((val) => val === '' || (val.startsWith('https://') && isValidHttpUrl(val)), {
+    message: 'URL sosial media wajib menggunakan protokol aman https://.'
+  })
+  .optional();
+
 export const safeMediaPathSchema = z
   .string({ message: 'Path media tidak valid.' })
   .refine((val) => !hasControlChars(val), { message: 'Path media tidak boleh mengandung karakter kontrol.' })

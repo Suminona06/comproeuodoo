@@ -246,7 +246,7 @@
   - `npm run lint`
   - `node --test tests/test-security-hardening-batch2.js tests/test-public-services.js tests/test-seed-snapshot.js tests/test-admin-toast-decode.js`
 
-### [OPEN] `T-608` `[Tier: Argon Medium]` QA Regresi Penuh (Lint, Suite Test, & Playwright 320px-1440px ID/EN)
+### [DONE] `T-608` `[Tier: Argon Medium]` QA Regresi Penuh (Lint, Suite Test, & Playwright 320px-1440px ID/EN)
 - **File Terdampak (2):** `tests/e2e/security-hardening-regression.spec.js` (baru), `package.json` (daftarkan `tests/test-security-hardening-batch2.js` & `tests/test-admin-toast-decode.js` pada script `test`)
 - **Langkah Kerja:**
   1. Buat `tests/e2e/security-hardening-regression.spec.js` yang memverifikasi via Playwright pada viewport `320px`, `768px`, dan `1440px` untuk ID (`/`, `/products?search=plastik`, `/news`, `/news/:slug`, `/contact`) dan EN (`/en`, `/en/products?search=plastic`, `/en/news`, `/en/contact`) serta admin (`/admin/login`, `/admin/inquiries`, `/admin/settings`): 0 console error, 0 uncaught pageerror (termasuk toast `?error=Total%20bobot%20wajib%20tepat%20100%25`), CSRF & Turnstile utuh, `/news/:slug` aman, tautan `target="_blank"` admin memiliki `rel="noopener noreferrer"`, 0 horizontal overflow di 320px, dan Homepage publik tetap utuh.

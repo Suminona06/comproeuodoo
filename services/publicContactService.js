@@ -208,6 +208,26 @@ export async function resolveProductSelection(rawProductId, context = {}, deps =
   return buildValidProductSelection(parsedId, product, context, defaultName);
 }
 
+function notifyLeadEmail(mailClient, log, inquiryId, payload, productInfo, variantsText, hasCustomMailer) {
+  if (process.env.NODE_ENV === 'test' && !hasCustomMailer) {
+    log.info('Skipping live SMTP lead notification in test environment.', { inquiryId });
+    return;
+  }
+  // Fire-and-forget notification so SMTP latency never blocks the HTTP response.
+  mailClient.sendLeadNotification({
+    name: payload.name,
+    company_name: payload.company,
+    email: payload.email,
+    phone: payload.phone,
+    product_name: productInfo.productName,
+    selected_variants_text: variantsText || null,
+    estimated_quantity: payload.quantity,
+    message: payload.message
+  }).catch((err) => {
+    log.warn('Background mailer error:', { message: err.message });
+  });
+}
+
 export async function persistAndNotifyInquiry(payload, productInfo, ipAddress, deps = {}) {
   const inqModel = deps.inquiryModel || inquiryModel;
   const mailClient = deps.mailer || mailer;
@@ -233,21 +253,7 @@ export async function persistAndNotifyInquiry(payload, productInfo, ipAddress, d
   });
 
   log.info('New B2B Inquiry recorded:', { id: inquiryId, company: payload.company, email: payload.email });
-
-  // Fire-and-forget notification so SMTP latency never blocks the HTTP response.
-  mailClient.sendLeadNotification({
-    name: payload.name,
-    company_name: payload.company,
-    email: payload.email,
-    phone: payload.phone,
-    product_name: productInfo.productName,
-    selected_variants_text: variantsText || null,
-    estimated_quantity: payload.quantity,
-    message: payload.message
-  }).catch((err) => {
-    log.warn('Background mailer error:', { message: err.message });
-  });
-
+  notifyLeadEmail(mailClient, log, inquiryId, payload, productInfo, variantsText, Boolean(deps.mailer));
   return inquiryId;
 }
 

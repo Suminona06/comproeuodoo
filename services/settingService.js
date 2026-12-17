@@ -170,9 +170,6 @@ function applySocialPlatformUpdate(updates, safeBody, platform) {
   const rawUrl = safeBody[urlKey] !== undefined ? safeBody[urlKey] : safeBody[legacyUrlKey];
   const trimmedUrl = typeof rawUrl === 'string' ? rawUrl.trim() : '';
 
-  if (trimmedUrl && !trimmedUrl.startsWith('https://')) {
-    throw new SettingValidationError(`URL ${platform} wajib menggunakan protokol aman https://`);
-  }
   updates[urlKey] = trimmedUrl;
   updates[legacyUrlKey] = trimmedUrl;
 }
