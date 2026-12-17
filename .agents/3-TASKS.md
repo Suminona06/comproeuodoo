@@ -139,7 +139,7 @@
 
 ---
 
-### [OPEN] `T-615` [Tier: Hydrogen Medium] — Penyeragaman Markup 4 View Publik Hero Banner (`/about`, `/products`, `/news`, `/contact`)
+### [DONE] `T-615` [Tier: Hydrogen Medium] — Penyeragaman Markup 4 View Publik Hero Banner (`/about`, `/products`, `/news`, `/contact`)
 - **File Terdampak (4 file):** `views/public/about.ejs`, `views/public/products.ejs`, `views/public/news.ejs`, `views/public/contact.ejs`
 - **Langkah Kerja:**
   1. Di `views/public/about.ejs` dan `views/public/contact.ejs`, hapus logika `userOpacity` & `scrimLevel` serta atribut `data-scrim-level="<%= scrimLevel %>"` dari `.page-hero-scrim`.
