@@ -119,7 +119,7 @@
 
 ---
 
-### [OPEN] `T-614` [Tier: Argon Medium] — Penyesuaian CSS Overlay Lokal Hero Banner Sub-Halaman (`page-hero.css`)
+### [DONE] `T-614` [Tier: Argon Medium] — Penyesuaian CSS Overlay Lokal Hero Banner Sub-Halaman (`page-hero.css`)
 - **File Terdampak (2 file):** `public/css/components/page-hero.css`, `public/css/tokens.css` *(opsional bila perlu 1 token kontras breadcrumb/separator; utamakan pakai ulang `--hero-*` eksisting)*
 - **Langkah Kerja:**
   1. Di `public/css/components/page-hero.css`, hapus seluruh 4 aturan mati `.page-hero-scrim[data-scrim-level="soft|light|medium|standard"]` serta 3 lapis gradasi gelap penuh (desktop & mobile).
