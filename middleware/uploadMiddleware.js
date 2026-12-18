@@ -19,14 +19,12 @@ const tempDiskStorage = multer.diskStorage({
   }
 });
 
-// Supported MIME types (SVG excluded to prevent same-origin stored XSS)
+// Supported MIME types (SVG and ICO excluded)
 const ALLOWED_IMAGE_TYPES = [
   'image/jpeg',
   'image/png',
   'image/webp',
-  'image/gif',
-  'image/x-icon',
-  'image/vnd.microsoft.icon'
+  'image/gif'
 ];
 
 const SVG_EXTENSION_RE = /\.svgz?$/i;
@@ -36,15 +34,14 @@ function isSvgUpload(originalName = '', mimeType = '') {
   return SVG_EXTENSION_RE.test(ext) || String(mimeType).toLowerCase().includes('svg');
 }
 
-const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif', '.ico']);
+const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif']);
 const VIDEO_MIME_TO_EXT = { 'video/mp4': '.mp4', 'video/webm': '.webm' };
 const VIDEO_EXT_TO_MIME = { '.mp4': 'video/mp4', '.webm': 'video/webm', '': 'video/mp4' };
 const ALLOWED_DOCUMENT_TYPES = ['application/pdf'];
 const ALLOWED_DOCUMENT_EXTS = new Set(['.pdf']);
 
 function isAllowedImageUpload(ext, mime) {
-  if (ALLOWED_IMAGE_TYPES.includes(mime) && ALLOWED_IMAGE_EXTS.has(ext)) return true;
-  return ext === '.ico' && (ALLOWED_IMAGE_TYPES.includes(mime) || mime === 'application/octet-stream');
+  return ALLOWED_IMAGE_TYPES.includes(mime) && ALLOWED_IMAGE_EXTS.has(ext);
 }
 
 function isAllowedVideoUpload(ext, mime) {
@@ -68,7 +65,7 @@ export const mediaFilter = (req, file, cb) => {
   if (allowed) return cb(null, true);
   return cb(
     new AppValidationError(
-      'Format berkas tidak didukung. Harap unggah gambar (JPG, PNG, WebP, ICO), video (MP4, WebM), atau PDF.'
+      'Format berkas tidak didukung. Harap unggah gambar (JPG, PNG, WebP, GIF), video (MP4, WebM), atau PDF.'
     ),
     false
   );
@@ -127,11 +124,6 @@ export function validateMagicBytes(headerBuf, expectedKind) {
     return headerBuf.length >= 8
       && headerBuf.readUInt32BE(0) >= 8
       && matchesBytesAt(headerBuf, MP4_FTYP_BYTES, 4);
-  }
-  if (expectedKind === 'ico') {
-    if (!matchesBytesAt(headerBuf, ICO_SIGNATURE) || headerBuf.length < 6) return false;
-    const imageCount = headerBuf.readUInt16LE(4);
-    return imageCount >= 1 && headerBuf.length >= 6 + imageCount * 16;
   }
   return false;
 }
@@ -257,15 +249,18 @@ export const deleteUploadedFile = async (fileUrl) => {
   return await storage.delete(fileUrl);
 };
 
-async function saveSettingIco(buffer, prefix) {
-  await assertValidMagicBytes(
-    buffer,
-    'ico',
-    'Isi berkas ikon (.ico) tidak valid.',
-    Math.max(64, buffer.length)
-  );
-  const saved = await storage.save(buffer, `${prefix}-${Date.now()}.ico`, 'image/x-icon', 'settings');
-  return saved.url;
+function isIcoUpload(originalName = '', mimeType = '', buffer = null) {
+  const ext = path.extname(originalName).toLowerCase();
+  const mime = String(mimeType).toLowerCase();
+  return ext === '.ico'
+    || mime === 'image/x-icon'
+    || mime === 'image/vnd.microsoft.icon'
+    || matchesBytesAt(buffer, ICO_SIGNATURE);
+}
+
+function isPngUpload(originalName = '', mimeType = '') {
+  return path.extname(originalName).toLowerCase() === '.png'
+    || String(mimeType).toLowerCase() === 'image/png';
 }
 
 async function saveSettingPng(buffer, prefix) {
@@ -280,20 +275,17 @@ async function saveSettingPng(buffer, prefix) {
 
 /**
  * Save settings media (favicon, logo header, logo footer)
- * Preserves transparency and supports ICO, PNG, WebP
+ * Preserves transparency and supports PNG, JPG, WebP
  */
 export const saveSettingUpload = async (file, prefix = 'setting') => {
-  if (!file || !file.buffer) return null;
+  if (!file?.buffer) return null;
   if (isSvgUpload(file.originalname, file.mimetype)) {
     throw new AppValidationError('Format berkas SVG tidak diizinkan.');
   }
-  const ext = path.extname(file.originalname || '').toLowerCase();
-  const mime = String(file.mimetype || '').toLowerCase();
-
-  if (ext === '.ico' || mime === 'image/x-icon' || mime === 'image/vnd.microsoft.icon') {
-    return await saveSettingIco(file.buffer, prefix);
+  if (isIcoUpload(file.originalname, file.mimetype, file.buffer)) {
+    throw new AppValidationError('Format .ico tidak didukung. Harap unggah gambar raster PNG, JPG, atau WebP.');
   }
-  if (ext === '.png' || mime === 'image/png') {
+  if (isPngUpload(file.originalname, file.mimetype)) {
     return await saveSettingPng(file.buffer, prefix);
   }
   return await processAndSaveWebP(file.buffer, 'settings', { maxWidth: 800, maxHeight: 800, quality: 90 });
@@ -304,6 +296,9 @@ async function readFaviconSourceBuffer(source) {
   const safeUrl = sanitizeSafePath(source, '');
   if (!safeUrl) {
     throw new AppValidationError('Sumber berkas favicon tidak valid atau tidak ditemukan.');
+  }
+  if (path.extname(safeUrl).toLowerCase() === '.ico') {
+    throw new AppValidationError('Format .ico tidak didukung sebagai sumber favicon. Gunakan PNG, JPG, atau WebP.');
   }
   const publicDir = path.resolve(process.cwd(), 'public');
   const uploadsDir = path.resolve(publicDir, 'uploads');
@@ -338,6 +333,9 @@ async function syncRootFavicon(pngBuffer) {
  */
 export const generateFaviconSet = async (source) => {
   const inputBuffer = await readFaviconSourceBuffer(source);
+  if (matchesBytesAt(inputBuffer, ICO_SIGNATURE)) {
+    throw new AppValidationError('Format .ico tidak didukung sebagai sumber favicon. Gunakan PNG, JPG, atau WebP.');
+  }
   const sourceToProcess = await sharp(inputBuffer).trim().toBuffer().catch(() => inputBuffer);
   const sizes = [16, 32, 180, 192, 512];
   const results = {};

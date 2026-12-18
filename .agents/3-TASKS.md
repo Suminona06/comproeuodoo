@@ -62,7 +62,7 @@
 
 ---
 
-### `[ ]` `T-620` `[Tier: Argon Medium]` Backend: Hapus `.ico` dari Media Library & Perbaiki Validasi + Silent Failure Favicon Settings
+### `[DONE]` `T-620` `[Tier: Argon Medium]` Backend: Hapus `.ico` dari Media Library & Perbaiki Validasi + Silent Failure Favicon Settings
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `1a`), `.agents/tech/media-library.md`, `.agents/tech/settings-assets.md`
 - **File Terdampak (3 file):**
   1. `services/mediaService.js`

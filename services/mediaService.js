@@ -14,9 +14,7 @@ const ALLOWED_IMAGE_MIMES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
-  'image/gif',
-  'image/x-icon',
-  'image/vnd.microsoft.icon'
+  'image/gif'
 ]);
 const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm']);
 

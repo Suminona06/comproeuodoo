@@ -89,6 +89,13 @@ function storeFaviconSet(updates, faviconSet, source, isExplicit) {
   if (isExplicit && typeof source === 'string') updates.site_favicon_source = source;
 }
 
+function toFaviconValidationError(faviconErr) {
+  const message = faviconErr?.isValidationError
+    ? faviconErr.message
+    : 'Gagal memproses favicon. Pastikan berkas berupa gambar raster PNG, JPG, atau WebP yang valid.';
+  return new SettingValidationError(message, { cause: faviconErr });
+}
+
 export async function applyFaviconUpdates(updates, body, files, deps = {}) {
   const model = deps.settingModel || settingModel;
   const createFaviconSet = deps.generateFaviconSet || generateFaviconSet;
@@ -100,5 +107,6 @@ export async function applyFaviconUpdates(updates, body, files, deps = {}) {
     storeFaviconSet(updates, faviconSet, source, isExplicit);
   } catch (faviconErr) {
     logger.warn(`Favicon generation error: ${faviconErr.message}`);
+    if (isExplicit) throw toFaviconValidationError(faviconErr);
   }
 }
