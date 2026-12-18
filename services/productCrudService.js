@@ -1,5 +1,6 @@
 import productModel, { normalizeSizeTable } from '../models/productModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
+import slugRedirectModel from '../models/slugRedirectModel.js';
 import mediaModel from '../models/mediaModel.js';
 import { processAndSaveWebP } from '../middleware/uploadMiddleware.js';
 import storage from '../config/storage.js';
@@ -12,6 +13,7 @@ import {
   buildProductCsvExport
 } from './productSizeTableService.js';
 import {
+  createSlug,
   validateProductFields,
   parseProductListFilters,
   resolveGalleryItems,
@@ -24,9 +26,16 @@ const NOOP_MEDIA_MODEL = {
   async checkUsage() { return []; }
 };
 
+const NOOP_SLUG_REDIRECT_MODEL = {
+  async createRedirect() { return false; },
+  async deleteByEntity() { return true; },
+  async deleteByEntityIds() { return true; }
+};
+
 const DEFAULT_DEPS = {
   productModel,
   productCategoryModel,
+  slugRedirectModel,
   mediaModel,
   processAndSaveWebP,
   storage,
@@ -41,6 +50,9 @@ function useDeps(deps) {
   const merged = { ...DEFAULT_DEPS, ...deps };
   if (!deps.mediaModel && deps.productModel) {
     merged.mediaModel = NOOP_MEDIA_MODEL;
+  }
+  if (!deps.slugRedirectModel && deps.productModel) {
+    merged.slugRedirectModel = NOOP_SLUG_REDIRECT_MODEL;
   }
   return merged;
 }
@@ -148,6 +160,16 @@ function resolveTrimmedImage(rawImageUrl) {
   return rawImageUrl.trim() || null;
 }
 
+async function validateProductSlug(productModelRef, slug, excludeId = null) {
+  if (!slug) {
+    return 'Slug produk tidak valid. Gunakan huruf atau angka pada nama produk.';
+  }
+  if (await productModelRef.isSlugTaken(slug, excludeId)) {
+    return `Slug produk "${slug}" sudah digunakan oleh produk lain. Silakan ubah nama produk.`;
+  }
+  return null;
+}
+
 export async function createAdminProduct(rawBody, file, deps = {}) {
   const d = useDeps(deps);
   const body = rawBody == null ? {} : rawBody;
@@ -156,6 +178,10 @@ export async function createAdminProduct(rawBody, file, deps = {}) {
 
   const sizeTableResult = tryParseSizeTable(body);
   if (sizeTableResult.error) return { status: 'validation_error', error: sizeTableResult.error };
+
+  const candidateSlug = createSlug(body.name_id.trim());
+  const slugError = await validateProductSlug(d.productModel, candidateSlug);
+  if (slugError) return { status: 'validation_error', error: slugError };
 
   const imageUrl = file
     ? await d.processAndSaveWebP(file.buffer, 'products')
@@ -196,6 +222,19 @@ function tryBuildProductUpdate(body, product, validation) {
   }
 }
 
+async function resolveNextProductImage(body, file, d) {
+  if (file) return d.processAndSaveWebP(file.buffer, 'products');
+  return resolveTrimmedImage(body.image_url);
+}
+
+async function finalizeProductUpdate(product, nextSlug, nextImageUrl, d) {
+  if (nextSlug && product.slug && nextSlug !== product.slug) {
+    await d.slugRedirectModel.createRedirect('product', product.id, product.slug, nextSlug);
+  }
+  await cleanupReplacedImage(product.image_url, nextImageUrl, d);
+  d.invalidateSitemapCache();
+}
+
 export async function updateAdminProduct(id, rawBody, file, deps = {}) {
   const d = useDeps(deps);
   const body = rawBody == null ? {} : rawBody;
@@ -208,14 +247,14 @@ export async function updateAdminProduct(id, rawBody, file, deps = {}) {
   const built = tryBuildProductUpdate(body, product, validation);
   if (built.error) return { status: 'validation_error', error: built.error };
 
-  const nextImageUrl = file
-    ? await d.processAndSaveWebP(file.buffer, 'products')
-    : resolveTrimmedImage(body.image_url);
+  const slugError = await validateProductSlug(d.productModel, built.data.slug, id);
+  if (slugError) return { status: 'validation_error', error: slugError };
+
+  const nextImageUrl = await resolveNextProductImage(body, file, d);
   if (nextImageUrl !== undefined) built.data.image_url = nextImageUrl;
 
   await d.productModel.update(id, built.data);
-  await cleanupReplacedImage(product.image_url, nextImageUrl, d);
-  d.invalidateSitemapCache();
+  await finalizeProductUpdate(product, built.data.slug, nextImageUrl, d);
   return { status: 'ok', message: 'Produk berhasil diperbarui.' };
 }
 
@@ -224,7 +263,10 @@ export async function deleteAdminProduct(id, deps = {}) {
   const product = await d.productModel.findById(id);
   if (!product) return { status: 'not_found', error: 'Produk tidak ditemukan.' };
 
-  await d.productModel.delete(id);
+  await Promise.all([
+    d.productModel.delete(id),
+    d.slugRedirectModel.deleteByEntity('product', id)
+  ]);
   const oldImageUrl = product.image_url || product.main_image;
   if (oldImageUrl) {
     await d.deleteOrphanUploadFile(oldImageUrl, { storage: d.storage, mediaModel: d.mediaModel });
@@ -249,7 +291,10 @@ export async function bulkDeleteAdminProducts(rawBody, deps = {}) {
   const foundSet = new Set(existing.map((item) => item.id));
   const targetIds = existing.map((item) => item.id);
   const skippedIds = ids.filter((id) => !foundSet.has(id));
-  const deletedCount = await d.productModel.deleteMany(targetIds);
+  const [deletedCount] = await Promise.all([
+    d.productModel.deleteMany(targetIds),
+    d.slugRedirectModel.deleteByEntityIds('product', targetIds)
+  ]);
 
   const uniqueImages = [...new Set(existing.map((item) => item.image_url || item.main_image).filter(Boolean))];
   await Promise.all(

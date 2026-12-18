@@ -196,7 +196,7 @@
 
 ---
 
-### `[ ]` `T-625` `[Tier: Argon Medium]` Validasi Duplikat Slug Produk & Pencatatan/Cleanup 301 Redirect di Admin Produk
+### `[DONE]` `T-625` `[Tier: Argon Medium]` Validasi Duplikat Slug Produk & Pencatatan/Cleanup 301 Redirect di Admin Produk
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `2a`, `3a`), `.agents/prd/products.md`, `.agents/tech/admin-products-rfq.md`
 - **File Terdampak (3 file):**
   1. `models/productModel.js`

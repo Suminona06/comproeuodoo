@@ -4,6 +4,7 @@ import { slugify } from '../utils/slugHelper.js';
 import {
   parseSortOrder,
   parseShowDescriptionTab,
+  createSlug,
   buildProductCreateData,
   buildProductUpdateData
 } from '../services/productService.js';
@@ -13,7 +14,8 @@ import {
   getProductSizeTableColumns,
   createAdminProduct,
   updateAdminProduct,
-  deleteAdminProduct
+  deleteAdminProduct,
+  bulkDeleteAdminProducts
 } from '../services/productCrudService.js';
 import productController, {
   parseDynamicSizeTable,
@@ -171,7 +173,10 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         { buffer: Buffer.from('img') },
         {
           processAndSaveWebP: async () => '/uploads/products/a.webp',
-          productModel: { async create() { return 55; } },
+          productModel: {
+            async isSlugTaken() { return false; },
+            async create() { return 55; }
+          },
           invalidateSitemapCache: () => { sitemapCalls += 1; }
         }
       );
@@ -189,6 +194,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
             async findById() {
               return { id: 5, name_id: 'Lama', name_en: 'Old', slug: 'lama', status: 'published', sort_order: 1, image_url: '/uploads/products/old.webp' };
             },
+            async isSlugTaken() { return false; },
             async update() { events.push('db_update'); return true; }
           },
           processAndSaveWebP: async () => { events.push('save_webp'); return '/uploads/products/new.webp'; },
@@ -209,6 +215,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
               async findById() {
                 return { id: 5, name_id: 'Lama', name_en: 'Old', slug: 'lama', status: 'published', sort_order: 1, image_url: '/uploads/products/old.webp' };
               },
+              async isSlugTaken() { return false; },
               async update() { throw new Error('must not reach update'); }
             },
             processAndSaveWebP: async () => { throw new Error('webp fail'); },
@@ -259,6 +266,121 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       } finally {
         productModel.findById = origFindById;
       }
+    });
+
+    it('1e. rejects empty/duplicate product slugs before upload, records 301 redirect on rename, and cleans redirects on delete (T-625)', async () => {
+      assert.equal(createSlug('---'), '');
+      assert.equal(createSlug('  --- Kantong HDPE ---  '), 'kantong-hdpe');
+
+      let uploadCalls = 0;
+      let createCalls = 0;
+      const dupModel = {
+        async isSlugTaken(slug) { return slug === 'kantong-hdpe'; },
+        async create() { createCalls += 1; return 77; }
+      };
+
+      const emptyCreate = await createAdminProduct(
+        { name_id: '---' },
+        { buffer: Buffer.from('img') },
+        { productModel: dupModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/x.webp'; } }
+      );
+      assert.equal(emptyCreate.status, 'validation_error');
+
+      const dupCreate = await createAdminProduct(
+        { name_id: 'Kantong HDPE' },
+        { buffer: Buffer.from('img') },
+        { productModel: dupModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/x.webp'; } }
+      );
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug produk "kantong-hdpe" sudah digunakan oleh produk lain. Silakan ubah nama produk.');
+      assert.equal(uploadCalls, 0);
+      assert.equal(createCalls, 0);
+
+      let checkedExcludeId = null;
+      let updateCalls = 0;
+      const recordedRedirects = [];
+      const updateEvents = [];
+      const updModel = {
+        async findById() { return { id: 12, name_id: 'Produk Lama', name_en: 'Old', slug: 'produk-lama', status: 'published', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kantong-hdpe';
+        },
+        async update() { updateCalls += 1; updateEvents.push('db_update'); return true; }
+      };
+
+      const emptyUpdate = await updateAdminProduct(
+        12,
+        { name_id: '---' },
+        { buffer: Buffer.from('img') },
+        { productModel: updModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/y.webp'; } }
+      );
+      assert.equal(emptyUpdate.status, 'validation_error');
+
+      const dupUpdate = await updateAdminProduct(
+        12,
+        { name_id: 'Kantong HDPE' },
+        { buffer: Buffer.from('img') },
+        { productModel: updModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/y.webp'; } }
+      );
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 12);
+      assert.equal(dupUpdate.error, 'Slug produk "kantong-hdpe" sudah digunakan oleh produk lain. Silakan ubah nama produk.');
+      assert.equal(uploadCalls, 0);
+      assert.equal(updateCalls, 0);
+
+      const okUpdate = await updateAdminProduct(
+        12,
+        { name_id: 'Produk Baru' },
+        null,
+        {
+          productModel: updModel,
+          slugRedirectModel: {
+            async createRedirect(type, id, oldSlug, newSlug) {
+              updateEvents.push('create_redirect');
+              recordedRedirects.push({ type, id, oldSlug, newSlug });
+              return true;
+            }
+          },
+          invalidateSitemapCache: () => updateEvents.push('sitemap')
+        }
+      );
+      assert.equal(okUpdate.status, 'ok');
+      assert.deepEqual(recordedRedirects, [{ type: 'product', id: 12, oldSlug: 'produk-lama', newSlug: 'produk-baru' }]);
+      assert.deepEqual(updateEvents, ['db_update', 'create_redirect', 'sitemap']);
+
+      const cleanupCalls = [];
+      await deleteAdminProduct(12, {
+        productModel: {
+          async findById() { return { id: 12, image_url: null }; },
+          async delete() { return true; }
+        },
+        slugRedirectModel: {
+          async deleteByEntity(type, id) { cleanupCalls.push({ op: 'single', type, id }); return true; }
+        },
+        invalidateSitemapCache: () => {}
+      });
+
+      await bulkDeleteAdminProducts(
+        { ids: [12, 13] },
+        {
+          productModel: {
+            async findByIds() { return [{ id: 12 }, { id: 13 }]; },
+            async deleteMany(ids) { return ids.length; }
+          },
+          slugRedirectModel: {
+            async deleteByEntityIds(type, ids) { cleanupCalls.push({ op: 'bulk', type, ids }); return true; }
+          },
+          invalidateSitemapCache: () => {}
+        }
+      );
+      assert.deepEqual(cleanupCalls, [
+        { op: 'single', type: 'product', id: 12 },
+        { op: 'bulk', type: 'product', ids: [12, 13] }
+      ]);
+
+      const { default: productModel } = await import('../models/productModel.js');
+      assert.equal(typeof productModel.isSlugTaken, 'function');
     });
   });
 
