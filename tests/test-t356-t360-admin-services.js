@@ -460,6 +460,106 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       assert.deepEqual(uploadOk, { status: 'ok', location: '/uploads/posts/inline.webp' });
       assert.deepEqual(webpOpts, { dir: 'posts', opts: { maxWidth: 1600, maxHeight: 1600, quality: 82 } });
     });
+
+    it('4c. validates scheduled_at and preserves partial update fields & headline flag array (T-622)', async () => {
+      const existingScheduledAt = '2026-12-25T10:30:00.000Z';
+      const existingPost = {
+        id: 25,
+        title_id: 'Artikel Terjadwal',
+        title_en: 'Scheduled Post',
+        slug: 'artikel-terjadwal',
+        type: 'berita',
+        category_id: 5,
+        content_id: '<p>Konten</p>',
+        content_en: '<p>Content</p>',
+        status: 'scheduled',
+        scheduled_at: existingScheduledAt,
+        is_headline: 1
+      };
+      const cats = [{ id: 5, name_id: 'Berita' }];
+
+      let createUploadCalls = 0;
+      let createDbCalls = 0;
+      const createDeps = {
+        postCategoryModel: { async findAll() { return cats; } },
+        postModel: {
+          async isSlugTaken() { return false; },
+          async create() { createDbCalls += 1; return 88; }
+        },
+        processAndSaveWebP: async () => { createUploadCalls += 1; return '/uploads/posts/c.webp'; }
+      };
+
+      const emptyScheduleCreate = await createAdminPost(
+        { title_id: 'Jadwal Kosong', status: 'scheduled', scheduled_at: '' },
+        { buffer: Buffer.from('img') },
+        createDeps
+      );
+      assert.equal(emptyScheduleCreate.status, 'validation_error');
+
+      const invalidScheduleCreate = await createAdminPost(
+        { title_id: 'Jadwal Invalid', status: 'scheduled', scheduled_at: 'bukan-tanggal' },
+        { buffer: Buffer.from('img') },
+        createDeps
+      );
+      assert.equal(invalidScheduleCreate.status, 'validation_error');
+      assert.equal(createUploadCalls, 0);
+      assert.equal(createDbCalls, 0);
+
+      let updateCalls = 0;
+      let updateUploadCalls = 0;
+      let lastUpdateData = null;
+      const updateDeps = {
+        postCategoryModel: { async findAll() { return cats; } },
+        postModel: {
+          async findById() { return existingPost; },
+          async isSlugTaken() { return false; },
+          async update(_id, data) { updateCalls += 1; lastUpdateData = data; return true; }
+        },
+        processAndSaveWebP: async () => { updateUploadCalls += 1; return '/uploads/posts/u.webp'; },
+        slugRedirectModel: { async createRedirect() {} },
+        invalidateSitemapCache() {}
+      };
+
+      const badUpdate = await updateAdminPost(
+        25,
+        { status: 'scheduled', scheduled_at: 'not-a-date' },
+        { buffer: Buffer.from('img') },
+        updateDeps
+      );
+      assert.equal(badUpdate.status, 'validation_error');
+      assert.ok(badUpdate.post);
+      assert.equal(updateUploadCalls, 0);
+      assert.equal(updateCalls, 0);
+
+      const partialUpdate = await updateAdminPost(25, { title_id: 'Judul Parsial' }, null, updateDeps);
+      assert.equal(partialUpdate.status, 'ok');
+      assert.equal(lastUpdateData.status, 'scheduled');
+      assert.equal(lastUpdateData.scheduled_at instanceof Date, true);
+      assert.equal(lastUpdateData.scheduled_at.toISOString(), existingScheduledAt);
+      assert.equal(lastUpdateData.category_id, 5);
+      assert.equal(lastUpdateData.is_headline, true);
+
+      const uncheckHeadlineUpdate = await updateAdminPost(
+        25,
+        { is_headline: '0', category_id: '' },
+        null,
+        updateDeps
+      );
+      assert.equal(uncheckHeadlineUpdate.status, 'ok');
+      assert.equal(lastUpdateData.is_headline, false);
+      assert.equal(lastUpdateData.category_id, null);
+
+      const checkedHeadlineUpdate = await updateAdminPost(
+        25,
+        { status: 'published', scheduled_at: 'invalid-ignored', is_headline: ['0', '1'] },
+        null,
+        updateDeps
+      );
+      assert.equal(checkedHeadlineUpdate.status, 'ok');
+      assert.equal(lastUpdateData.status, 'published');
+      assert.equal(lastUpdateData.scheduled_at, null);
+      assert.equal(lastUpdateData.is_headline, true);
+    });
   });
 
   describe('5. postCategoryService & postCategoryController (T-360)', () => {

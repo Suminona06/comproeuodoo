@@ -118,7 +118,7 @@
 
 ---
 
-### `[ ]` `T-622` `[Tier: Argon Medium]` Perbaikan Update Artikel `scheduled`, Validasi Tanggal & Preservasi Field Parsial di `postService.js`
+### `[DONE]` `T-622` `[Tier: Argon Medium]` Perbaikan Update Artikel `scheduled`, Validasi Tanggal & Preservasi Field Parsial di `postService.js`
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Bug A3)
 - **File Terdampak (3 file):**
   1. `services/postService.js`
