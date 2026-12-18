@@ -481,6 +481,97 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
         if (prevBase !== undefined) process.env.APP_BASE_URL = prevBase;
       }
     });
+
+    it('3d. resolves 301 redirect for missing non-numeric product slug and localizes in productController.detail (T-626)', async () => {
+      let redirectCalls = 0;
+      const missingRes = await getProductDetailData(
+        'old-hdpe-bag',
+        { currentLang: 'id' },
+        {
+          productModel: { async findBySlug() { return null; } },
+          slugRedirectModel: {
+            async findRedirect(entityType, slug) {
+              redirectCalls += 1;
+              assert.equal(entityType, 'product');
+              return slug === 'old-hdpe-bag' ? { new_slug: 'new-hdpe-bag' } : null;
+            }
+          }
+        }
+      );
+      assert.equal(redirectCalls, 1);
+      assert.deepEqual(missingRes, {
+        status: 'redirect',
+        redirectUrl: '/products/new-hdpe-bag',
+        slug: 'old-hdpe-bag'
+      });
+
+      let numericRedirectCalls = 0;
+      const numericRes = await getProductDetailData(
+        '99',
+        { currentLang: 'id' },
+        {
+          productModel: { async findById() { return null; } },
+          slugRedirectModel: {
+            async findRedirect() {
+              numericRedirectCalls += 1;
+              return { new_slug: 'should-not-redirect' };
+            }
+          }
+        }
+      );
+      assert.equal(numericRedirectCalls, 0);
+      assert.equal(numericRes.status, 'not_found');
+
+      const selfRedirectRes = await getProductDetailData(
+        'same-slug',
+        { currentLang: 'id' },
+        {
+          productModel: { async findBySlug() { return null; } },
+          slugRedirectModel: { async findRedirect() { return { new_slug: 'same-slug' }; } }
+        }
+      );
+      assert.equal(selfRedirectRes.status, 'not_found');
+
+      const noopFallbackRes = await getProductDetailData(
+        'missing-without-redirect-dep',
+        { currentLang: 'id' },
+        { productModel: { async findBySlug() { return null; } } }
+      );
+      assert.equal(noopFallbackRes.status, 'not_found');
+
+      const origFindBySlug = productModel.findBySlug;
+      const origFindRedirect = slugRedirectModel.findRedirect;
+      productModel.findBySlug = async () => null;
+      slugRedirectModel.findRedirect = async (entityType, slug) => {
+        if (entityType === 'product' && slug === 'old-hdpe-bag') return { new_slug: 'new-hdpe-bag' };
+        return null;
+      };
+
+      try {
+        let redirectedId = null;
+        await productController.detail(
+          { params: { slug: 'old-hdpe-bag' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' },
+          {
+            locals: { currentLang: 'id', settings: {}, t: (k) => k },
+            redirect(code, url) { redirectedId = { code, url }; }
+          }
+        );
+        assert.deepEqual(redirectedId, { code: 301, url: '/products/new-hdpe-bag' });
+
+        let redirectedEn = null;
+        await productController.detail(
+          { params: { slug: 'old-hdpe-bag' }, protocol: 'https', headers: {}, get: () => 'euodoo.co.id' },
+          {
+            locals: { currentLang: 'en', settings: {}, t: (k) => k },
+            redirect(code, url) { redirectedEn = { code, url }; }
+          }
+        );
+        assert.deepEqual(redirectedEn, { code: 301, url: '/en/products/new-hdpe-bag' });
+      } finally {
+        productModel.findBySlug = origFindBySlug;
+        slugRedirectModel.findRedirect = origFindRedirect;
+      }
+    });
   });
 
   describe('4. publicContactService (T-372)', () => {

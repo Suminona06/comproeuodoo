@@ -225,7 +225,7 @@
 
 ---
 
-### `[ ]` `T-626` `[Tier: Argon Medium]` Resolver Publik HTTP 301 Redirect untuk Detail Produk (`/products/:slug`)
+### `[DONE]` `T-626` `[Tier: Argon Medium]` Resolver Publik HTTP 301 Redirect untuk Detail Produk (`/products/:slug`)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `2a`), `.agents/prd/products.md`, `.agents/tech/products-detail.md`
 - **File Terdampak (2-3 file):**
   1. `services/publicProductService.js`

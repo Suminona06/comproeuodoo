@@ -6,6 +6,7 @@ import {
 } from '../../services/publicProductService.js';
 import { resolveBaseUrl } from '../../middleware/seoMiddleware.js';
 import { applySeoTextFields } from '../../utils/pageSeoMeta.js';
+import { localizePath } from '../../utils/localeUrl.js';
 import logger from '../../utils/logger.js';
 
 function buildContext(req, res) {
@@ -77,6 +78,11 @@ export const productController = {
     const context = buildContext(req, res);
     try {
       const result = await getProductDetailData(req.params.slug, context);
+      if (result.status === 'redirect') {
+        const targetUrl = localizePath(result.redirectUrl, context.currentLang);
+        logger.info(`Redirecting 301 from ${localizePath(`/products/${result.slug}`, context.currentLang)} to ${targetUrl}`);
+        return res.redirect(301, targetUrl);
+      }
       if (result.status === 'not_found') {
         return res.status(404).render('public/404', result.notFoundData);
       }

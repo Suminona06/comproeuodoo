@@ -1,5 +1,6 @@
 import { normalizeSizeTable } from '../models/productModel.js';
 import { sanitizeArticleHtml } from '../utils/sanitizer.js';
+import { isAllowedSeoOgImageUrl } from '../utils/pageSeoMeta.js';
 
 function isNumericToken(value) {
   return typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()));
@@ -63,4 +64,28 @@ export function buildProductSpecPayload(product, lang) {
   const showDescriptionTab = Boolean(product.show_description_tab);
   const specDisplayMode = resolveSpecDisplayMode(showDescriptionTab, hasDescription, hasSizeTable);
   return { sanitizedDescription, hasDescription, hasSizeTable, showDescriptionTab, specDisplayMode };
+}
+
+export function pickLocalizedProductName(product, lang) {
+  if (lang === 'en') return product.name_en || product.name_id;
+  return product.name_id;
+}
+
+export function pickValidOgImage(rawOg) {
+  const trimmed = String(rawOg || '').trim();
+  return trimmed && isAllowedSeoOgImageUrl(trimmed) ? trimmed : '';
+}
+
+export function resolveDetailOgImage(product, gallery, cleanBase) {
+  const candidates = [pickValidOgImage(product.og_image), gallery[0], product.main_image, product.image_url];
+  const rawImage = candidates.map((v) => String(v || '').trim()).find(Boolean);
+  if (!rawImage) return undefined;
+  if (rawImage.startsWith('/') && !rawImage.startsWith('//') && cleanBase) return `${cleanBase}${rawImage}`;
+  return rawImage;
+}
+
+export function resolveProductDetailTitle(product, prodName, lang, companyName) {
+  const rawTitle = lang === 'en' ? product.meta_title_en : product.meta_title_id;
+  const customTitle = String(rawTitle || '').replace(/<[^>]*>?/gm, '').trim();
+  return customTitle || `${prodName} | ${companyName}`;
 }
