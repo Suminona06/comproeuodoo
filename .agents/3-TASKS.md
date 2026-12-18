@@ -251,7 +251,7 @@
 
 ---
 
-### `[ ]` `T-627` `[Tier: Argon Medium]` Unit Test Regresi Tanpa DB untuk 5 Domain & Sinkronisasi Mock Eksisting
+### `[DONE]` `T-627` `[Tier: Argon Medium]` Unit Test Regresi Tanpa DB untuk 5 Domain & Sinkronisasi Mock Eksisting
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `1a..5a`)
 - **File Terdampak (4 file, plus pendaftaran ke `package.json` `test:unit` bila belum):**
   1. `tests/test-security-stability-slug-hardening.js` *(baru)*

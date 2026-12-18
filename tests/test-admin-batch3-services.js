@@ -564,10 +564,12 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
     });
 
     it('7b. productController masks DB/FS errors on store and update', async () => {
+      const origIsSlugTaken = productModel.isSlugTaken;
       const origCreate = productModel.create;
       const origFindById = productModel.findById;
 
       try {
+        productModel.isSlugTaken = async () => false;
         productModel.create = async () => { throw new Error('ER_ACCESS_DENIED_ERROR products'); };
         const resStoreDb = createMockRes();
         await productController.store({ body: { name_id: 'Produk Uji' } }, resStoreDb);
@@ -591,16 +593,21 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
           '/admin/products/9/edit?error=Gagal memperbarui produk.'
         );
       } finally {
+        productModel.isSlugTaken = origIsSlugTaken;
         productModel.create = origCreate;
         productModel.findById = origFindById;
       }
     });
 
     it('7c. postCategoryController and productCategoryController mask DB errors and map status codes on store', async () => {
+      const origPostCatIsSlugTaken = postCategoryModel.isSlugTaken;
+      const origProdCatIsSlugTaken = productCategoryModel.isSlugTaken;
       const origPostCatCreate = postCategoryModel.create;
       const origProdCatCreate = productCategoryModel.create;
 
       try {
+        postCategoryModel.isSlugTaken = async () => false;
+        productCategoryModel.isSlugTaken = async () => false;
         postCategoryModel.create = async () => { throw new Error('ER_LOCK_WAIT_TIMEOUT post_categories'); };
         const resPostCatDb = createMockRes();
         await postCategoryController.store({ body: { name_id: 'Berita' } }, resPostCatDb);
@@ -627,6 +634,8 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         assert.equal(resProdCatVal.statusCode, 400);
         assert.equal(resProdCatVal.rendered.data.error, 'Gagal menyimpan kategori: Nama kategori tidak diizinkan.');
       } finally {
+        postCategoryModel.isSlugTaken = origPostCatIsSlugTaken;
+        productCategoryModel.isSlugTaken = origProdCatIsSlugTaken;
         postCategoryModel.create = origPostCatCreate;
         productCategoryModel.create = origProdCatCreate;
       }
