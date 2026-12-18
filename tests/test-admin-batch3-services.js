@@ -270,13 +270,25 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
   });
 
   describe('3. pageHeroBannerService & pageHeroBannerController (T-365)', () => {
-    it('3b. isSafeActionUrl blocks javascript:, data:, and protocol-relative // URLs', () => {
+    it('3b. isSafeActionUrl blocks javascript:, data:, protocol-relative //, and breakout characters', () => {
       assert.equal(isSafeActionUrl('/products', true), true);
+      assert.equal(isSafeActionUrl('/uploads/pages/hero.webp', false), true);
       assert.equal(isSafeActionUrl('#contact', true), true);
       assert.equal(isSafeActionUrl('https://euodoo.com/promo', true), true);
+      assert.equal(isSafeActionUrl('https://euodoo.co.id/promo?ref=home&lang=en', true), true);
+      assert.equal(isSafeActionUrl('https://euodoo.co.id/promo?ref=home&lang=en', false), true);
       assert.equal(isSafeActionUrl('javascript:alert(1)', true), false);
       assert.equal(isSafeActionUrl('data:text/html,<script>', false), false);
       assert.equal(isSafeActionUrl('//evil.com/x', true), false);
+
+      const breakoutChars = ["'", '"', '(', ')', ';', '\\', '<', '>'];
+      for (const ch of breakoutChars) {
+        assert.equal(isSafeActionUrl(`/products?q=a${ch}b`, true), false, `cta_url path must block ${ch}`);
+        assert.equal(isSafeActionUrl(`#section${ch}x`, true), false, `cta_url hash must block ${ch}`);
+        assert.equal(isSafeActionUrl(`https://euodoo.co.id/promo?k=v${ch}1`, true), false, `cta_url http must block ${ch}`);
+        assert.equal(isSafeActionUrl(`/uploads/pages/hero${ch}.webp`, false), false, `image_url path must block ${ch}`);
+        assert.equal(isSafeActionUrl(`https://euodoo.co.id/hero${ch}.webp`, false), false, `image_url http must block ${ch}`);
+      }
     });
 
     it('3c. updatePageHeroBanner validates pageKey/URLs, omits overlay_opacity, and controller redirects with active tab', async () => {
@@ -290,9 +302,19 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
 
       const badCta = await updatePageHeroBanner('about', { cta_url: 'javascript:alert(1)' }, null, { pageHeroBannerModel: mockModel });
       assert.equal(badCta.status, 'validation_error');
+      assert.equal(badCta.error, 'URL CTA tidak valid. Gunakan http(s)://, path /, atau #.');
+
+      const breakoutCta = await updatePageHeroBanner('about', { cta_url: '/products?q="xss"' }, null, { pageHeroBannerModel: mockModel });
+      assert.equal(breakoutCta.status, 'validation_error');
+      assert.equal(breakoutCta.error, 'URL CTA tidak valid. Gunakan http(s)://, path /, atau #.');
 
       const badImg = await updatePageHeroBanner('about', { image_url: '//evil.com/a.jpg' }, null, { pageHeroBannerModel: mockModel });
       assert.equal(badImg.status, 'validation_error');
+      assert.equal(badImg.error, 'URL gambar tidak valid. Gunakan path / atau http(s):// yang aman.');
+
+      const breakoutImg = await updatePageHeroBanner('about', { image_url: '/uploads/pages/hero"onerror=alert(1).webp' }, null, { pageHeroBannerModel: mockModel });
+      assert.equal(breakoutImg.status, 'validation_error');
+      assert.equal(breakoutImg.error, 'URL gambar tidak valid. Gunakan path / atau http(s):// yang aman.');
 
       const ok = await updatePageHeroBanner(
         'products',

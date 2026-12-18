@@ -14,7 +14,7 @@
 
 *Catatan batas ESLint strict: seluruh controller & service target terikat aturan `error` di `eslint.config.js` (`max-lines <= 300`, `max-lines-per-function <= 40`, `max-depth <= 2`, `complexity <= 8`). Jaga `services/postService.js`, `services/productCrudService.js`, dan `services/publicProductService.js` tetap ringkas atau pecah helper kecil agar lulus `npm run lint`.*
 
-### `[ ]` `T-618` `[Tier: Hydrogen Medium]` Hardening Karakter Breakout di `isSafeActionUrl` (Page Hero Banner)
+### `[DONE]` `T-618` `[Tier: Hydrogen Medium]` Hardening Karakter Breakout di `isSafeActionUrl` (Page Hero Banner)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Bug A1, Keputusan `5a`)
 - **File Terdampak (2 file):**
   1. `services/pageHeroBannerService.js`

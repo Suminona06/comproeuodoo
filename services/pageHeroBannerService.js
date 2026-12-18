@@ -27,10 +27,11 @@ function isValidHttpUrl(trimmed) {
   }
 }
 
+const UNSAFE_URL_CHARS_RE = /['"();\\<>]/;
 const isSafeRelativePath = (trimmed) =>
   trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
 const isBlockedUrlText = (trimmed) =>
-  !trimmed || hasControlChars(trimmed) || trimmed.includes('..');
+  !trimmed || hasControlChars(trimmed) || trimmed.includes('..') || UNSAFE_URL_CHARS_RE.test(trimmed);
 
 export function isSafeActionUrl(rawUrl, allowHash = true) {
   if (typeof rawUrl !== 'string') return false;
