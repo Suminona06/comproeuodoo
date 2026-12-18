@@ -37,6 +37,14 @@ export async function listPostCategories(rawQuery, deps = {}) {
   return { categories, currentType: type };
 }
 
+async function validatePostCategorySlug(model, slug, excludeId = null) {
+  if (!slug) return 'Slug kategori berita tidak valid. Gunakan huruf atau angka pada nama kategori.';
+  if (await model.isSlugTaken(slug, excludeId)) {
+    return `Slug kategori berita "${slug}" sudah digunakan. Gunakan nama kategori lain.`;
+  }
+  return null;
+}
+
 export async function createPostCategory(rawBody, deps = {}) {
   const body = rawBody || {};
   const nameId = trimOrNull(body.name_id);
@@ -45,10 +53,15 @@ export async function createPostCategory(rawBody, deps = {}) {
   const typeCheck = resolveCategoryType(body.type, 'berita');
   if (typeCheck.error) return { status: 'validation_error', error: typeCheck.error };
 
-  const id = await useModel(deps).create({
+  const model = useModel(deps);
+  const slug = slugify(nameId);
+  const slugError = await validatePostCategorySlug(model, slug);
+  if (slugError) return { status: 'validation_error', error: slugError };
+
+  const id = await model.create({
     name_id: nameId,
     name_en: trimOrNull(body.name_en) || nameId,
-    slug: slugify(nameId),
+    slug,
     type: typeCheck.value,
     sort_order: parseSortOrder(body.sort_order, 0)
   });
@@ -85,7 +98,11 @@ export async function updatePostCategory(id, rawBody, deps = {}) {
   const typeCheck = resolveCategoryType(body.type, category.type);
   if (typeCheck.error) return { status: 'validation_error', error: typeCheck.error };
 
-  await model.update(id, buildCategoryUpdateData(body, category, typeCheck.value));
+  const payload = buildCategoryUpdateData(body, category, typeCheck.value);
+  const slugError = await validatePostCategorySlug(model, payload.slug, id);
+  if (slugError) return { status: 'validation_error', error: slugError };
+
+  await model.update(id, payload);
   return { status: 'ok', message: 'Kategori berita berhasil diperbarui.' };
 }
 

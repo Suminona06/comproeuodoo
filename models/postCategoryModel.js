@@ -26,6 +26,18 @@ export const postCategoryModel = {
     return rows.length > 0 ? rows[0] : null;
   },
 
+  async isSlugTaken(slug, excludeId = null) {
+    let sql = 'SELECT id FROM post_categories WHERE slug = ?';
+    const params = [slug];
+    if (excludeId) {
+      sql += ' AND id != ?';
+      params.push(excludeId);
+    }
+    sql += ' LIMIT 1';
+    const rows = await query(sql, params);
+    return rows.length > 0;
+  },
+
   async create(data) {
     const sql = `
       INSERT INTO post_categories (name_id, name_en, slug, type, sort_order)

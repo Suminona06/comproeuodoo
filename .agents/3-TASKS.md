@@ -173,7 +173,7 @@
 
 ---
 
-### `[ ]` `T-624` `[Tier: Hydrogen Medium]` Validasi Duplikat Slug Kategori Artikel (`postCategoryModel` & `postCategoryService`)
+### `[DONE]` `T-624` `[Tier: Hydrogen Medium]` Validasi Duplikat Slug Kategori Artikel (`postCategoryModel` & `postCategoryService`)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `3a`, `5a`), `.agents/tech/news.md`
 - **File Terdampak (2 file):**
   1. `models/postCategoryModel.js`

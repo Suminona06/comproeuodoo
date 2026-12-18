@@ -641,7 +641,12 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       let createdPayload = null;
       const okCreate = await createPostCategory(
         { name_id: 'Edukasi Industri', sort_order: 'bad-num' },
-        { postCategoryModel: { async create(data) { createdPayload = data; return 3; } } }
+        {
+          postCategoryModel: {
+            async isSlugTaken() { return false; },
+            async create(data) { createdPayload = data; return 3; }
+          }
+        }
       );
       assert.equal(okCreate.status, 'ok');
       assert.equal(createdPayload.type, 'berita');
@@ -655,6 +660,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         {
           postCategoryModel: {
             async findById() { return { id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'blog', sort_order: 4 }; },
+            async isSlugTaken() { return false; },
             async update(_id, data) { updatedPayload = data; return true; }
           }
         }
@@ -691,6 +697,66 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       } finally {
         postCategoryModel.findAll = origFindAll;
         postCategoryModel.findById = origFindById;
+      }
+    });
+
+    it('5b. rejects empty/duplicate post category slugs on create/update and maps validation_error on controller store/update (T-624)', async () => {
+      let createCalls = 0;
+      const dupCreateModel = {
+        async isSlugTaken(slug) { return slug === 'edukasi-industri'; },
+        async create() { createCalls += 1; return 99; }
+      };
+
+      const emptySlugCreate = await createPostCategory({ name_id: '!!!' }, { postCategoryModel: dupCreateModel });
+      assert.equal(emptySlugCreate.status, 'validation_error');
+      assert.equal(createCalls, 0);
+
+      const dupCreate = await createPostCategory({ name_id: 'Edukasi Industri' }, { postCategoryModel: dupCreateModel });
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug kategori berita "edukasi-industri" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(createCalls, 0);
+
+      let updateCalls = 0;
+      let checkedExcludeId = null;
+      const dupUpdateModel = {
+        async findById() { return { id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'berita', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kabar-pabrik';
+        },
+        async update() { updateCalls += 1; return true; }
+      };
+
+      const emptySlugUpdate = await updatePostCategory(3, { name_id: '!!!' }, { postCategoryModel: dupUpdateModel });
+      assert.equal(emptySlugUpdate.status, 'validation_error');
+      assert.equal(updateCalls, 0);
+
+      const dupUpdate = await updatePostCategory(3, { name_id: 'Kabar Pabrik' }, { postCategoryModel: dupUpdateModel });
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 3);
+      assert.equal(dupUpdate.error, 'Slug kategori berita "kabar-pabrik" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(updateCalls, 0);
+
+      const { default: postCategoryModel } = await import('../models/postCategoryModel.js');
+      assert.equal(typeof postCategoryModel.isSlugTaken, 'function');
+      const origFindById = postCategoryModel.findById;
+      const origIsSlugTaken = postCategoryModel.isSlugTaken;
+      postCategoryModel.findById = async () => ({ id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'berita', sort_order: 1 });
+      postCategoryModel.isSlugTaken = async () => true;
+      try {
+        const resStore = createMockRes();
+        await postCategoryController.store({ body: { name_id: 'Kabar Pabrik', type: 'berita' } }, resStore);
+        assert.equal(resStore.statusCode, 400);
+        assert.equal(resStore.rendered.view, 'admin/post-categories/create');
+        assert.equal(resStore.rendered.data.error, 'Slug kategori berita "kabar-pabrik" sudah digunakan. Gunakan nama kategori lain.');
+
+        const resUpdate = createMockRes();
+        await postCategoryController.update({ params: { id: 3 }, body: { name_id: 'Kabar Pabrik' } }, resUpdate);
+        assert.ok(resUpdate.redirectedTo.startsWith('/admin/post-categories?error='));
+        assert.equal(resUpdate.redirectedTo.includes('success='), false);
+      } finally {
+        postCategoryModel.findById = origFindById;
+        postCategoryModel.isSlugTaken = origIsSlugTaken;
       }
     });
   });
