@@ -149,7 +149,7 @@
 
 ---
 
-### `[ ]` `T-623` `[Tier: Argon Medium]` Validasi Duplikat Slug Kategori Produk (`productCategoryModel`, `Service`, & `Controller`)
+### `[DONE]` `T-623` `[Tier: Argon Medium]` Validasi Duplikat Slug Kategori Produk (`productCategoryModel`, `Service`, & `Controller`)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `3a`, `5a`), `.agents/prd/products.md`, `.agents/tech/admin-products-rfq.md`
 - **File Terdampak (3 file):**
   1. `models/productCategoryModel.js`

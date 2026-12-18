@@ -270,7 +270,12 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       let createdPayload = null;
       const created = await createProductCategory(
         { name_id: 'Kemasan HDPE', sort_order: 'bad', is_active: 'on' },
-        { productCategoryModel: { async create(data) { createdPayload = data; return 11; } } }
+        {
+          productCategoryModel: {
+            async isSlugTaken() { return false; },
+            async create(data) { createdPayload = data; return 11; }
+          }
+        }
       );
       assert.equal(created.status, 'ok');
       assert.equal(createdPayload.slug, 'kemasan-hdpe');
@@ -289,6 +294,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
             async findById() {
               return { id: 11, name_id: 'Kemasan HDPE', name_en: 'Old', slug: 'kemasan-hdpe', sort_order: 6 };
             },
+            async isSlugTaken() { return false; },
             async update(_id, data) { updatedPayload = data; return true; }
           }
         }
@@ -316,6 +322,61 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         }
       });
       assert.equal(delOk.status, 'ok');
+    });
+
+    it('2b. rejects empty/duplicate category slugs on create/update and redirects validation_error on controller update (T-623)', async () => {
+      let createCalls = 0;
+      const dupCreateModel = {
+        async isSlugTaken(slug) { return slug === 'kemasan-hdpe'; },
+        async create() { createCalls += 1; return 99; }
+      };
+
+      const emptySlugCreate = await createProductCategory({ name_id: '!!!' }, { productCategoryModel: dupCreateModel });
+      assert.equal(emptySlugCreate.status, 'validation_error');
+
+      const dupCreate = await createProductCategory({ name_id: 'Kemasan HDPE' }, { productCategoryModel: dupCreateModel });
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug kategori "kemasan-hdpe" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(createCalls, 0);
+
+      let updateCalls = 0;
+      let checkedExcludeId = null;
+      const dupUpdateModel = {
+        async findById() { return { id: 11, name_id: 'Lama', name_en: 'Old', slug: 'lama', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kemasan-lldpe';
+        },
+        async update() { updateCalls += 1; return true; }
+      };
+
+      const emptySlugUpdate = await updateProductCategory(11, { name_id: '!!!' }, { productCategoryModel: dupUpdateModel });
+      assert.equal(emptySlugUpdate.status, 'validation_error');
+
+      const dupUpdate = await updateProductCategory(11, { name_id: 'Kemasan LLDPE' }, { productCategoryModel: dupUpdateModel });
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 11);
+      assert.equal(dupUpdate.error, 'Slug kategori "kemasan-lldpe" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(updateCalls, 0);
+
+      const [{ default: productCategoryModel }, { default: productCategoryController }] = await Promise.all([
+        import('../models/productCategoryModel.js'),
+        import('../controllers/admin/productCategoryController.js')
+      ]);
+      assert.equal(typeof productCategoryModel.isSlugTaken, 'function');
+      const origFindById = productCategoryModel.findById;
+      const origIsSlugTaken = productCategoryModel.isSlugTaken;
+      productCategoryModel.findById = async () => ({ id: 11, name_id: 'Lama', name_en: 'Old', slug: 'lama', sort_order: 1 });
+      productCategoryModel.isSlugTaken = async () => true;
+      try {
+        const res = createMockRes();
+        await productCategoryController.update({ params: { id: 11 }, body: { name_id: 'Kemasan LLDPE' } }, res);
+        assert.ok(res.redirectedTo.startsWith('/admin/product-categories?error='));
+        assert.equal(res.redirectedTo.includes('success='), false);
+      } finally {
+        productCategoryModel.findById = origFindById;
+        productCategoryModel.isSlugTaken = origIsSlugTaken;
+      }
     });
   });
 

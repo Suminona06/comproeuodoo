@@ -27,16 +27,28 @@ export async function listProductCategories(deps = {}) {
   return model.findAll();
 }
 
+async function validateCategorySlug(model, slug, excludeId = null) {
+  if (!slug) return 'Slug kategori tidak valid. Gunakan huruf atau angka pada nama kategori.';
+  if (await model.isSlugTaken(slug, excludeId)) {
+    return `Slug kategori "${slug}" sudah digunakan. Gunakan nama kategori lain.`;
+  }
+  return null;
+}
+
 export async function createProductCategory(rawBody, deps = {}) {
   const body = rawBody || {};
   const nameId = trimOrNull(body.name_id);
   if (!nameId) return { status: 'validation_error', error: 'Nama kategori wajib diisi.' };
 
   const model = useModel(deps);
+  const slug = slugify(nameId);
+  const slugError = await validateCategorySlug(model, slug);
+  if (slugError) return { status: 'validation_error', error: slugError };
+
   const id = await model.create({
     name_id: nameId,
     name_en: trimOrNull(body.name_en) || nameId,
-    slug: slugify(nameId),
+    slug,
     description_id: trimOrNull(body.description_id),
     description_en: trimOrNull(body.description_en),
     sort_order: parseSortOrder(body.sort_order, 0),
@@ -72,7 +84,11 @@ export async function updateProductCategory(id, rawBody, deps = {}) {
   const category = await model.findById(id);
   if (!category) return { status: 'not_found', error: 'Kategori tidak ditemukan.' };
 
-  await model.update(id, buildCategoryUpdatePayload(rawBody || {}, category));
+  const payload = buildCategoryUpdatePayload(rawBody || {}, category);
+  const slugError = await validateCategorySlug(model, payload.slug, id);
+  if (slugError) return { status: 'validation_error', error: slugError };
+
+  await model.update(id, payload);
   return { status: 'ok', message: 'Kategori berhasil diperbarui.' };
 }
 
