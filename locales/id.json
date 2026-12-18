@@ -327,7 +327,7 @@
     "confirm_multi": "Pilih {count} Foto",
     "confirm_multi_empty": "Pilih Foto",
     "dropzone_title": "Pilih Berkas atau Tarik ke Sini",
-    "dropzone_hint": "Mendukung format gambar (JPG, PNG, WebP, GIF, ICO), video (MP4, WebM), atau PDF (Maks 30MB per berkas; dukung unggah banyak berkas sekaligus).",
+    "dropzone_hint": "Mendukung format gambar (JPG, PNG, WebP, GIF), video (MP4, WebM), atau PDF (Maks 30MB per berkas; dukung unggah banyak berkas sekaligus).",
     "browse_btn": "Pilih Berkas",
     "progress_uploading": "Mengunggah {current} dari {total}: {name}",
     "progress_done": "Antrean unggahan selesai.",

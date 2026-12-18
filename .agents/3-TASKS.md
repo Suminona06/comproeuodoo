@@ -93,7 +93,7 @@
 
 ---
 
-### `[ ]` `T-621` `[Tier: Hydrogen Medium]` UI & i18n: Sinkronisasi Hint Format Unggah Media Library & Picker (Hapus ICO)
+### `[DONE]` `T-621` `[Tier: Hydrogen Medium]` UI & i18n: Sinkronisasi Hint Format Unggah Media Library & Picker (Hapus ICO)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Keputusan `1a`), `.agents/prd/media-library.md`
 - **File Terdampak (4 file):**
   1. `views/admin/media/index.ejs`

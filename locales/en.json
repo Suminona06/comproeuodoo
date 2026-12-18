@@ -327,7 +327,7 @@
     "confirm_multi": "Select {count} Photos",
     "confirm_multi_empty": "Select Photos",
     "dropzone_title": "Choose Files or Drag & Drop Here",
-    "dropzone_hint": "Supports images (JPG, PNG, WebP, GIF, ICO), videos (MP4, WebM), or PDF (Max 30MB per file; batch multi-file upload supported).",
+    "dropzone_hint": "Supports images (JPG, PNG, WebP, GIF), videos (MP4, WebM), or PDF (Max 30MB per file; batch multi-file upload supported).",
     "browse_btn": "Browse Files",
     "progress_uploading": "Uploading {current} of {total}: {name}",
     "progress_done": "Upload queue finished.",
