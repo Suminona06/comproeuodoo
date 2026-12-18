@@ -37,7 +37,7 @@
 
 ---
 
-### `[ ]` `T-619` `[Tier: Hydrogen Medium]` Perbaikan Mock `postModel.isSlugTaken` & Integrasi `npm run test:unit` Bebas DB ke CI
+### `[DONE]` `T-619` `[Tier: Hydrogen Medium]` Perbaikan Mock `postModel.isSlugTaken` & Integrasi `npm run test:unit` Bebas DB ke CI
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md` (Bug A2, Keputusan `4a`), `.agents/tech/ci-cd-seeding.md`
 - **File Terdampak (3 file):**
   1. `tests/test-admin-batch3-services.js`

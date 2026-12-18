@@ -523,12 +523,12 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
 
   describe('7. post, product, postCategory & productCategory controller error masking (T-601)', () => {
     it('7a. postController masks DB/FS errors and preserves TinyMCE JSON { error } contract', async () => {
-      const origSlugExists = postModel.slugExists;
+      const origIsSlugTaken = postModel.isSlugTaken;
       const origCreate = postModel.create;
       const origFindById = postModel.findById;
 
       try {
-        postModel.slugExists = async () => false;
+        postModel.isSlugTaken = async () => false;
         postModel.create = async () => { throw new Error('ER_DUP_ENTRY secret_posts'); };
         const resStoreDb = createMockRes();
         await postController.store({ body: { title_id: 'Artikel Uji' } }, resStoreDb);
@@ -557,7 +557,7 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         assert.equal(resEditor.statusCode, 500);
         assert.deepEqual(resEditor.jsonPayload, { error: 'Gagal memproses gambar.' });
       } finally {
-        postModel.slugExists = origSlugExists;
+        postModel.isSlugTaken = origIsSlugTaken;
         postModel.create = origCreate;
         postModel.findById = origFindById;
       }
