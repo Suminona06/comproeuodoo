@@ -38,6 +38,10 @@ Modul Produk mengelola etalase katalog publik manufaktur plastik (HDPE, LLDPE, P
 - Transisi penambahan/penghapusan kolom dan baris halus (transform & opacity, statis pada `prefers-reduced-motion`).
 - Aksesibilitas: Navigasi keyboard penuh, label aria lengkap, target sentuh minimal 44 x 44 px. Seluruh sel input builder tabel ukuran (`.prod-size-cell`) mendukung navigasi tombol panah 4 arah serta shortcut Enter pada baris terakhir untuk menambah baris baru otomatis.
 
+### FR-53: Validasi Keunikan Slug Produk/Kategori & Redirect 301 Produk `[PENDING T-623, T-625, T-626]`
+- Sistem memvalidasi keunikan slug produk dan kategori produk sebelum proses simpan/ubah dan menolak slug kosong atau bentrok dengan pesan validasi yang jelas (HTTP `400` / flash error, tanpa error server `500`).
+- Perubahan slug produk saat pembaruan otomatis dicatat ke `slug_redirects` (`entity_type = 'product'`) sehingga kunjungan ke `/products/:oldSlug` maupun `/en/products/:oldSlug` diarahkan dengan HTTP `301 Permanent Redirect` ke slug baru; riwayat redirect dibersihkan saat produk dihapus (single/bulk). Kategori tidak menggunakan 301 redirect.
+
 ---
 
 ## 3. Keputusan Desain & Fungsional Terkunci
