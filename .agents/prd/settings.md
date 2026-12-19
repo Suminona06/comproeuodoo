@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-09 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
 
 # PRD: Modul Pengaturan Situs (Site Settings)
 
@@ -14,7 +14,7 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 - Fitur konfigurasi terbagi dalam 4 kelompok:
   1. **Identitas & Branding Perusahaan:**
      - Nama Perusahaan (`company_name`, default resmi `PT Euodoo Plastic`), Tagline Perusahaan dwibahasa (`company_tagline_id`, `company_tagline_en`).
-     - Unggah/Pilih Favicon Situs (`site_favicon`): sumber wajib gambar raster (`PNG`, `JPG`, `WebP`; berkas `.ico` ditolak HTTP `400`) khusus **simbol logo persegi `1:1` tanpa teks** dengan fallback ke Logo Utama bila kosong. Sistem menjaga proporsi asli (`fit: 'contain'`, latar transparan) dan menghasilkan paket PNG (`16`, `32`, `180`, `192`, `512` px) tanpa *silent failure*. `[PENDING T-620]`
+     - Unggah/Pilih Favicon Situs (`site_favicon`): sumber wajib gambar raster (`PNG`, `JPG`, `WebP`; berkas `.ico` ditolak HTTP `400`) khusus **simbol logo persegi `1:1` tanpa teks** dengan fallback ke Logo Utama bila kosong. Sistem menjaga proporsi asli (`fit: 'contain'`, latar transparan) dan menghasilkan paket PNG (`16`, `32`, `180`, `192`, `512` px) tanpa *silent failure*.
      - Unggah Logo Header (`site_logo_header`): logo berlatar transparan untuk bilah navigasi atas.
      - Unggah Logo Footer (`site_logo_footer`): logo dengan kontras tinggi untuk latar belakang hijau gelap footer.
   2. **Kontak & Alamat Dual Lokasi Resmi:**

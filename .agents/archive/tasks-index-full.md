@@ -2542,3 +2542,52 @@ Proposal: [2026-11-20_product-gallery-multi-upload.md](2026-11-20_product-galler
 ### T-617: Penyesuaian E2E Eksisting & Suite Playwright Multi-Viewport (Tab Admin & Overlay Publik) [DONE]
 - **File Terdampak:** `tests/test-entity-seo-e2e.js`, `tests/e2e/seo-content-analysis.spec.js`, `tests/test-t289-posts-views-refactor-qa.js`, `tests/e2e/admin-tabs-hero-overlay.spec.js` (baru)
 - **Verifikasi:** Seluruh E2E artikel ter-tab & suite Playwright baru `admin-tabs-hero-overlay.spec.js` (5 viewport `320px-1440px`, ID/EN, 0 console/page/asset error, 0 overflow) plus regresi penuh `lint`, `lint:views`, `lint:i18n`, `test:seed`, & `npm test` lulus 100%. Selesai 2026-12-17.
+
+
+## Batch Proposal 2026-12-18 (Hardening Keamanan URL Hero, Stabilitas CI Unit Test, Validasi .ico, Artikel Scheduled, & Slug + 301 Redirect Produk)
+
+*Arsip Proposal:* [2026-12-18_security-stability-slug-hardening.md](2026-12-18_security-stability-slug-hardening.md)
+
+### T-618: Hardening Karakter Breakout di `isSafeActionUrl` (Page Hero Banner) [DONE]
+- **File Terdampak:** `services/pageHeroBannerService.js`, `tests/test-admin-batch3-services.js`
+- **Verifikasi:** `UNSAFE_URL_CHARS_RE` menolak `'`, `"`, `(`, `)`, `;`, `\`, `<`, `>` pada `cta_url` & `image_url` sementara URL valid tetap diterima; `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-619: Perbaikan Mock `postModel.isSlugTaken` & Integrasi `npm run test:unit` Bebas DB ke CI [DONE]
+- **File Terdampak:** `tests/test-admin-batch3-services.js`, `package.json`, `.github/workflows/ci.yml`
+- **Verifikasi:** Mock `postModel.slugExists` diganti ke `postModel.isSlugTaken` (restore di `finally`), script `npm run test:unit` ditambahkan & dijalankan pada job `quality-gates` CI tanpa MySQL; `lint`, `test:seed`, & `test:unit` lulus. Selesai 2026-12-18.
+
+### T-620: Backend: Hapus `.ico` dari Media Library & Perbaiki Validasi + Silent Failure Favicon Settings [DONE]
+- **File Terdampak:** `services/mediaService.js`, `middleware/uploadMiddleware.js`, `services/settingMediaService.js`
+- **Verifikasi:** `image/x-icon`/`image/vnd.microsoft.icon`/`.ico` ditolak di Media Library, `mediaFilter`, `saveSettingUpload`, & `generateFaviconSet` (`AppValidationError` 400); `applyFaviconUpdates` melempar `SettingValidationError` saat favicon eksplisit gagal (tanpa silent failure); `syncRootFavicon` dipertahankan; `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-621: UI & i18n: Sinkronisasi Hint Format Unggah Media Library & Picker (Hapus ICO) [DONE]
+- **File Terdampak:** `views/admin/media/index.ejs`, `views/partials/media-picker-modal.ejs`, `locales/id.json`, `locales/en.json`
+- **Verifikasi:** Atribut `accept` dan hint format unggah di Media Library, Picker, dan `media_picker.dropzone_hint` ID/EN bebas `ICO`; `lint:views` & `lint:i18n` lulus. Selesai 2026-12-18.
+
+### T-622: Perbaikan Update Artikel `scheduled`, Validasi Tanggal & Preservasi Field Parsial di `postService.js` [DONE]
+- **File Terdampak:** `services/postService.js`, `views/admin/posts/edit.ejs`, `views/admin/posts/create.ejs`
+- **Verifikasi:** Hidden input `is_headline=0` + `parseHeadlineFlag` menangani array; `resolveScheduledAt` memvalidasi tanggal & menolak kosong/invalid (`validation_error` 400); `buildUpdatePostPayload` mempertahankan `status`, `scheduled_at`, `category_id`, & `is_headline` pada partial update; `lint`, `lint:views`, & unit test lulus. Selesai 2026-12-18.
+
+### T-623: Validasi Duplikat Slug Kategori Produk (`productCategoryModel`, `Service`, & `Controller`) [DONE]
+- **File Terdampak:** `models/productCategoryModel.js`, `services/productCategoryService.js`, `controllers/admin/productCategoryController.js`
+- **Verifikasi:** `isSlugTaken(slug, excludeId)` ditambahkan; slug kosong/duplikat ditolak `validation_error`; `productCategoryController.update` memetakan `result.status !== 'ok'` ke redirect error; `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-624: Validasi Duplikat Slug Kategori Artikel (`postCategoryModel` & `postCategoryService`) [DONE]
+- **File Terdampak:** `models/postCategoryModel.js`, `services/postCategoryService.js`
+- **Verifikasi:** `isSlugTaken(slug, excludeId)` ditambahkan; slug kosong/duplikat ditolak `validation_error` sebelum write DB; `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-625: Validasi Duplikat Slug Produk & Pencatatan/Cleanup 301 Redirect di Admin Produk [DONE]
+- **File Terdampak:** `models/productModel.js`, `services/productService.js`, `services/productCrudService.js`
+- **Verifikasi:** `isSlugTaken(slug, excludeId)` & normalisasi `createSlug` ditambahkan; duplikat slug ditolak sebelum upload/write DB; rename produk mencatat `slug_redirects` (`entity_type = 'product'`); single & bulk delete membersihkan `slug_redirects`; `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-626: Resolver Publik HTTP 301 Redirect untuk Detail Produk (`/products/:slug`) [DONE]
+- **File Terdampak:** `services/publicProductService.js`, `controllers/public/productController.js`
+- **Verifikasi:** `getProductDetailData` memeriksa `slugRedirectModel.findRedirect('product', slug)` saat produk non-numerik tidak ditemukan dan mengembalikan `{ status: 'redirect', redirectUrl }`; `public/productController.detail` mengirim HTTP `301` terlokalisasi (`localizePath`); `lint` & unit test lulus. Selesai 2026-12-18.
+
+### T-627: Unit Test Regresi Tanpa DB untuk 5 Domain & Sinkronisasi Mock Eksisting [DONE]
+- **File Terdampak:** `tests/test-security-stability-slug-hardening.js` (baru), `tests/test-t356-t360-admin-services.js`, `tests/test-security-hardening-batch2.js`, `tests/test-admin-batch3-services.js`
+- **Verifikasi:** Stub `isSlugTaken` ditambahkan di suite existing & suite regresi 5 domain tanpa DB didaftarkan ke `npm run test:unit`; `lint` & `test:unit` (235/235) lulus. Selesai 2026-12-18.
+
+### T-628: QA Regresi Penuh, Verifikasi Tanpa MySQL, Responsive & i18n Audit (Pra-Close) [DONE]
+- **File Terdampak:** Read-only QA (0 edit kode produksi)
+- **Verifikasi:** `lint` (0 error), `lint:views` (0 error), `lint:i18n` (0 error), `test:seed` (4/4), & `test:unit` tanpa MySQL (235/235) lulus 100%; ukuran seluruh modul spek `<= ~8 KB` dan `INDEX.md` `<= 60` baris. Selesai 2026-12-18.

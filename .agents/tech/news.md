@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/public/postController.js, services/publicPostService.js, controllers/admin/postController.js, controllers/admin/postCategoryController.js, services/postService.js, services/postCategoryService.js, utils/slugHelper.js, models/slugRedirectModel.js
 
 # Tech Spec: Modul Berita & Publikasi (News & Articles)
 
@@ -43,7 +43,7 @@ Modul Berita mengelola publikasi korporat melalui editor TinyMCE, kategorisasi, 
 ## 5. Keamanan, Sanitasi & Validasi
 - Konten HTML disanitasi menggunakan `sanitize-html` di server sebelum disimpan.
 - Query parameter (`type`, `category`, `search`, `page`) divalidasi whitelist di server.
-- `services/postCategoryService.js` memakai `utils/slugHelper.js`, memvalidasi slug kosong & duplikat via `postCategoryModel.isSlugTaken(slug, excludeId)` (`validation_error`) `[PENDING T-624]`, guard `NaN` `sort_order`, whitelist `type` (`['berita', 'blog']`), & guard `not_found` pada `destroy`.
+- `services/postCategoryService.js` memakai `utils/slugHelper.js`, memvalidasi slug kosong & duplikat via `postCategoryModel.isSlugTaken(slug, excludeId)` (`validation_error`), guard `NaN` `sort_order`, whitelist `type` (`['berita', 'blog']`), & guard `not_found` pada `destroy`.
 - Validasi SEO artikel (`meta_title_* <= 70`, `meta_description_* <= 160`, `og_image` whitelist) via `utils/entitySeoHelper.js` di `postService.js`; `body.image_url` wajib lolos `sanitizeSafePath()` (`400`) & pembersihan berkas via `deleteOrphanUploadFile()` ([tech/admin-auth-security.md](admin-auth-security.md)).
 - **Form Artikel 3 Tab (`views/admin/posts/{create,edit}.ejs`):** Satu `<form>` dengan 3 `.about-tab-pane` (`post-tab-pub`: Publikasi, Judul ID/EN, Slug, Sampul; `post-tab-content`: TinyMCE `#content_id`/`#content_en`; `post-tab-seo`: `views/partials/admin-seo-panel.ejs`) + `.about-sticky-actions`. `admin-editor.js` & `admin-entity-seo.js` mendengarkan `admin:tab-changed` untuk refresh layout TinyMCE & sinkronisasi preview/analyzer SEO ([tech/settings-seo.md](settings-seo.md), [tech/admin-ui-tabs-bulk.md](admin-ui-tabs-bulk.md)).
 
