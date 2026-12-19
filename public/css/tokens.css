@@ -90,6 +90,36 @@
   --hero-explore-track: rgba(255, 255, 255, 0.45);
   --hero-explore-runner: rgba(255, 255, 255, 1);
 
+  /* Hero Banner Motion & Control Tokens (GSAP-Ready) */
+  --hero-motion-slide-dur: 720ms;
+  --hero-motion-content-dur: 560ms;
+  --hero-motion-stagger: 80ms;
+  --hero-motion-autoplay-dur: 5000ms;
+  --hero-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hero-motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hero-cta-secondary-bg: rgba(255, 255, 255, 0.06);
+  --hero-cta-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  --hero-cta-shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.3);
+  --hero-cta-secondary-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  --hero-cta-secondary-shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.26);
+  --hero-cta-focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.6);
+  --hero-nav-bg: rgba(0, 0, 0, 0.32);
+  --hero-nav-bg-hover: rgba(0, 87, 63, 0.85);
+  --hero-nav-border: rgba(255, 255, 255, 0.32);
+  --hero-nav-border-hover: rgba(255, 255, 255, 0.6);
+  --hero-nav-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  --hero-nav-shadow-hover: 0 6px 24px rgba(0, 87, 63, 0.4);
+  --hero-controls-bg: rgba(0, 0, 0, 0.52);
+  --hero-controls-bg-mobile: rgba(0, 0, 0, 0.62);
+  --hero-controls-border: rgba(255, 255, 255, 0.2);
+  --hero-controls-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  --hero-controls-shadow-mobile: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --hero-dot-track: rgba(255, 255, 255, 0.35);
+  --hero-dot-track-hover: rgba(255, 255, 255, 0.65);
+  --hero-dot-fill: var(--bg-base);
+  --hero-counter-text: rgba(255, 255, 255, 0.85);
+  --hero-counter-text-mobile: rgba(255, 255, 255, 0.92);
+
   /* T-I-C-K-E-T Accordion Overlay & Text Shadow Tokens */
   --tkt-overlay-idle: linear-gradient(180deg, rgba(7, 31, 23, 0.32) 0%, rgba(7, 31, 23, 0.44) 52%, rgba(7, 31, 23, 0.60) 100%);
   --tkt-overlay-active:

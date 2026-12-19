@@ -3,6 +3,10 @@
   const hiddenInput = document.getElementById('inputSizeTable');
   const btnAddCol = document.getElementById('btnAddSizeColumn');
   const btnAddRow = document.getElementById('btnAddSizeRow');
+  const btnBulkDeleteRows = document.getElementById('btnBulkDeleteSizeRows');
+  const bulkDeleteLabel = btnBulkDeleteRows
+    ? btnBulkDeleteRows.querySelector('[data-size-bulk-rows-label]')
+    : null;
   const btnOpenCopyModal = document.getElementById('btnCopySizeColumns');
   const modalCopy = document.getElementById('modalCopySizeColumns');
   const selectCopy = document.getElementById('selectCopyProduct');
@@ -32,6 +36,18 @@
       rawInitial = null;
     }
   }
+
+  const bulkHelper = window.AdminEditorBulk || null;
+  const rowUidRegistry = bulkHelper ? bulkHelper.createUidRegistry('size_row') : null;
+  const rowSelection = bulkHelper ? bulkHelper.createSelectionState() : null;
+  const sizeI18n = {
+    selectAllRows: container.dataset.i18nSelectAllRows || 'Pilih semua baris tabel ukuran',
+    selectRow: container.dataset.i18nSelectRow || 'Pilih baris ukuran {index}',
+    deleteRows: container.dataset.i18nDeleteRows || 'Hapus Baris Terpilih ({count})',
+    confirmRowsTitle: container.dataset.i18nConfirmRowsTitle || 'Hapus Baris Terpilih?',
+    confirmRowsText: container.dataset.i18nConfirmRowsText || '{count} baris terpilih memiliki data teks yang akan ikut terhapus. Lanjutkan?'
+  };
+  let selectAllRowsCheckbox = null;
 
   let columns = [];
   let rows = [];
@@ -152,6 +168,123 @@
     target?.focus();
   }
 
+  function getRowUid(row) {
+    return rowUidRegistry ? rowUidRegistry.get(row) : '';
+  }
+
+  function getValidRowIds() {
+    return rows.map((row) => getRowUid(row)).filter(Boolean);
+  }
+
+  function createBlankRow() {
+    const blankRow = {};
+    columns.forEach((c) => { blankRow[c.id] = ''; });
+    return blankRow;
+  }
+
+  function rowHasText(row) {
+    return Object.values(row || {}).some((v) => v && String(v).trim().length > 0);
+  }
+
+  function syncBulkControls() {
+    if (!bulkHelper || !rowSelection) return;
+    const validIds = getValidRowIds();
+    rowSelection.prune(validIds);
+    bulkHelper.syncControls({
+      selectAllEl: selectAllRowsCheckbox,
+      deleteBtnEl: btnBulkDeleteRows,
+      labelEl: bulkDeleteLabel,
+      labelTemplate: sizeI18n.deleteRows,
+      validIds,
+      state: rowSelection
+    });
+  }
+
+  function syncRowSelectionVisuals() {
+    if (!rowSelection) return;
+    container.querySelectorAll('tbody tr').forEach((tr) => {
+      const cb = tr.querySelector('input[data-size-bulk-row-id]');
+      if (!cb) return;
+      const checked = rowSelection.has(cb.dataset.sizeBulkRowId);
+      cb.checked = checked;
+      tr.classList.toggle('is-bulk-selected', checked);
+    });
+  }
+
+  function createHeaderCheckCell() {
+    const thCheck = document.createElement('th');
+    thCheck.className = 'prod-size-col-check';
+    const wrap = document.createElement('label');
+    wrap.className = 'prod-size-bulk-check-wrap';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'adm-bulk-check';
+    input.setAttribute('data-size-bulk-select-all', '');
+    input.setAttribute('aria-label', sizeI18n.selectAllRows);
+    input.title = sizeI18n.selectAllRows;
+    input.addEventListener('change', (e) => {
+      if (!rowSelection) return;
+      rowSelection.toggleAll(getValidRowIds(), e.target.checked);
+      syncRowSelectionVisuals();
+      syncBulkControls();
+    });
+    wrap.appendChild(input);
+    thCheck.appendChild(wrap);
+    selectAllRowsCheckbox = input;
+    return thCheck;
+  }
+
+  function createRowCheckCell(row, rowIdx, tr) {
+    const uid = getRowUid(row);
+    const isSelected = Boolean(rowSelection && uid && rowSelection.has(uid));
+    tr.classList.toggle('is-bulk-selected', isSelected);
+
+    const tdCheck = document.createElement('td');
+    tdCheck.className = 'prod-size-col-check';
+    const wrap = document.createElement('label');
+    wrap.className = 'prod-size-bulk-check-wrap';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'adm-bulk-check';
+    input.dataset.sizeBulkRowId = uid;
+    input.checked = isSelected;
+    const label = sizeI18n.selectRow.replace(/\{index\}/g, String(rowIdx + 1));
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    input.addEventListener('change', (e) => {
+      if (!rowSelection || !uid) return;
+      rowSelection.toggle(uid, e.target.checked);
+      tr.classList.toggle('is-bulk-selected', e.target.checked);
+      syncBulkControls();
+    });
+    wrap.appendChild(input);
+    tdCheck.appendChild(wrap);
+    return tdCheck;
+  }
+
+  function applyBulkDeleteRows(selectedSet) {
+    const remaining = rows.filter((row) => !selectedSet.has(getRowUid(row)));
+    rows = remaining.length > 0 ? remaining : [createBlankRow()];
+    if (rowSelection) rowSelection.clear();
+    render();
+  }
+
+  function handleBulkDeleteRows() {
+    if (!bulkHelper || !rowSelection) return;
+    const selectedRows = rows.filter((row) => rowSelection.has(getRowUid(row)));
+    if (selectedRows.length === 0) return;
+
+    const selectedSet = new Set(selectedRows.map((row) => getRowUid(row)));
+    const confirmText = bulkHelper.formatCount(sizeI18n.confirmRowsText, selectedRows.length);
+    bulkHelper.confirmBulkRemoval({
+      title: sizeI18n.confirmRowsTitle,
+      text: confirmText,
+      hasData: selectedRows.some(rowHasText)
+    }).then((confirmed) => {
+      if (confirmed) applyBulkDeleteRows(selectedSet);
+    });
+  }
+
   function render() {
     container.innerHTML = '';
     const table = document.createElement('table');
@@ -159,6 +292,7 @@
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
+    headerRow.appendChild(createHeaderCheckCell());
 
     columns.forEach((col, colIdx) => {
       const th = document.createElement('th');
@@ -230,6 +364,7 @@
 
     rows.forEach((row, rowIdx) => {
       const tr = document.createElement('tr');
+      tr.appendChild(createRowCheckCell(row, rowIdx, tr));
 
       columns.forEach((col, colIdx) => {
         const td = document.createElement('td');
@@ -261,6 +396,7 @@
     if (btnAddCol) btnAddCol.disabled = columns.length >= 8;
     if (btnAddRow) btnAddRow.disabled = rows.length >= 30;
 
+    syncBulkControls();
     serializeAndSync();
   }
 
@@ -347,6 +483,10 @@
       rows.splice(index, 1);
       render();
     }
+  }
+
+  if (btnBulkDeleteRows) {
+    btnBulkDeleteRows.addEventListener('click', handleBulkDeleteRows);
   }
 
   if (btnAddCol) {
@@ -538,10 +678,8 @@
           label: c.label || `Kolom ${i + 1}`
         }));
 
-        rows = [];
-        const blankRow = {};
-        columns.forEach(c => { blankRow[c.id] = ''; });
-        rows.push(blankRow);
+        rows = [createBlankRow()];
+        if (rowSelection) rowSelection.clear();
 
         closeModal();
         render();

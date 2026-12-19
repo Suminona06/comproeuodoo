@@ -1,0 +1,328 @@
+(function () {
+  'use strict';
+
+  const AUTOPLAY_SEC = 5;
+  const PREDECODE_MS = 120;
+  const LOCK_PX = 10;
+  const SWIPE_MIN_PX = 55;
+  const SWIPE_RATIO = 0.16;
+  const SWIPE_VELOCITY = 0.35;
+  const RESIZE_MS = 150;
+  const ITEM_SEL = '.hero-welcome,.hero-heading,.hero-body,.hero-actions';
+  const CLEAR_PROPS = 'transform,opacity,visibility,zIndex';
+  const YT_ORIGINS = new Set(['https://www.youtube.com', 'https://www.youtube-nocookie.com']);
+  const YT_EVENTS = new Set(['infoDelivery', 'onStateChange', 'initialDelivery']);
+
+  const reducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const canAnimate = (s) => Boolean(s.gsap && !reducedMotion());
+  const wrapIdx = (idx, total) => ((idx % total) + total) % total;
+  const getYtOrigin = (el) => ((el.getAttribute('src') || '').startsWith('https://www.youtube-nocookie.com') ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com');
+
+  function postYt(iframe, payload) {
+    if (!iframe?.contentWindow) return;
+    try { iframe.contentWindow.postMessage(JSON.stringify(payload), getYtOrigin(iframe)); } catch { return; }
+  }
+
+  const cmdYt = (iframe, func, args = '') => postYt(iframe, { event: 'command', func, args });
+
+  function parseYtData(event) {
+    if (!YT_ORIGINS.has(event.origin) || !event.data) return null;
+    if (typeof event.data !== 'string') return event.data;
+    try { return JSON.parse(event.data); } catch { return null; }
+  }
+
+  function handleYtMsg(event) {
+    const data = parseYtData(event);
+    if (!data || !YT_EVENTS.has(data.event)) return;
+    const ytState = data.info?.playerState !== undefined ? data.info.playerState : data.info;
+    if (ytState !== 0) return;
+    const iframe = document.querySelector('.hero-slide.is-active iframe.hero-youtube-iframe')
+      || document.querySelector('iframe.hero-youtube-iframe');
+    cmdYt(iframe, 'seekTo', [0, true]);
+    cmdYt(iframe, 'playVideo');
+  }
+
+  function initYouTube() {
+    const iframes = document.querySelectorAll('iframe.hero-youtube-iframe');
+    if (!iframes.length) return;
+    iframes.forEach((el) => el.addEventListener('load', () => {
+      cmdYt(el, 'mute');
+      cmdYt(el, 'playVideo');
+      postYt(el, { event: 'listening' });
+    }));
+    window.addEventListener('message', handleYtMsg);
+  }
+
+  function toggleMedia(slide, entering) {
+    const video = slide.querySelector('video');
+    if (video) {
+      if (entering) { video.currentTime = 0; video.play().catch(() => undefined); }
+      else video.pause();
+    }
+    cmdYt(slide.querySelector('iframe.hero-youtube-iframe'), entering ? 'playVideo' : 'pauseVideo');
+  }
+
+  function promoteImg(slide) {
+    slide?.querySelectorAll('.hero-bg img[loading]').forEach((img) => img.removeAttribute('loading'));
+  }
+
+  function promoteNeighbors(s) {
+    promoteImg(s.slides[wrapIdx(s.idx - 1, s.total)]);
+    promoteImg(s.slides[wrapIdx(s.idx + 1, s.total)]);
+  }
+
+  function preDecode(slide) {
+    const img = slide?.querySelector('.hero-bg img');
+    if (!img) return Promise.resolve();
+    img.removeAttribute('loading');
+    if ((img.complete && img.naturalWidth > 0) || typeof img.decode !== 'function') return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, PREDECODE_MS);
+      img.decode().catch(() => undefined).finally(() => { clearTimeout(timer); resolve(); });
+    });
+  }
+
+  function getTargets(slide) {
+    if (!slide) return [];
+    const media = slide.querySelector('.hero-bg');
+    return [slide, media, ...slide.querySelectorAll(ITEM_SEL)].filter(Boolean);
+  }
+
+  function clearTargets(s, targets, props = CLEAR_PROPS) {
+    const list = targets.filter(Boolean);
+    if (!list.length) return;
+    if (s.gsap) s.gsap.set(list, { clearProps: props });
+    list.forEach((el) => { if (!el.getAttribute('style')) el.removeAttribute('style'); });
+  }
+
+  function updateAria(s) {
+    s.slides.forEach((el, i) => {
+      const on = i === s.idx;
+      el.classList.toggle('is-active', on);
+      el.setAttribute('aria-hidden', String(!on));
+    });
+    s.dots.forEach((dot, i) => {
+      const on = i === s.idx;
+      dot.classList.toggle('is-active', on);
+      dot.setAttribute('aria-selected', String(on));
+    });
+    if (s.numEl) s.numEl.textContent = String(s.idx + 1).padStart(2, '0');
+  }
+
+  function syncMobileHeight(s) {
+    if (window.innerWidth > 768) {
+      s.slider.style.removeProperty('--hero-mobile-h');
+      s.mobileH = 0;
+      return;
+    }
+    let maxH = 0;
+    s.slides.forEach((el) => {
+      const content = el.querySelector('.hero-content');
+      if (!content) return;
+      const cs = window.getComputedStyle(el);
+      maxH = Math.max(maxH, Math.ceil((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + content.offsetHeight));
+    });
+    const baseH = s.mobileH ? window.innerHeight : (s.slider.clientHeight || window.innerHeight);
+    const nextH = maxH > baseH + 2 ? maxH : 0;
+    if (nextH === s.mobileH) return;
+    s.mobileH = nextH;
+    if (nextH) s.slider.style.setProperty('--hero-mobile-h', `${nextH}px`);
+    else s.slider.style.removeProperty('--hero-mobile-h');
+  }
+
+  function killProgress(s) {
+    if (s.progressTl) { s.progressTl.kill(); s.progressTl = null; }
+    clearTargets(s, s.fills, 'transform');
+  }
+
+  function startProgress(s) {
+    killProgress(s);
+    const fill = s.fills[s.idx];
+    if (!canAnimate(s) || s.total <= 1 || !fill) return;
+    s.progressTl = s.gsap.fromTo(fill, { scaleX: 0 }, {
+      scaleX: 1, duration: AUTOPLAY_SEC, ease: 'none', force3D: true,
+      onComplete: () => goToSlide(s, s.idx + 1, 1)
+    });
+    if (s.pauseReasons.size > 0) s.progressTl.pause();
+  }
+
+  function setPause(s, reason, paused) {
+    if (paused) s.pauseReasons.add(reason);
+    else s.pauseReasons.delete(reason);
+    if (!s.progressTl) {
+      if (!paused && !s.pauseReasons.size && !s.activeTl) startProgress(s);
+      return;
+    }
+    if (s.pauseReasons.size) s.progressTl.pause();
+    else s.progressTl.play();
+  }
+
+  function killTransition(s) {
+    if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; }
+    clearTargets(s, s.slides.flatMap(getTargets));
+  }
+
+  function finishTransition(s, targets) {
+    s.activeTl = null;
+    clearTargets(s, targets);
+    startProgress(s);
+  }
+
+  function addMediaAndText(tl, fromSlide, toSlide, dir) {
+    const fromMedia = fromSlide.querySelector('.hero-bg');
+    const toMedia = toSlide.querySelector('.hero-bg');
+    const items = toSlide.querySelectorAll(ITEM_SEL);
+    if (fromMedia) tl.to(fromMedia, { scale: 1.06, xPercent: -dir * 4, duration: 0.56, ease: 'power3.inOut', force3D: true }, 0);
+    if (toMedia) tl.fromTo(toMedia, { scale: 1.08, xPercent: dir * 6 }, { scale: 1, xPercent: 0, duration: 0.72, ease: 'power3.out', force3D: true }, 0);
+    if (items.length) tl.fromTo(items, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.44, stagger: 0.05, ease: 'power3.out', force3D: true }, 0.14);
+  }
+
+  function buildTl(s, fromSlide, toSlide, dir, dragX) {
+    const g = s.gsap;
+    const width = s.slider.clientWidth || window.innerWidth;
+    const targets = [...getTargets(fromSlide), ...getTargets(toSlide)];
+    const tl = g.timeline({ onComplete: () => finishTransition(s, targets) });
+    g.set(fromSlide, { visibility: 'visible', zIndex: 1 });
+    g.set(toSlide, { visibility: 'visible', zIndex: 2 });
+    const isDrag = dragX !== null;
+    tl.to(fromSlide, { ...(isDrag ? { x: -dir * width, opacity: 0.2 } : { xPercent: -dir * 8, opacity: 0 }), duration: 0.56, ease: 'power3.inOut', force3D: true }, 0);
+    tl.fromTo(toSlide, isDrag ? { x: dir * width + dragX, opacity: 1 } : { xPercent: dir * 12, opacity: 0 }, { ...(isDrag ? { x: 0 } : { xPercent: 0 }), opacity: 1, duration: 0.62, ease: 'power3.out', force3D: true }, 0);
+    if (!isDrag) addMediaAndText(tl, fromSlide, toSlide, dir);
+    return tl;
+  }
+
+  function startTransition(s, fromIdx, toIdx, dir, dragX = null) {
+    killTransition(s);
+    killProgress(s);
+    toggleMedia(s.slides[fromIdx], false);
+    s.idx = toIdx;
+    updateAria(s);
+    toggleMedia(s.slides[toIdx], true);
+    promoteNeighbors(s);
+    if (!canAnimate(s)) { s.slider.classList.remove('is-gsap-ready'); return; }
+    s.slider.classList.add('is-gsap-ready');
+    s.activeTl = buildTl(s, s.slides[fromIdx], s.slides[toIdx], dir, dragX);
+  }
+
+  function goToSlide(s, rawTarget, explicitDir = 0, dragX = null) {
+    const toIdx = wrapIdx(rawTarget, s.total);
+    if (toIdx === s.idx) return;
+    const dir = explicitDir || (toIdx > s.idx ? 1 : -1);
+    const token = ++s.token;
+    if (!canAnimate(s) || dragX !== null) { startTransition(s, s.idx, toIdx, dir, dragX); return; }
+    preDecode(s.slides[toIdx]).then(() => {
+      if (token === s.token) startTransition(s, s.idx, toIdx, dir, null);
+    });
+  }
+
+  function applyDragFrame(s, drag, dx) {
+    const dir = dx < 0 ? 1 : -1;
+    const nbrIdx = wrapIdx(s.idx + dir, s.total);
+    const width = s.slider.clientWidth || window.innerWidth;
+    if (drag.nbrIdx !== nbrIdx) {
+      if (drag.nbrIdx >= 0) clearTargets(s, getTargets(s.slides[drag.nbrIdx]));
+      drag.nbrIdx = nbrIdx;
+      promoteImg(s.slides[nbrIdx]);
+    }
+    drag.dx = dx;
+    drag.dir = dir;
+    s.gsap.set(s.slides[s.idx], { x: dx, visibility: 'visible', zIndex: 1, opacity: 1, force3D: true });
+    s.gsap.set(s.slides[nbrIdx], { x: dir * width + dx, visibility: 'visible', zIndex: 2, opacity: 1, force3D: true });
+  }
+
+  function snapBack(s, drag) {
+    const width = s.slider.clientWidth || window.innerWidth;
+    const cur = s.slides[s.idx];
+    const nbr = drag.nbrIdx >= 0 ? s.slides[drag.nbrIdx] : null;
+    const targets = [...getTargets(cur), ...getTargets(nbr)];
+    s.activeTl = s.gsap.timeline({ onComplete: () => finishTransition(s, targets) });
+    s.activeTl.to(cur, { x: 0, duration: 0.28, ease: 'power3.out', force3D: true }, 0);
+    if (nbr) s.activeTl.to(nbr, { x: drag.dir * width, duration: 0.28, ease: 'power3.out', force3D: true }, 0);
+  }
+
+  function resolveDragLock(drag, dx, dy) {
+    if (drag.locked) return drag.locked;
+    if (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX) return null;
+    drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    return drag.locked;
+  }
+
+  function bindTouchDrag(s) {
+    const drag = { active: false, locked: null, x0: 0, y0: 0, t0: 0, dx: 0, dir: 1, nbrIdx: -1 };
+    s.slider.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || !canAnimate(s)) return;
+      Object.assign(drag, { active: true, locked: null, x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, nbrIdx: -1 });
+      setPause(s, 'drag', true);
+    }, { passive: true });
+    s.slider.addEventListener('touchmove', (e) => {
+      if (!drag.active || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - drag.x0;
+      if (resolveDragLock(drag, dx, e.touches[0].clientY - drag.y0) !== 'x') return;
+      e.preventDefault();
+      if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; }
+      applyDragFrame(s, drag, dx);
+    }, { passive: false });
+    const onEnd = () => {
+      if (!drag.active) return;
+      drag.active = false;
+      if (drag.locked !== 'x') { setPause(s, 'drag', false); return; }
+      s.pauseReasons.delete('drag');
+      const width = s.slider.clientWidth || window.innerWidth;
+      const vel = Math.abs(drag.dx) / Math.max(1, performance.now() - drag.t0);
+      const passed = Math.abs(drag.dx) > Math.max(SWIPE_MIN_PX, width * SWIPE_RATIO) || (vel > SWIPE_VELOCITY && Math.abs(drag.dx) > 20);
+      if (passed && drag.nbrIdx >= 0) goToSlide(s, drag.nbrIdx, drag.dir, drag.dx);
+      else snapBack(s, drag);
+    };
+    s.slider.addEventListener('touchend', onEnd, { passive: true });
+    s.slider.addEventListener('touchcancel', onEnd, { passive: true });
+  }
+
+  function bindEvents(s) {
+    s.nextBtn?.addEventListener('click', (e) => { e.preventDefault(); goToSlide(s, s.idx + 1, 1); });
+    s.prevBtn?.addEventListener('click', (e) => { e.preventDefault(); goToSlide(s, s.idx - 1, -1); });
+    s.dots.forEach((dot) => dot.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = parseInt(dot.getAttribute('data-slide-target'), 10);
+      if (!Number.isNaN(target)) goToSlide(s, target);
+    }));
+    if (window.matchMedia?.('(hover: hover)').matches) {
+      s.slider.addEventListener('mouseenter', () => setPause(s, 'hover', true));
+      s.slider.addEventListener('mouseleave', () => setPause(s, 'hover', false));
+    }
+    s.slider.addEventListener('focusin', () => setPause(s, 'focus', true));
+    s.slider.addEventListener('focusout', (e) => { if (!s.slider.contains(e.relatedTarget)) setPause(s, 'focus', false); });
+    document.addEventListener('visibilitychange', () => setPause(s, 'hidden', document.hidden));
+    s.slider.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      goToSlide(s, s.idx + dir, dir);
+    });
+  }
+
+  function initHeroSlider() {
+    initYouTube();
+    const slider = document.getElementById('heroSlider');
+    const slides = slider ? Array.from(slider.querySelectorAll('.hero-slide')) : [];
+    if (!slides.length) return;
+    const s = {
+      slider, slides, total: slides.length, idx: 0, gsap: window.gsap || null,
+      activeTl: null, progressTl: null, token: 0, pauseReasons: new Set(), mobileH: 0,
+      prevBtn: document.getElementById('heroPrevBtn'), nextBtn: document.getElementById('heroNextBtn'),
+      dots: Array.from(slider.querySelectorAll('.hero-dot')),
+      fills: Array.from(slider.querySelectorAll('.hero-dot-fill')),
+      numEl: document.getElementById('heroCurrentNum')
+    };
+    let resizeTimer = null;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => syncMobileHeight(s), RESIZE_MS); }, { passive: true });
+    syncMobileHeight(s);
+    if (s.total <= 1) return;
+    promoteNeighbors(s);
+    bindEvents(s);
+    bindTouchDrag(s);
+    if (canAnimate(s)) { slider.classList.add('is-gsap-ready'); startProgress(s); }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHeroSlider);
+  else initHeroSlider();
+})();

@@ -16,6 +16,11 @@ If the mode is unresolved, ask during/after and end the response; wait for the a
 To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
 <!-- antislop:end -->
 
+## Preferensi Antislop (Tanpa Audit)
+
+- **Mode default:** Gunakan `antislop` langsung **selama** pengerjaan (`during`), **jangan** menjalankan mode audit (`after`) atau membuat berkas `anti-slop/audit-*.md` kecuali diminta eksplisit oleh pengguna.
+- Baca hanya file skill `antislop-*` yang relevan dengan task agar hemat token; tetap terapkan aturan aksesibilitas/kualitasnya langsung saat menulis kode tanpa membuat daftar temuan terpisah.
+
 ## Prioritas Impeccable (Perubahan Visual & Penyesuaian UI)
 
 - **Prioritas Utama:** Untuk setiap task perubahan visual, layout responsif, atau penyesuaian UI (`.ejs`, `.css`, dan komponen interaktif frontend), prioritaskan skill `.agents/skills/impeccable/SKILL.md` sebelum mulai mengedit: jalankan `impeccable context --target '<path>'`, muat `reference/<playbook>.md` yang relevan (mis. `adapt.md`, `polish.md`, `layout.md`), dan baca `reference/craft-floor.md`.
