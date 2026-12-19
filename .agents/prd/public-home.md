@@ -10,35 +10,26 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 ## 2. Functional Requirements
 
 ### FR-05: Render Halaman Publik Beranda
-- Sistem merender beranda secara Server-Side Rendering (SSR) berbasis EJS dengan 8 seksi berurutan melalui halaman ramping `views/public/index.ejs` yang mengorkestrasikan partial `views/partials/home/*.ejs`:
-  1. Hero Banner Slider (`.hero.hero-slider`)
-  2. Company Introduction (`.sec-intro`)
-  3. 4 Panel Kategori Manufaktur (`.sec-products`, `.hcat-*`)
-  4. Why Choose Us (`.sec-why-us`, `.wcu-*`)
-  5. Certifications & Accreditations (`.sec-evidence`)
-  6. Registered Brands Marquee Strip (`.brand-strip-sec`, `.brand-strip-*`)
-  7. Latest News Highlights (`.sec-news`)
-  8. Global Pre-Footer CTA (`.sec-cta` via `views/partials/cta-global.ejs`)
-- **Kebijakan Konten Fallback & Kepatuhan CSP:** Seluruh konten fallback teks statis hardcoded dihilangkan; jika data CMS kosong, seksi bersangkutan tidak dirender ke DOM (zero-render), kecuali Hero Slider yang mempertahankan safety net fallback dan seksi News yang merender empty-state ramah dwibahasa. Template wajib bebas inline `style`, warna hex langsung, komentar HTML, dan inline event handler (`onerror=`). Pada seksi Why Choose Us, admin dapat memilih 1 gambar dinamis (`home_wcu_image_url`) melalui Media Picker di `/admin/home-content` Tab 2; jika kosong/dihapus, sistem otomatis kembali menampilkan aset eksternal `public/images/wcu-botanical.svg` di atas gradasi token default.
+- Render SSR berbasis EJS lewat `views/public/index.ejs` yang mengorkestrasikan 8 seksi berurutan via partial `views/partials/home/*.ejs`: (1) Hero Banner Slider `.hero.hero-slider`, (2) Company Introduction `.sec-intro`, (3) 4 Panel Kategori `.sec-products`, (4) Why Choose Us `.sec-why-us`, (5) Certifications `.sec-evidence`, (6) Registered Brands Marquee `.brand-strip-sec`, (7) Latest News `.sec-news`, dan (8) Global Pre-Footer CTA `.sec-cta` (`views/partials/cta-global.ejs`).
+- **Fallback & CSP:** Zero fallback hardcoded (zero-render jika data CMS kosong, kecuali Hero fallback safety net & News empty-state dwibahasa). Template bebas inline `style`, raw hex, komentar HTML, dan inline handler (`onerror=`). Seksi Why Choose Us mendukung gambar dinamis `home_wcu_image_url` (Media Picker `/admin/home-content` Tab 2) dengan fallback `public/images/wcu-botanical.svg`.
 
 ### FR-06: Dukungan Dwibahasa (i18n)
-- Setiap komponen beranda mendukung teks dwibahasa (Bahasa Indonesia `id` default & Bahasa Inggris `en`).
-- Deteksi bahasa membaca cookie `euodoo_lang` atau query string `?lang=<id|en>` via route `/lang/:code`.
-- Seluruh teks statis antarmuka, judul meta (`PT Euodoo Plastic`), `aria-label`, `title`, empty-state berita, dan label modal preview merek wajib bersumber dari kamus simetris `locales/id.json` & `locales/en.json` via helper `t('home.*')`.
+- Mendukung ID (default) & EN via cookie `euodoo_lang` / `/lang/:code` / prefix `/en`. Seluruh teks statis, judul meta (`PT Euodoo Plastic`), `aria-label`, `title`, empty-state berita, dan label modal merek memakai kamus simetris `locales/{id,en}.json` (`t('home.*')`).
 
 ### FR-10: Hero Banner Slider Dual CTA
-- Carousel banner penuh 1:1 viewport desktop (`height: 100svh; min-height: 100vh;`, tanpa celah putih bawah) & adaptif mobile (`min-height: 100svh; height: auto;` pada `<= 768px`) dengan auto-slide, dot/arrow, keyboard arrow, touch swipe, dual CTA (`.hero-cta-btn--primary`/`.hero-cta-btn--secondary`), serta media WebP, video MP4/WebM, dan YouTube.
-- Keterbacaan teks dilindungi oleh *ambient pill blur* hijau gelap lembut (`border-radius: pill`, `blur(90px)`, tanpa bentuk kotak maupun efek setengah gelap setengah terang di latar foto/video) yang ditempatkan **hanya di area belakang headline & subheadline** (`.hero-inner::before`) serta indikator `EXPLORE MORE`, disertai scrim tipis tepi atas `~104px` untuk navbar transparan dan tanpa `filter: brightness(...)`, subheadline `max-width: 540px`, memenuhi WCAG AA.
-- Indikator scroll dekoratif `JELAJAHI` / `EXPLORE MORE` (`aria-hidden="true"`) di kanan bawah desktop (di atas tombol WA, tersembunyi `<= 768px`) tampil putih solid tebal (`bold`) dengan animasi garis vertikal putih `2px` kontinu (statis saat `prefers-reduced-motion: reduce`) tanpa bertabrakan dengan tombol WA maupun kontrol slider.
-- Mobile (`< 768px`): CTA stack 100% width; `.hero-slider-controls` terpusat bawah (`left: 50%; transform: translateX(-50%)`) bebas tabrakan pada laptop 14 inci (1920x1080 scaling 125%/150%) & desktop.
+- Carousel banner penuh 1:1 viewport desktop (`height: 100svh; min-height: 100vh`) & tinggi kontainer seragam minimal `100svh` di mobile (`<= 768px`, slide bertumpuk absolut terkunci anti-clipping agar `CLS = 0` & `0` *layout jump* `[PENDING T-639, T-640]`), dengan dual CTA (`.hero-cta-btn--primary`/`.hero-cta-btn--secondary`) serta media WebP, video MP4/WebM, dan YouTube.
+- Keterbacaan teks dilindungi *ambient pill blur* hijau gelap lokal (`.hero-inner::before`, token `--hero-ambient-green`, tanpa bentuk kotak atau `filter: brightness(...)`), scrim tipis atas `~104px` untuk navbar transparan, subheadline `max-width: 540px`, memenuhi WCAG AA.
+- Indikator scroll dekoratif `JELAJAHI` / `EXPLORE MORE` (`aria-hidden="true"`) di kanan bawah desktop (di atas tombol WA, tersembunyi `<= 768px`) dengan animasi garis vertikal putih `2px` kontinu (statis saat `prefers-reduced-motion: reduce`). Mobile (`< 768px`): CTA stack 100% width; `.hero-slider-controls` terpusat bawah bebas tabrakan pada laptop 14 inci (125%/150%) & desktop.
+
+### FR-55: Transisi & Interaksi GSAP Hero Banner Homepage `[PENDING T-639, T-640]`
+- Transisi slide & konten `.hero.hero-slider` memakai **GSAP** self-hosted (`/vendor/gsap/gsap.min.js`) bergaya ***Cinematic Cross-Slide + Subtle Parallax*** (*direction-aware*, 1 timeline *interruptible* tanpa lock `setTimeout`, GPU-composited `transform`/`opacity` dengan `force3D: true` & `clearProps` pasca transisi, stagger `.hero-welcome`, heading, `.hero-body`, `.hero-actions`, pre-decode gambar).
+- Interaktivitas responsif: *touch drag / finger-tracking* 1:1 di mobile (tetap menjaga scroll vertikal `touch-action: pan-y`), klik panah/dot/keyboard di desktop (tanpa mouse-drag), dot aktif menampilkan animasi *progress fill* halus sinkron autoplay `5000ms` (jeda otomatis saat hover di `@media (hover: hover)`, focus, drag, atau tab tidak aktif), sinkronisasi penuh pemutaran video MP4 (`play`/`pause`) & YouTube iframe, target sentuh kontrol mobile `>= 44x44px`, dan mode statis total pada `prefers-reduced-motion: reduce`.
 
 ### FR-11: Pengelolaan Banner Hero (CMS)
-- Admin dapat mengelola slide banner (judul, subtitle, caption, media upload/URL, tombol utama, tombol kedua, status aktif, urutan tampilan) dengan penjagaan minimal 1 banner aktif serta respons error yang akurat bila ID banner tidak ditemukan saat toggle/hapus.
-- Validasi URL tombol CTA mengizinkan tautan relatif (`/products`, `/contact`, `#anchor`), URL absolut `http://` / `https://` (`https://wa.me/...`), `tel:`, dan `mailto:`; validasi URL video YouTube ditegakkan konsisten baik saat tambah maupun edit banner; serta penghapusan file fisik lokal (`/uploads/...`) hanya dijalankan bila bukan YouTube ID dan tidak sedang terdaftar di tabel `media` atau dipakai entitas lain.
+- CRUD slide banner (judul, subtitle, caption, media upload/URL/YouTube, dual CTA, status aktif, urutan) dengan penjagaan minimal 1 banner aktif & respons error akurat bila ID tidak ditemukan. Validasi URL CTA mengizinkan path relatif (`/products`, `/contact`, `#anchor`), `http(s)://`, `tel:`, `mailto:`; validasi URL YouTube konsisten saat create/edit; hapus file fisik lokal hanya jika bukan YouTube ID dan tidak terdaftar di tabel `media` atau dipakai entitas lain.
 
 ### FR-18: Pengelolaan Merek Terdaftar di CMS (CRUD Brands)
-- Admin dapat menambah, menyunting, mengunggah file logo (atau memilih dari Media Picker yang disanitasi), mengaktifkan/menonaktifkan (dengan respons 404/error akurat bila ID tidak ditemukan), dan menghapus data merek dagang di `/admin/brands`; penghapusan file fisik logo lokal hanya dilakukan bila tidak terdaftar di tabel `media` dan tidak dipakai entitas lain.
-- Admin dapat memperbarui judul seksi merek beranda dwibahasa melalui endpoint `/admin/brands/section-title` (disimpan ke `home_brand_title_id` dan `home_brand_title_en`).
+- CRUD merek dagang & toggle aktif di `/admin/brands` (logo upload/Media Picker tersanitasi, respons 404/error akurat bila ID absen, hapus file fisik lokal hanya jika tidak terdaftar di `media`/dipakai entitas lain) serta pembaruan judul seksi merek dwibahasa via `/admin/brands/section-title` (`home_brand_title_id`/`en`).
 
 ---
 
@@ -58,4 +49,5 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 | **Transisi Gradasi Halus Latar Seksi Why Choose Us** | Menghilangkan garis batas tegas (hard edge) pada peralihan latar abu-muda dan hijau botani menggunakan token semantik. | 2026-10-28 |
 | **Penskalaan Logo Marquee Mobile** | Memastikan logo merek dagang terdaftar terbaca jelas pada layar ponsel kecil tanpa overflow. | 2026-10-28 |
 | **Centering Kontrol Slider Hero Banner** | Menempatkan kontrol slider di tengah bawah layar agar bebas tabrakan dengan tombol CTA pada resolusi laptop 14 inci dan desktop. | 2026-10-28 |
-| **Hero 1:1 Viewport, Ambient Pill Blur Overlay, & Scroll Cue Dekoratif** | Menyamakan tinggi hero penuh viewport dengan media jernih merata, melindungi teks/navbar WCAG AA via ambient pill blur hijau gelap, serta menjaga jarak aman indikator JELAJAHI di atas tombol WA. | 2026-11-27 |
+| **Hero 1:1 Viewport, Ambient Pill Blur, & Scroll Cue** | Menyamakan tinggi hero penuh viewport dengan media jernih merata, melindungi teks WCAG AA via ambient pill blur hijau gelap, dan menjaga jarak aman indikator JELAJAHI. | 2026-11-27 |
+| **Hero GSAP Cross-Slide Parallax, Mobile Fixed Height & Progress Dot (`4a, 5a, 6a`) `[PENDING T-639, T-640]`** | Menghilangkan desync/layout jump mobile dan menghadirkan transisi interruptible + finger-tracking mobile + umpan balik progres autoplay GPU-only. | 2026-12-19 |

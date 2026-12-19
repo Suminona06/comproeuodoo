@@ -1,5 +1,4 @@
 # Peta Dokumen Spesifikasi PT Euodoo
-
 *Panduan Agent: Baca berkas ini terlebih dahulu. Pilih modul spesifik yang relevan dengan tugas. Dilarang membaca seluruh arsip sekaligus.*
 
 ## 1. Dokumen Utama & Alur Kerja
@@ -10,10 +9,10 @@
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
 ## 2. Modul Spesifikasi Fungsional & Teknis (Kondisi Aktif)
-
 | Modul | Status | Verifikasi | Spesifikasi PRD | Spesifikasi Teknis | Path Kode Utama |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Public Home** | ACTIVE | 2026-11-27 | [prd/public-home.md](prd/public-home.md) | [tech/public-home.md](tech/public-home.md) | `views/public/index.ejs`, `controllers/public/homeController.js`, `services/homeService.js`, `controllers/admin/homeContentController.js`, `services/homeContentService.js` |
+| **Public Home Hero (GSAP)** | ACTIVE | 2026-12-04 | [prd/public-home.md](prd/public-home.md) | [tech/public-home-hero.md](tech/public-home-hero.md) | `views/partials/home/hero-slider.ejs`, `views/partials/home/hero-slide.ejs`, `public/css/components/home-hero.css`, `public/js/home-hero-slider.js` |
 | **Public Home Sections** | ACTIVE | 2026-12-04 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-sections.md](tech/public-home-sections.md) | `views/partials/home/*.ejs`, `public/js/home.js`, `public/images/wcu-botanical.svg` |
 | **Public Home Brands** | ACTIVE | 2026-12-04 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-brands.md](tech/public-home-brands.md) | `views/partials/home/brands-marquee.ejs`, `views/partials/home/brand-*.ejs`, `public/css/components/home-cert-brands.css`, `public/js/home.js` |
 | **Public Home News Carousel** | ACTIVE | 2026-11-24 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-news-carousel.md](tech/public-home-news-carousel.md) | `views/partials/home/news.ejs`, `services/homeService.js`, `public/js/home-news-carousel.js` |
@@ -34,6 +33,7 @@
 | **Admin CMS & Users** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
 | **Admin Auth & Storage Security** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
 | **Admin Products & RFQ** | ACTIVE | 2026-12-18 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
+| **Admin Product Editors** | ACTIVE | 2026-12-18 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-product-editors.md](tech/admin-product-editors.md) | `views/admin/products/partials/*.ejs`, `public/js/admin-editor-bulk.js`, `public/js/admin-size-table.js`, `public/css/admin/page-product-editors.css` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-12-17 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
 | **Admin UI Pagination** | ACTIVE | 2026-11-30 | [prd/admin-ui-pagination.md](prd/admin-ui-pagination.md) | [tech/admin-ui-pagination.md](tech/admin-ui-pagination.md) | `views/partials/pagination.ejs`, `public/css/admin/pagination.css`, `public/js/pagination.js` |
 | **Admin UI — Modular CSS Architecture** | ACTIVE | 2026-12-17 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-css.md](tech/admin-ui-css.md) | `public/css/admin/*.css`, `views/partials/admin-header.ejs`, `views/admin/login.ejs`, `views/admin/403.ejs` |
@@ -55,6 +55,5 @@
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-18 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung
-- `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close).
-- `tasks/`: File detail task aktif (`T-xxx.md`, 1 file per task).
+- `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close); `tasks/`: File detail task aktif (`T-xxx.md`).
 - `archive/`: Dokumen historis, arsip task per proposal (`archive/tasks/`), legacy (`archive/legacy/`), dan indeks lama read-only [archive/tasks-index-full.md](archive/tasks-index-full.md).
