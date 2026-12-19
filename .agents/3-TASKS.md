@@ -1,15 +1,11 @@
-# TASKS: Website Company Profile PT Euodoo
+# TASKS PT Euodoo
+Task berikutnya: T-635
 
-## Ringkasan Status Task
-
-- **Task Aktif Terbuka:** 0 Task Open
-- **Total Task Selesai Terarsip:** 628 Task (`T-01` s/d `T-628`)
-- **Arsip Task Lengkap:** Seluruh riwayat dan detail task historis disimpan di [archive/tasks-index-full.md](archive/tasks-index-full.md).
-- **Aturan Penomoran Task Baru:** Setiap penambahan task implementasi baru berikutnya WAJIB melanjutkan penomoran mulai dari **T-629**.
-- **Aturan Eksekusi Multi-Sesi:** Kerjakan **hanya 1 `T-xxx`** per sesi baru. Setelah `[DONE]`, **BERHENTI**.
-
----
-
-## Task Aktif / Terbuka (Open Tasks)
-
-*Tidak ada task aktif terbuka saat ini. Seluruh task `T-618` s/d `T-628` telah selesai dan diarsipkan ke [archive/tasks-index-full.md](archive/tasks-index-full.md).*
+| ID | Tier | Judul | Status | Proposal | Bergantung |
+|---|---|---|---|---|---|
+| T-629 | Helium Medium | Struktur folder `tasks/` & daftar `3-TASKS.md` | DONE | changes/2026-12-19_task-per-file-workflow-efficiency.md | — |
+| T-630 | Neon Medium | Tulis ulang `WORKFLOW.md` & aturan task di `AGENTS.md` | DONE | changes/2026-12-19_task-per-file-workflow-efficiency.md | T-629 |
+| T-631 | Neon Medium | Perbarui `templates.md` | DONE | changes/2026-12-19_task-per-file-workflow-efficiency.md | T-630 |
+| T-632 | Neon Medium | Pangkas `SKILL.md`, `project-context.md`, `checklists.md` | DONE | changes/2026-12-19_task-per-file-workflow-efficiency.md | T-631 |
+| T-633 | Helium Medium | Selaraskan `implement-task`, `create-issues`, dan `INDEX.md` | OPEN | changes/2026-12-19_task-per-file-workflow-efficiency.md | T-630 |
+| T-634 | Helium Medium | Uji coba alur dengan 1 task dummy (dry-run) | OPEN | changes/2026-12-19_task-per-file-workflow-efficiency.md | T-629..T-633 |

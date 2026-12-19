@@ -19,8 +19,8 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 ## Aturan Spesifikasi & Dokumentasi (.agents)
 
 - **Baca `.agents/INDEX.md` dulu**, lalu **hanya** baca modul `prd/<modul>.md` dan `tech/<modul>.md` yang relevan dengan tugas. Dilarang membaca seluruh PRD/Tech Spec secara bersamaan.
-- **Dilarang membaca direktori `.agents/archive/`** kecuali diminta secara eksplisit oleh pengguna.
-- **Baca `.agents/3-TASKS.md` secara selektif:** hanya untuk cek nomor task terakhir (Propose), mendaftar task (Merge), atau membaca 1 task target saat Implement/Close.
+- **Dilarang membaca direktori `.agents/archive/`** (termasuk `.agents/archive/tasks/` dan `.agents/archive/legacy/`) kecuali diminta secara eksplisit oleh pengguna.
+- **`.agents/3-TASKS.md` hanya daftar:** detail task ada di `.agents/tasks/T-xxx.md`; dilarang membaca file task lain selain target.
 - **Wajib mengikuti alur kerja pada `.agents/WORKFLOW.md`** untuk setiap revisi perilaku, perubahan spek, bug fix, atau penambahan fitur baru.
 - **Dilarang menambah bagian "Revisi vN"** atau menyimpan narasi riwayat di dalam dokumen modul spek. Seluruh perubahan wajib menimpa kondisi lama di tempat (_current state only_).
 - **Batas Ukuran:** Setiap berkas modul maksimal ~8KB, `.agents/INDEX.md` maksimal 60 baris. Jika melebihi batas, wajib dipecah menjadi sub-modul yang lebih spesifik.
@@ -29,7 +29,7 @@ To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` a
 
 ## Aturan Eksekusi Multi-Sesi (Hemat Konteks & Ramah Model Medium)
 
-- **1 Sesi = 1 Task Target:** Saat menjalankan tahap Implement, kerjakan **hanya 1 `T-xxx`** yang diminta. Setelah `[DONE]`, **BERHENTI** — dilarang otomatis melanjutkan ke task berikutnya atau menjalankan tahap Close.
+- **1 Sesi = 1 Task Target (atau maks 2 `Helium Medium`):** Saat menjalankan tahap Implement, kerjakan **1 `T-xxx`** (atau maksimal 2 task `Helium Medium` dari proposal yang sama bila total ≤4 file). Setelah `## Hasil` diisi dan status di `.agents/3-TASKS.md` menjadi `DONE`, **BERHENTI** — dilarang otomatis melanjutkan ke task berikutnya atau menjalankan tahap Close.
 - **Konteks Minimal:** Baca hanya file di daftar _File Terdampak_, _Referensi Pola_, dan maksimal 1–2 file skill yang relevan dengan task tersebut (jangan memuat seluruh daftar skill jika tidak terpakai pada task).
 - **Batas Retry Verifikasi:** Jika linter/test gagal, perbaiki maksimal **2 iterasi**. Jika masih gagal, **BERHENTI** dan tampilkan error mentah tanpa memodifikasi file di luar scope task.
 - **Jangan Tunggu Perintah Macet (Anti-Stuck):** Jika `run_command` berpindah ke background (`task-*`) karena melewati `WaitMsBeforeAsync` dan log menunjukkan output sudah berhenti/macet (mis. event loop Node terbuka atau subprocess timeout), **segera batalkan (`kill`)** lewat `manage_task` — dilarang mengakhiri giliran hanya untuk menunggu task yang menggantung. Diagnosa penyebabnya lalu jalankan ulang secara terarah (mis. `NODE_ENV=test`, `--test-name-pattern` untuk kasus terkait, atau skrip verifikasi singkat dengan penutupan pool/store eksplisit), sambil tetap melaporkan cakupan dan kegagalan pra-ada secara jujur.
