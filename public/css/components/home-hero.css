@@ -28,6 +28,7 @@
   min-height: 100vh;
   min-height: 100svh;
   height: 100svh;
+  contain: paint;
 }
 
 .hero-slide {
@@ -43,6 +44,7 @@
   align-items: center;
   padding: calc(34px + 64px) 16px 64px;
   box-sizing: border-box;
+  contain: layout style;
 }
 
 .hero-slide.is-active {
@@ -515,8 +517,8 @@
     gap: 8px;
     padding: 0 14px;
     background: var(--hero-controls-bg-mobile);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border: 1px solid var(--hero-controls-border);
     border-radius: var(--radius-pill);
     box-shadow: var(--hero-controls-shadow-mobile);
@@ -539,11 +541,22 @@
   }
   .hero-inner { width: 100%; max-width: 100%; }
   .hero-inner::before {
-    inset: -80px;
-    padding: 80px;
-    opacity: 0.82;
-    filter: blur(72px);
-    transform: scale(1.18) translateZ(0);
+    inset: -140px -96px -96px;
+    padding: 0;
+    border-radius: 0;
+    background: var(--hero-ambient-glow-mobile);
+    background-clip: border-box;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  .hero-cta-btn--secondary {
+    background: var(--hero-cta-secondary-bg-mobile);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .hero-cta-btn:active {
+    transform: scale(0.985);
   }
   .hero-welcome { font-size: 11px; margin-bottom: 12px; max-width: 100%; }
   .hero h1, .hero .hero-heading { font-size: clamp(1.55rem, 5.8vw, 2.1rem); line-height: 1.22; margin-bottom: 14px; word-break: break-word; }

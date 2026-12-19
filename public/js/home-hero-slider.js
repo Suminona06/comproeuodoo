@@ -9,7 +9,8 @@
   const SWIPE_VELOCITY = 0.35;
   const RESIZE_MS = 150;
   const ITEM_SEL = '.hero-welcome,.hero-heading,.hero-body,.hero-actions';
-  const CLEAR_PROPS = 'transform,opacity,visibility,zIndex';
+  const CLEAR_PROPS = 'transform,opacity,visibility,zIndex,willChange';
+  const isMobile = () => window.innerWidth <= 768;
   const YT_ORIGINS = new Set(['https://www.youtube.com', 'https://www.youtube-nocookie.com']);
   const YT_EVENTS = new Set(['infoDelivery', 'onStateChange', 'initialDelivery']);
 
@@ -45,31 +46,17 @@
   function initYouTube() {
     const iframes = document.querySelectorAll('iframe.hero-youtube-iframe');
     if (!iframes.length) return;
-    iframes.forEach((el) => el.addEventListener('load', () => {
-      cmdYt(el, 'mute');
-      cmdYt(el, 'playVideo');
-      postYt(el, { event: 'listening' });
-    }));
+    iframes.forEach((el) => el.addEventListener('load', () => { cmdYt(el, 'mute'); cmdYt(el, 'playVideo'); postYt(el, { event: 'listening' }); }));
     window.addEventListener('message', handleYtMsg);
   }
-
   function toggleMedia(slide, entering) {
     const video = slide.querySelector('video');
-    if (video) {
-      if (entering) { video.currentTime = 0; video.play().catch(() => undefined); }
-      else video.pause();
-    }
+    if (video && entering) { video.currentTime = 0; video.play().catch(() => undefined); }
+    else if (video) video.pause();
     cmdYt(slide.querySelector('iframe.hero-youtube-iframe'), entering ? 'playVideo' : 'pauseVideo');
   }
-
-  function promoteImg(slide) {
-    slide?.querySelectorAll('.hero-bg img[loading]').forEach((img) => img.removeAttribute('loading'));
-  }
-
-  function promoteNeighbors(s) {
-    promoteImg(s.slides[wrapIdx(s.idx - 1, s.total)]);
-    promoteImg(s.slides[wrapIdx(s.idx + 1, s.total)]);
-  }
+  const promoteImg = (slide) => slide?.querySelectorAll('.hero-bg img[loading]').forEach((img) => img.removeAttribute('loading'));
+  const promoteNeighbors = (s) => { promoteImg(s.slides[wrapIdx(s.idx - 1, s.total)]); promoteImg(s.slides[wrapIdx(s.idx + 1, s.total)]); };
 
   function preDecode(slide) {
     const img = slide?.querySelector('.hero-bg img');
@@ -82,11 +69,7 @@
     });
   }
 
-  function getTargets(slide) {
-    if (!slide) return [];
-    const media = slide.querySelector('.hero-bg');
-    return [slide, media, ...slide.querySelectorAll(ITEM_SEL)].filter(Boolean);
-  }
+  function getTargets(slide) { return slide ? [slide, slide.querySelector('.hero-bg'), ...slide.querySelectorAll(ITEM_SEL)].filter(Boolean) : []; }
 
   function clearTargets(s, targets, props = CLEAR_PROPS) {
     const list = targets.filter(Boolean);
@@ -157,16 +140,8 @@
     else s.progressTl.play();
   }
 
-  function killTransition(s) {
-    if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; }
-    clearTargets(s, s.slides.flatMap(getTargets));
-  }
-
-  function finishTransition(s, targets) {
-    s.activeTl = null;
-    clearTargets(s, targets);
-    startProgress(s);
-  }
+  function killTransition(s) { if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; } clearTargets(s, s.slides.flatMap(getTargets)); }
+  function finishTransition(s, targets) { s.activeTl = null; clearTargets(s, targets); startProgress(s); }
 
   function addMediaAndText(tl, fromSlide, toSlide, dir) {
     const fromMedia = fromSlide.querySelector('.hero-bg');
@@ -177,17 +152,30 @@
     if (items.length) tl.fromTo(items, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.44, stagger: 0.05, ease: 'power3.out', force3D: true }, 0.14);
   }
 
-  function buildTl(s, fromSlide, toSlide, dir, dragX) {
+  function buildStripTl(s, fromSlide, toSlide, dir, dragX) {
     const g = s.gsap;
     const width = s.slider.clientWidth || window.innerWidth;
+    const dur = dragX !== null ? 0.38 : 0.46;
+    const startX = dragX !== null ? dragX : 0;
+    const tl = g.timeline({ onComplete: () => finishTransition(s, [fromSlide, toSlide]) });
+    g.set([fromSlide, toSlide], { visibility: 'visible', opacity: 1, willChange: 'transform' });
+    g.set(fromSlide, { zIndex: 1 });
+    g.set(toSlide, { zIndex: 2 });
+    tl.fromTo(fromSlide, { x: startX }, { x: -dir * width, duration: dur, ease: 'expo.out', force3D: true }, 0);
+    tl.fromTo(toSlide, { x: dir * width + startX }, { x: 0, duration: dur, ease: 'expo.out', force3D: true }, 0);
+    return tl;
+  }
+
+  function buildTl(s, fromSlide, toSlide, dir, dragX) {
+    if (dragX !== null || isMobile()) return buildStripTl(s, fromSlide, toSlide, dir, dragX);
+    const g = s.gsap;
     const targets = [...getTargets(fromSlide), ...getTargets(toSlide)];
     const tl = g.timeline({ onComplete: () => finishTransition(s, targets) });
-    g.set(fromSlide, { visibility: 'visible', zIndex: 1 });
-    g.set(toSlide, { visibility: 'visible', zIndex: 2 });
-    const isDrag = dragX !== null;
-    tl.to(fromSlide, { ...(isDrag ? { x: -dir * width, opacity: 0.2 } : { xPercent: -dir * 8, opacity: 0 }), duration: 0.56, ease: 'power3.inOut', force3D: true }, 0);
-    tl.fromTo(toSlide, isDrag ? { x: dir * width + dragX, opacity: 1 } : { xPercent: dir * 12, opacity: 0 }, { ...(isDrag ? { x: 0 } : { xPercent: 0 }), opacity: 1, duration: 0.62, ease: 'power3.out', force3D: true }, 0);
-    if (!isDrag) addMediaAndText(tl, fromSlide, toSlide, dir);
+    g.set(fromSlide, { visibility: 'visible', zIndex: 1, willChange: 'transform,opacity' });
+    g.set(toSlide, { visibility: 'visible', zIndex: 2, willChange: 'transform,opacity' });
+    tl.to(fromSlide, { xPercent: -dir * 8, opacity: 0, duration: 0.56, ease: 'power3.inOut', force3D: true }, 0);
+    tl.fromTo(toSlide, { xPercent: dir * 12, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.62, ease: 'power3.out', force3D: true }, 0);
+    addMediaAndText(tl, fromSlide, toSlide, dir);
     return tl;
   }
 
@@ -215,66 +203,69 @@
     });
   }
 
-  function applyDragFrame(s, drag, dx) {
+  const prepareDragSlide = (el, zIndex) => Object.assign(el.style, { visibility: 'visible', opacity: '1', zIndex, willChange: 'transform' });
+  const didPassSwipe = (drag) => {
+    const vel = drag.vx || Math.abs(drag.dx) / Math.max(1, performance.now() - drag.t0);
+    return Math.abs(drag.dx) > Math.max(SWIPE_MIN_PX, drag.width * SWIPE_RATIO) || (vel > SWIPE_VELOCITY && Math.abs(drag.dx) > 20);
+  };
+  function flushDragFrame(s, drag) {
+    drag.rafId = 0;
+    const dx = drag.dx;
     const dir = dx < 0 ? 1 : -1;
     const nbrIdx = wrapIdx(s.idx + dir, s.total);
-    const width = s.slider.clientWidth || window.innerWidth;
     if (drag.nbrIdx !== nbrIdx) {
-      if (drag.nbrIdx >= 0) clearTargets(s, getTargets(s.slides[drag.nbrIdx]));
+      if (drag.nbrIdx >= 0) clearTargets(s, [s.slides[drag.nbrIdx]]);
       drag.nbrIdx = nbrIdx;
       promoteImg(s.slides[nbrIdx]);
+      prepareDragSlide(s.slides[s.idx], '1');
+      prepareDragSlide(s.slides[nbrIdx], '2');
     }
-    drag.dx = dx;
     drag.dir = dir;
-    s.gsap.set(s.slides[s.idx], { x: dx, visibility: 'visible', zIndex: 1, opacity: 1, force3D: true });
-    s.gsap.set(s.slides[nbrIdx], { x: dir * width + dx, visibility: 'visible', zIndex: 2, opacity: 1, force3D: true });
+    s.slides[s.idx].style.transform = `translate3d(${dx}px,0,0)`;
+    s.slides[nbrIdx].style.transform = `translate3d(${dir * drag.width + dx}px,0,0)`;
   }
-
   function snapBack(s, drag) {
-    const width = s.slider.clientWidth || window.innerWidth;
     const cur = s.slides[s.idx];
     const nbr = drag.nbrIdx >= 0 ? s.slides[drag.nbrIdx] : null;
-    const targets = [...getTargets(cur), ...getTargets(nbr)];
-    s.activeTl = s.gsap.timeline({ onComplete: () => finishTransition(s, targets) });
-    s.activeTl.to(cur, { x: 0, duration: 0.28, ease: 'power3.out', force3D: true }, 0);
-    if (nbr) s.activeTl.to(nbr, { x: drag.dir * width, duration: 0.28, ease: 'power3.out', force3D: true }, 0);
+    s.activeTl = s.gsap.timeline({ onComplete: () => finishTransition(s, [cur, nbr]) });
+    s.activeTl.to(cur, { x: 0, duration: 0.3, ease: 'expo.out', force3D: true }, 0);
+    if (nbr) s.activeTl.to(nbr, { x: drag.dir * drag.width, duration: 0.3, ease: 'expo.out', force3D: true }, 0);
   }
-
   function resolveDragLock(drag, dx, dy) {
-    if (drag.locked) return drag.locked;
-    if (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX) return null;
-    drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    return drag.locked;
+    if (drag.locked || (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX)) return drag.locked;
+    return (drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y');
   }
-
+  function finishDrag(s, drag) {
+    if (!drag.active) return;
+    drag.active = false;
+    if (drag.rafId) { cancelAnimationFrame(drag.rafId); flushDragFrame(s, drag); }
+    if (drag.locked !== 'x') { setPause(s, 'drag', false); return; }
+    s.pauseReasons.delete('drag');
+    if (didPassSwipe(drag) && drag.nbrIdx >= 0) goToSlide(s, drag.nbrIdx, drag.dir, drag.dx);
+    else snapBack(s, drag);
+  }
   function bindTouchDrag(s) {
-    const drag = { active: false, locked: null, x0: 0, y0: 0, t0: 0, dx: 0, dir: 1, nbrIdx: -1 };
+    const drag = { active: false, locked: null, x0: 0, y0: 0, t0: 0, lastX: 0, lastT: 0, vx: 0, dx: 0, dir: 1, width: 0, nbrIdx: -1, rafId: 0 };
     s.slider.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1 || !canAnimate(s)) return;
-      Object.assign(drag, { active: true, locked: null, x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: performance.now(), dx: 0, nbrIdx: -1 });
+      const now = performance.now();
+      const { clientX: x0, clientY: y0 } = e.touches[0];
+      Object.assign(drag, { active: true, locked: null, x0, y0, t0: now, lastX: x0, lastT: now, vx: 0, dx: 0, width: s.slider.clientWidth || window.innerWidth, nbrIdx: -1, rafId: 0 });
       setPause(s, 'drag', true);
     }, { passive: true });
     s.slider.addEventListener('touchmove', (e) => {
       if (!drag.active || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - drag.x0;
-      if (resolveDragLock(drag, dx, e.touches[0].clientY - drag.y0) !== 'x') return;
-      e.preventDefault();
+      const x = e.touches[0].clientX;
+      if (resolveDragLock(drag, x - drag.x0, e.touches[0].clientY - drag.y0) !== 'x') return;
       if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; }
-      applyDragFrame(s, drag, dx);
-    }, { passive: false });
-    const onEnd = () => {
-      if (!drag.active) return;
-      drag.active = false;
-      if (drag.locked !== 'x') { setPause(s, 'drag', false); return; }
-      s.pauseReasons.delete('drag');
-      const width = s.slider.clientWidth || window.innerWidth;
-      const vel = Math.abs(drag.dx) / Math.max(1, performance.now() - drag.t0);
-      const passed = Math.abs(drag.dx) > Math.max(SWIPE_MIN_PX, width * SWIPE_RATIO) || (vel > SWIPE_VELOCITY && Math.abs(drag.dx) > 20);
-      if (passed && drag.nbrIdx >= 0) goToSlide(s, drag.nbrIdx, drag.dir, drag.dx);
-      else snapBack(s, drag);
-    };
-    s.slider.addEventListener('touchend', onEnd, { passive: true });
-    s.slider.addEventListener('touchcancel', onEnd, { passive: true });
+      const now = performance.now();
+      const dt = now - drag.lastT;
+      if (dt > 0) { drag.vx = Math.abs(x - drag.lastX) / dt; drag.lastX = x; drag.lastT = now; }
+      drag.dx = x - drag.x0;
+      if (!drag.rafId) drag.rafId = requestAnimationFrame(() => flushDragFrame(s, drag));
+    }, { passive: true });
+    s.slider.addEventListener('touchend', () => finishDrag(s, drag), { passive: true });
+    s.slider.addEventListener('touchcancel', () => finishDrag(s, drag), { passive: true });
   }
 
   function bindEvents(s) {
