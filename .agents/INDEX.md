@@ -3,9 +3,9 @@
 *Panduan Agent: Baca berkas ini terlebih dahulu. Pilih modul spesifik yang relevan dengan tugas. Dilarang membaca seluruh arsip sekaligus.*
 
 ## 1. Dokumen Utama & Alur Kerja
-- [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
+- [WORKFLOW.md](WORKFLOW.md): Panduan alur 5 tahap perubahan spek, definisi tier task, dan aturan penulisan task (≤50 baris; diperbarui 2026-12-19).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 628 task terarsip `T-01`..`T-628`).
+- [3-TASKS.md](3-TASKS.md): Daftar ringkas task aktif dan nomor task berikutnya (detail di `tasks/T-xxx.md`).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
@@ -55,5 +55,6 @@
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-18 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung
-- `changes/`: Proposal perubahan berjalan (dihapus/dipindah ke archive saat close).
-- `archive/`: Dokumen historis, RCA bug lama, dan arsip task lengkap [archive/tasks-index-full.md](archive/tasks-index-full.md).
+- `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close).
+- `tasks/`: File detail task aktif (`T-xxx.md`, 1 file per task).
+- `archive/`: Dokumen historis, arsip task per proposal (`archive/tasks/`), legacy (`archive/legacy/`), dan indeks lama read-only [archive/tasks-index-full.md](archive/tasks-index-full.md).
