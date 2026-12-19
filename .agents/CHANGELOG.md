@@ -97,3 +97,4 @@
 - 2026-12-17 | Tabulasi Growing Underline 3 tab form artikel & 4 tab hero banners, hapus permanen fitur & kolom DB overlay_opacity, serta overlay lokal hero 4 sub-halaman publik ala homepage | T-609..T-617
 - 2026-12-18 | Hardening karakter URL hero banner, stabilitas unit test tanpa DB di CI, penghapusan .ico Media/Favicon, perbaikan artikel scheduled/parsial, serta validasi duplikat slug & 301 redirect produk | T-618..T-628
 - 2026-12-19 | Task per file (.agents/tasks/), daftar 3-TASKS ringkas, tier diseragamkan, skill task-euodoo dipangkas | T-629..T-634
+- 2026-12-19 | Tambah bulk delete in-memory editor variasi & tabel ukuran produk admin serta upgrade transisi animasi GSAP interruptible Hero Banner homepage | T-635..T-640

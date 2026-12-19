@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-27 | Kode: views/public/index.ejs, controllers/public/homeController.js, services/homeService.js, controllers/admin/bannerController.js, controllers/admin/brandController.js, services/bannerService.js, services/brandService.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-19 | Kode: views/public/index.ejs, controllers/public/homeController.js, services/homeService.js, controllers/admin/bannerController.js, controllers/admin/brandController.js, services/bannerService.js, services/brandService.js
 
 # PRD: Modul Beranda Publik (Public Home)
 
@@ -17,11 +17,11 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 - Mendukung ID (default) & EN via cookie `euodoo_lang` / `/lang/:code` / prefix `/en`. Seluruh teks statis, judul meta (`PT Euodoo Plastic`), `aria-label`, `title`, empty-state berita, dan label modal merek memakai kamus simetris `locales/{id,en}.json` (`t('home.*')`).
 
 ### FR-10: Hero Banner Slider Dual CTA
-- Carousel banner penuh 1:1 viewport desktop (`height: 100svh; min-height: 100vh`) & tinggi kontainer seragam minimal `100svh` di mobile (`<= 768px`, slide bertumpuk absolut terkunci anti-clipping agar `CLS = 0` & `0` *layout jump* `[PENDING T-639, T-640]`), dengan dual CTA (`.hero-cta-btn--primary`/`.hero-cta-btn--secondary`) serta media WebP, video MP4/WebM, dan YouTube.
+- Carousel banner penuh 1:1 viewport desktop (`height: 100svh; min-height: 100vh`) & tinggi kontainer seragam minimal `100svh` di mobile (`<= 768px`, slide bertumpuk absolut terkunci anti-clipping agar `CLS = 0` & `0` *layout jump*), dengan dual CTA (`.hero-cta-btn--primary`/`.hero-cta-btn--secondary`) serta media WebP, video MP4/WebM, dan YouTube.
 - Keterbacaan teks dilindungi *ambient pill blur* hijau gelap lokal (`.hero-inner::before`, token `--hero-ambient-green`, tanpa bentuk kotak atau `filter: brightness(...)`), scrim tipis atas `~104px` untuk navbar transparan, subheadline `max-width: 540px`, memenuhi WCAG AA.
 - Indikator scroll dekoratif `JELAJAHI` / `EXPLORE MORE` (`aria-hidden="true"`) di kanan bawah desktop (di atas tombol WA, tersembunyi `<= 768px`) dengan animasi garis vertikal putih `2px` kontinu (statis saat `prefers-reduced-motion: reduce`). Mobile (`< 768px`): CTA stack 100% width; `.hero-slider-controls` terpusat bawah bebas tabrakan pada laptop 14 inci (125%/150%) & desktop.
 
-### FR-55: Transisi & Interaksi GSAP Hero Banner Homepage `[PENDING T-639, T-640]`
+### FR-55: Transisi & Interaksi GSAP Hero Banner Homepage
 - Transisi slide & konten `.hero.hero-slider` memakai **GSAP** self-hosted (`/vendor/gsap/gsap.min.js`) bergaya ***Cinematic Cross-Slide + Subtle Parallax*** (*direction-aware*, 1 timeline *interruptible* tanpa lock `setTimeout`, GPU-composited `transform`/`opacity` dengan `force3D: true` & `clearProps` pasca transisi, stagger `.hero-welcome`, heading, `.hero-body`, `.hero-actions`, pre-decode gambar).
 - Interaktivitas responsif: *touch drag / finger-tracking* 1:1 di mobile (tetap menjaga scroll vertikal `touch-action: pan-y`), klik panah/dot/keyboard di desktop (tanpa mouse-drag), dot aktif menampilkan animasi *progress fill* halus sinkron autoplay `5000ms` (jeda otomatis saat hover di `@media (hover: hover)`, focus, drag, atau tab tidak aktif), sinkronisasi penuh pemutaran video MP4 (`play`/`pause`) & YouTube iframe, target sentuh kontrol mobile `>= 44x44px`, dan mode statis total pada `prefers-reduced-motion: reduce`.
 
@@ -50,4 +50,4 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 | **Penskalaan Logo Marquee Mobile** | Memastikan logo merek dagang terdaftar terbaca jelas pada layar ponsel kecil tanpa overflow. | 2026-10-28 |
 | **Centering Kontrol Slider Hero Banner** | Menempatkan kontrol slider di tengah bawah layar agar bebas tabrakan dengan tombol CTA pada resolusi laptop 14 inci dan desktop. | 2026-10-28 |
 | **Hero 1:1 Viewport, Ambient Pill Blur, & Scroll Cue** | Menyamakan tinggi hero penuh viewport dengan media jernih merata, melindungi teks WCAG AA via ambient pill blur hijau gelap, dan menjaga jarak aman indikator JELAJAHI. | 2026-11-27 |
-| **Hero GSAP Cross-Slide Parallax, Mobile Fixed Height & Progress Dot (`4a, 5a, 6a`) `[PENDING T-639, T-640]`** | Menghilangkan desync/layout jump mobile dan menghadirkan transisi interruptible + finger-tracking mobile + umpan balik progres autoplay GPU-only. | 2026-12-19 |
+| **Hero GSAP Cross-Slide Parallax, Mobile Fixed Height & Progress Dot (`4a, 5a, 6a`)** | Menghilangkan desync/layout jump mobile dan menghadirkan transisi interruptible + finger-tracking mobile + umpan balik progres autoplay GPU-only. | 2026-12-19 |
