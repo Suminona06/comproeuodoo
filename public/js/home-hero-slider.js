@@ -79,25 +79,12 @@
   }
 
   function updateAria(s) {
-    s.slides.forEach((el, i) => {
-      const on = i === s.idx;
-      el.classList.toggle('is-active', on);
-      el.setAttribute('aria-hidden', String(!on));
-    });
-    s.dots.forEach((dot, i) => {
-      const on = i === s.idx;
-      dot.classList.toggle('is-active', on);
-      dot.setAttribute('aria-selected', String(on));
-    });
+    s.slides.forEach((el, i) => { const on = i === s.idx; el.classList.toggle('is-active', on); el.setAttribute('aria-hidden', String(!on)); });
+    s.dots.forEach((dot, i) => { const on = i === s.idx; dot.classList.toggle('is-active', on); dot.setAttribute('aria-selected', String(on)); });
     if (s.numEl) s.numEl.textContent = String(s.idx + 1).padStart(2, '0');
   }
-
   function syncMobileHeight(s) {
-    if (window.innerWidth > 768) {
-      s.slider.style.removeProperty('--hero-mobile-h');
-      s.mobileH = 0;
-      return;
-    }
+    if (window.innerWidth > 768) { s.slider.style.removeProperty('--hero-mobile-h'); s.mobileH = 0; return; }
     let maxH = 0;
     s.slides.forEach((el) => {
       const content = el.querySelector('.hero-content');
@@ -112,32 +99,18 @@
     if (nextH) s.slider.style.setProperty('--hero-mobile-h', `${nextH}px`);
     else s.slider.style.removeProperty('--hero-mobile-h');
   }
-
-  function killProgress(s) {
-    if (s.progressTl) { s.progressTl.kill(); s.progressTl = null; }
-    clearTargets(s, s.fills, 'transform');
-  }
-
+  function killProgress(s) { if (s.progressTl) { s.progressTl.kill(); s.progressTl = null; } clearTargets(s, s.fills, 'transform'); }
   function startProgress(s) {
     killProgress(s);
     const fill = s.fills[s.idx];
     if (!canAnimate(s) || s.total <= 1 || !fill) return;
-    s.progressTl = s.gsap.fromTo(fill, { scaleX: 0 }, {
-      scaleX: 1, duration: AUTOPLAY_SEC, ease: 'none', force3D: true,
-      onComplete: () => goToSlide(s, s.idx + 1, 1)
-    });
+    s.progressTl = s.gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: AUTOPLAY_SEC, ease: 'none', force3D: true, onComplete: () => goToSlide(s, s.idx + 1, 1) });
     if (s.pauseReasons.size > 0) s.progressTl.pause();
   }
-
   function setPause(s, reason, paused) {
-    if (paused) s.pauseReasons.add(reason);
-    else s.pauseReasons.delete(reason);
-    if (!s.progressTl) {
-      if (!paused && !s.pauseReasons.size && !s.activeTl) startProgress(s);
-      return;
-    }
-    if (s.pauseReasons.size) s.progressTl.pause();
-    else s.progressTl.play();
+    if (paused) s.pauseReasons.add(reason); else s.pauseReasons.delete(reason);
+    if (!s.progressTl) { if (!paused && !s.pauseReasons.size && !s.activeTl) startProgress(s); return; }
+    if (s.pauseReasons.size) s.progressTl.pause(); else s.progressTl.play();
   }
 
   function killTransition(s) { if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; } clearTargets(s, s.slides.flatMap(getTargets)); }
@@ -152,17 +125,34 @@
     if (items.length) tl.fromTo(items, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.44, stagger: 0.05, ease: 'power3.out', force3D: true }, 0.14);
   }
 
+  function addStripDepth(tl, fromSlide, toSlide, dir, isDrag) {
+    const fromMedia = fromSlide.querySelector('.hero-bg');
+    const toMedia = toSlide.querySelector('.hero-bg');
+    const items = toSlide.querySelectorAll(ITEM_SEL);
+    if (isDrag) {
+      if (toMedia) tl.fromTo(toMedia, { scale: 1.035 }, { scale: 1, duration: 0.78, ease: 'power3.out', force3D: true }, 0);
+      return;
+    }
+    if (fromMedia) tl.to(fromMedia, { xPercent: dir * 12, scale: 1.035, duration: 1.1, ease: 'power3.inOut', force3D: true }, 0);
+    if (toMedia) tl.fromTo(toMedia, { xPercent: -dir * 10, scale: 1.05 }, { xPercent: 0, scale: 1, duration: 1.18, ease: 'power3.out', force3D: true }, 0);
+    if (items.length) tl.fromTo(items, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.64, stagger: 0.065, ease: 'power3.out', force3D: true }, 0.38);
+  }
+
   function buildStripTl(s, fromSlide, toSlide, dir, dragX) {
     const g = s.gsap;
+    const isDrag = dragX !== null;
     const width = s.slider.clientWidth || window.innerWidth;
-    const dur = dragX !== null ? 0.38 : 0.46;
-    const startX = dragX !== null ? dragX : 0;
-    const tl = g.timeline({ onComplete: () => finishTransition(s, [fromSlide, toSlide]) });
+    const dur = isDrag ? 0.68 : 1.1;
+    const ease = isDrag ? 'power3.out' : 'power3.inOut';
+    const startX = isDrag ? dragX : 0;
+    const targets = [...getTargets(fromSlide), ...getTargets(toSlide)];
+    const tl = g.timeline({ onComplete: () => finishTransition(s, targets) });
     g.set([fromSlide, toSlide], { visibility: 'visible', opacity: 1, willChange: 'transform' });
     g.set(fromSlide, { zIndex: 1 });
     g.set(toSlide, { zIndex: 2 });
-    tl.fromTo(fromSlide, { x: startX }, { x: -dir * width, duration: dur, ease: 'expo.out', force3D: true }, 0);
-    tl.fromTo(toSlide, { x: dir * width + startX }, { x: 0, duration: dur, ease: 'expo.out', force3D: true }, 0);
+    tl.fromTo(fromSlide, { x: startX }, { x: -dir * width, duration: dur, ease, force3D: true }, 0);
+    tl.fromTo(toSlide, { x: dir * width + startX }, { x: 0, duration: dur, ease, force3D: true }, 0);
+    addStripDepth(tl, fromSlide, toSlide, dir, isDrag);
     return tl;
   }
 
@@ -228,8 +218,8 @@
     const cur = s.slides[s.idx];
     const nbr = drag.nbrIdx >= 0 ? s.slides[drag.nbrIdx] : null;
     s.activeTl = s.gsap.timeline({ onComplete: () => finishTransition(s, [cur, nbr]) });
-    s.activeTl.to(cur, { x: 0, duration: 0.3, ease: 'expo.out', force3D: true }, 0);
-    if (nbr) s.activeTl.to(nbr, { x: drag.dir * drag.width, duration: 0.3, ease: 'expo.out', force3D: true }, 0);
+    s.activeTl.to(cur, { x: 0, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
+    if (nbr) s.activeTl.to(nbr, { x: drag.dir * drag.width, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
   }
   function resolveDragLock(drag, dx, dy) {
     if (drag.locked || (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX)) return drag.locked;
