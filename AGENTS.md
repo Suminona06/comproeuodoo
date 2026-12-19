@@ -16,6 +16,12 @@ If the mode is unresolved, ask during/after and end the response; wait for the a
 To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
 <!-- antislop:end -->
 
+## Prioritas Impeccable (Perubahan Visual & Penyesuaian UI)
+
+- **Prioritas Utama:** Untuk setiap task perubahan visual, layout responsif, atau penyesuaian UI (`.ejs`, `.css`, dan komponen interaktif frontend), prioritaskan skill `.agents/skills/impeccable/SKILL.md` sebelum mulai mengedit: jalankan `impeccable context --target '<path>'`, muat `reference/<playbook>.md` yang relevan (mis. `adapt.md`, `polish.md`, `layout.md`), dan baca `reference/craft-floor.md`.
+- **Eksekusi di Luar Sandbox:** Jalankan perintah CLI `.agents/skills/impeccable/scripts/impeccable` (`engine-probe`, `context`, `detect`, dll.) di luar sandbox (`BypassSandbox: true`) karena engine `impeccable` tersimpan di `/home/itpc/.impeccable/bin/` dan gagal di dalam sandbox (exit `127`). Perintah lain (edit, lint, test) tetap mengikuti aturan sandbox default.
+- **Verifikasi:** Setelah edit UI selesai, jalankan `impeccable detect` pada berkas terdampak (atau ke `http://localhost:PORT` bila dev server aktif) sebelum menandai task `DONE`, serta laporkan jujur bila pemeriksaan berbasis halaman ter-render belum dijalankan.
+
 ## Aturan Spesifikasi & Dokumentasi (.agents)
 
 - **Baca `.agents/INDEX.md` dulu**, lalu **hanya** baca modul `prd/<modul>.md` dan `tech/<modul>.md` yang relevan dengan tugas. Dilarang membaca seluruh PRD/Tech Spec secara bersamaan.
