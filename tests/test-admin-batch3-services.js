@@ -270,13 +270,25 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
   });
 
   describe('3. pageHeroBannerService & pageHeroBannerController (T-365)', () => {
-    it('3b. isSafeActionUrl blocks javascript:, data:, and protocol-relative // URLs', () => {
+    it('3b. isSafeActionUrl blocks javascript:, data:, protocol-relative //, and breakout characters', () => {
       assert.equal(isSafeActionUrl('/products', true), true);
+      assert.equal(isSafeActionUrl('/uploads/pages/hero.webp', false), true);
       assert.equal(isSafeActionUrl('#contact', true), true);
       assert.equal(isSafeActionUrl('https://euodoo.com/promo', true), true);
+      assert.equal(isSafeActionUrl('https://euodoo.co.id/promo?ref=home&lang=en', true), true);
+      assert.equal(isSafeActionUrl('https://euodoo.co.id/promo?ref=home&lang=en', false), true);
       assert.equal(isSafeActionUrl('javascript:alert(1)', true), false);
       assert.equal(isSafeActionUrl('data:text/html,<script>', false), false);
       assert.equal(isSafeActionUrl('//evil.com/x', true), false);
+
+      const breakoutChars = ["'", '"', '(', ')', ';', '\\', '<', '>'];
+      for (const ch of breakoutChars) {
+        assert.equal(isSafeActionUrl(`/products?q=a${ch}b`, true), false, `cta_url path must block ${ch}`);
+        assert.equal(isSafeActionUrl(`#section${ch}x`, true), false, `cta_url hash must block ${ch}`);
+        assert.equal(isSafeActionUrl(`https://euodoo.co.id/promo?k=v${ch}1`, true), false, `cta_url http must block ${ch}`);
+        assert.equal(isSafeActionUrl(`/uploads/pages/hero${ch}.webp`, false), false, `image_url path must block ${ch}`);
+        assert.equal(isSafeActionUrl(`https://euodoo.co.id/hero${ch}.webp`, false), false, `image_url http must block ${ch}`);
+      }
     });
 
     it('3c. updatePageHeroBanner validates pageKey/URLs, omits overlay_opacity, and controller redirects with active tab', async () => {
@@ -290,9 +302,19 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
 
       const badCta = await updatePageHeroBanner('about', { cta_url: 'javascript:alert(1)' }, null, { pageHeroBannerModel: mockModel });
       assert.equal(badCta.status, 'validation_error');
+      assert.equal(badCta.error, 'URL CTA tidak valid. Gunakan http(s)://, path /, atau #.');
+
+      const breakoutCta = await updatePageHeroBanner('about', { cta_url: '/products?q="xss"' }, null, { pageHeroBannerModel: mockModel });
+      assert.equal(breakoutCta.status, 'validation_error');
+      assert.equal(breakoutCta.error, 'URL CTA tidak valid. Gunakan http(s)://, path /, atau #.');
 
       const badImg = await updatePageHeroBanner('about', { image_url: '//evil.com/a.jpg' }, null, { pageHeroBannerModel: mockModel });
       assert.equal(badImg.status, 'validation_error');
+      assert.equal(badImg.error, 'URL gambar tidak valid. Gunakan path / atau http(s):// yang aman.');
+
+      const breakoutImg = await updatePageHeroBanner('about', { image_url: '/uploads/pages/hero"onerror=alert(1).webp' }, null, { pageHeroBannerModel: mockModel });
+      assert.equal(breakoutImg.status, 'validation_error');
+      assert.equal(breakoutImg.error, 'URL gambar tidak valid. Gunakan path / atau http(s):// yang aman.');
 
       const ok = await updatePageHeroBanner(
         'products',
@@ -501,12 +523,12 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
 
   describe('7. post, product, postCategory & productCategory controller error masking (T-601)', () => {
     it('7a. postController masks DB/FS errors and preserves TinyMCE JSON { error } contract', async () => {
-      const origSlugExists = postModel.slugExists;
+      const origIsSlugTaken = postModel.isSlugTaken;
       const origCreate = postModel.create;
       const origFindById = postModel.findById;
 
       try {
-        postModel.slugExists = async () => false;
+        postModel.isSlugTaken = async () => false;
         postModel.create = async () => { throw new Error('ER_DUP_ENTRY secret_posts'); };
         const resStoreDb = createMockRes();
         await postController.store({ body: { title_id: 'Artikel Uji' } }, resStoreDb);
@@ -535,17 +557,19 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         assert.equal(resEditor.statusCode, 500);
         assert.deepEqual(resEditor.jsonPayload, { error: 'Gagal memproses gambar.' });
       } finally {
-        postModel.slugExists = origSlugExists;
+        postModel.isSlugTaken = origIsSlugTaken;
         postModel.create = origCreate;
         postModel.findById = origFindById;
       }
     });
 
     it('7b. productController masks DB/FS errors on store and update', async () => {
+      const origIsSlugTaken = productModel.isSlugTaken;
       const origCreate = productModel.create;
       const origFindById = productModel.findById;
 
       try {
+        productModel.isSlugTaken = async () => false;
         productModel.create = async () => { throw new Error('ER_ACCESS_DENIED_ERROR products'); };
         const resStoreDb = createMockRes();
         await productController.store({ body: { name_id: 'Produk Uji' } }, resStoreDb);
@@ -569,16 +593,21 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
           '/admin/products/9/edit?error=Gagal memperbarui produk.'
         );
       } finally {
+        productModel.isSlugTaken = origIsSlugTaken;
         productModel.create = origCreate;
         productModel.findById = origFindById;
       }
     });
 
     it('7c. postCategoryController and productCategoryController mask DB errors and map status codes on store', async () => {
+      const origPostCatIsSlugTaken = postCategoryModel.isSlugTaken;
+      const origProdCatIsSlugTaken = productCategoryModel.isSlugTaken;
       const origPostCatCreate = postCategoryModel.create;
       const origProdCatCreate = productCategoryModel.create;
 
       try {
+        postCategoryModel.isSlugTaken = async () => false;
+        productCategoryModel.isSlugTaken = async () => false;
         postCategoryModel.create = async () => { throw new Error('ER_LOCK_WAIT_TIMEOUT post_categories'); };
         const resPostCatDb = createMockRes();
         await postCategoryController.store({ body: { name_id: 'Berita' } }, resPostCatDb);
@@ -605,6 +634,8 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
         assert.equal(resProdCatVal.statusCode, 400);
         assert.equal(resProdCatVal.rendered.data.error, 'Gagal menyimpan kategori: Nama kategori tidak diizinkan.');
       } finally {
+        postCategoryModel.isSlugTaken = origPostCatIsSlugTaken;
+        productCategoryModel.isSlugTaken = origProdCatIsSlugTaken;
         postCategoryModel.create = origPostCatCreate;
         productCategoryModel.create = origProdCatCreate;
       }

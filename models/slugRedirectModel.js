@@ -34,13 +34,19 @@ export const slugRedirectModel = {
     }
 
     try {
-      // 1. Simpan baris redirect baru
+      // 1. Hapus baris redirect lama dari newSlug agar rename bolak-balik (A -> B -> A) tidak menyisakan baris usang
+      await pool.query(
+        'DELETE FROM slug_redirects WHERE entity_type = ? AND old_slug = ?',
+        [entityType, newSlug]
+      );
+
+      // 2. Simpan baris redirect baru
       await pool.query(
         'INSERT INTO slug_redirects (entity_type, entity_id, old_slug, new_slug) VALUES (?, ?, ?, ?)',
         [entityType, entityId, oldSlug, newSlug]
       );
 
-      // 2. Flatten redirect chains: jika ada entitas lama yang mengarah ke oldSlug, update ke newSlug
+      // 3. Flatten redirect chains: jika ada entitas lama yang mengarah ke oldSlug, update ke newSlug
       await pool.query(
         'UPDATE slug_redirects SET new_slug = ? WHERE entity_type = ? AND new_slug = ? AND old_slug != ?',
         [newSlug, entityType, oldSlug, newSlug]

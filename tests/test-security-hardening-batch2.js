@@ -383,24 +383,30 @@ describe('Security Hardening Batch 2 Integrated Suite (T-607)', () => {
         assertMaskedRedirect(captured, 'Gagal menyimpan artikel.');
       });
 
-      await withStubbedMethod(productModel, 'create', async () => { throw rawDbErr; }, async () => {
-        const { res, captured } = createMockRes();
-        await productController.store({ body: { name_id: 'Produk Aman' }, file: null }, res);
-        assertMaskedRedirect(captured, 'Gagal menyimpan produk.');
+      await withStubbedMethod(productModel, 'isSlugTaken', async () => false, async () => {
+        await withStubbedMethod(productModel, 'create', async () => { throw rawDbErr; }, async () => {
+          const { res, captured } = createMockRes();
+          await productController.store({ body: { name_id: 'Produk Aman' }, file: null }, res);
+          assertMaskedRedirect(captured, 'Gagal menyimpan produk.');
+        });
       });
 
-      await withStubbedMethod(postCategoryModel, 'create', async () => { throw rawDbErr; }, async () => {
-        const { res, captured } = createMockRes();
-        await postCategoryController.store({ body: { name_id: 'Berita', type: 'berita' } }, res);
-        assert.equal(captured.statusCode, 500);
-        assert.equal(captured.renderedData.error, 'Gagal menyimpan kategori.');
+      await withStubbedMethod(postCategoryModel, 'isSlugTaken', async () => false, async () => {
+        await withStubbedMethod(postCategoryModel, 'create', async () => { throw rawDbErr; }, async () => {
+          const { res, captured } = createMockRes();
+          await postCategoryController.store({ body: { name_id: 'Berita', type: 'berita' } }, res);
+          assert.equal(captured.statusCode, 500);
+          assert.equal(captured.renderedData.error, 'Gagal menyimpan kategori.');
+        });
       });
 
-      await withStubbedMethod(productCategoryModel, 'create', async () => { throw rawDbErr; }, async () => {
-        const { res, captured } = createMockRes();
-        await productCategoryController.store({ body: { name_id: 'Kemasan' } }, res);
-        assert.equal(captured.statusCode, 500);
-        assert.equal(captured.renderedData.error, 'Gagal menyimpan kategori.');
+      await withStubbedMethod(productCategoryModel, 'isSlugTaken', async () => false, async () => {
+        await withStubbedMethod(productCategoryModel, 'create', async () => { throw rawDbErr; }, async () => {
+          const { res, captured } = createMockRes();
+          await productCategoryController.store({ body: { name_id: 'Kemasan' } }, res);
+          assert.equal(captured.statusCode, 500);
+          assert.equal(captured.renderedData.error, 'Gagal menyimpan kategori.');
+        });
       });
 
       const { res: settingRes, captured: settingCap } = createMockRes();

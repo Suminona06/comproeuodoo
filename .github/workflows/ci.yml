@@ -33,5 +33,10 @@ jobs:
       - name: Verify Seed Snapshot and Media Assets
         run: npm run test:seed
 
+      - name: Run Unit Tests (No DB)
+        env:
+          NODE_ENV: test
+        run: npm run test:unit
+
       - name: Security Audit (Production High/Critical)
         run: npm audit --omit=dev --audit-level=high

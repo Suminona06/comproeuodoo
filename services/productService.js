@@ -17,7 +17,8 @@ export function createSlug(text) {
     .trim()
     .replace(/\s+/g, '-')
     .replace(/[^\w-]+/g, '')
-    .replace(/--+/g, '-');
+    .replace(/--+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 const trimOpt = (val) => (val ? String(val).trim() : null);

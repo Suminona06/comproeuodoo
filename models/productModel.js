@@ -331,6 +331,18 @@ export const productModel = {
     return product;
   },
 
+  async isSlugTaken(slug, excludeId = null) {
+    let sql = 'SELECT id FROM products WHERE slug = ?';
+    const params = [slug];
+    if (excludeId) {
+      sql += ' AND id != ?';
+      params.push(excludeId);
+    }
+    sql += ' LIMIT 1';
+    const rows = await query(sql, params);
+    return rows.length > 0;
+  },
+
   /**
    * Create product and optional variants
    */

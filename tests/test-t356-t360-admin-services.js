@@ -4,6 +4,7 @@ import { slugify } from '../utils/slugHelper.js';
 import {
   parseSortOrder,
   parseShowDescriptionTab,
+  createSlug,
   buildProductCreateData,
   buildProductUpdateData
 } from '../services/productService.js';
@@ -13,7 +14,8 @@ import {
   getProductSizeTableColumns,
   createAdminProduct,
   updateAdminProduct,
-  deleteAdminProduct
+  deleteAdminProduct,
+  bulkDeleteAdminProducts
 } from '../services/productCrudService.js';
 import productController, {
   parseDynamicSizeTable,
@@ -171,7 +173,10 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         { buffer: Buffer.from('img') },
         {
           processAndSaveWebP: async () => '/uploads/products/a.webp',
-          productModel: { async create() { return 55; } },
+          productModel: {
+            async isSlugTaken() { return false; },
+            async create() { return 55; }
+          },
           invalidateSitemapCache: () => { sitemapCalls += 1; }
         }
       );
@@ -189,6 +194,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
             async findById() {
               return { id: 5, name_id: 'Lama', name_en: 'Old', slug: 'lama', status: 'published', sort_order: 1, image_url: '/uploads/products/old.webp' };
             },
+            async isSlugTaken() { return false; },
             async update() { events.push('db_update'); return true; }
           },
           processAndSaveWebP: async () => { events.push('save_webp'); return '/uploads/products/new.webp'; },
@@ -209,6 +215,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
               async findById() {
                 return { id: 5, name_id: 'Lama', name_en: 'Old', slug: 'lama', status: 'published', sort_order: 1, image_url: '/uploads/products/old.webp' };
               },
+              async isSlugTaken() { return false; },
               async update() { throw new Error('must not reach update'); }
             },
             processAndSaveWebP: async () => { throw new Error('webp fail'); },
@@ -260,6 +267,121 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         productModel.findById = origFindById;
       }
     });
+
+    it('1e. rejects empty/duplicate product slugs before upload, records 301 redirect on rename, and cleans redirects on delete (T-625)', async () => {
+      assert.equal(createSlug('---'), '');
+      assert.equal(createSlug('  --- Kantong HDPE ---  '), 'kantong-hdpe');
+
+      let uploadCalls = 0;
+      let createCalls = 0;
+      const dupModel = {
+        async isSlugTaken(slug) { return slug === 'kantong-hdpe'; },
+        async create() { createCalls += 1; return 77; }
+      };
+
+      const emptyCreate = await createAdminProduct(
+        { name_id: '---' },
+        { buffer: Buffer.from('img') },
+        { productModel: dupModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/x.webp'; } }
+      );
+      assert.equal(emptyCreate.status, 'validation_error');
+
+      const dupCreate = await createAdminProduct(
+        { name_id: 'Kantong HDPE' },
+        { buffer: Buffer.from('img') },
+        { productModel: dupModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/x.webp'; } }
+      );
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug produk "kantong-hdpe" sudah digunakan oleh produk lain. Silakan ubah nama produk.');
+      assert.equal(uploadCalls, 0);
+      assert.equal(createCalls, 0);
+
+      let checkedExcludeId = null;
+      let updateCalls = 0;
+      const recordedRedirects = [];
+      const updateEvents = [];
+      const updModel = {
+        async findById() { return { id: 12, name_id: 'Produk Lama', name_en: 'Old', slug: 'produk-lama', status: 'published', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kantong-hdpe';
+        },
+        async update() { updateCalls += 1; updateEvents.push('db_update'); return true; }
+      };
+
+      const emptyUpdate = await updateAdminProduct(
+        12,
+        { name_id: '---' },
+        { buffer: Buffer.from('img') },
+        { productModel: updModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/y.webp'; } }
+      );
+      assert.equal(emptyUpdate.status, 'validation_error');
+
+      const dupUpdate = await updateAdminProduct(
+        12,
+        { name_id: 'Kantong HDPE' },
+        { buffer: Buffer.from('img') },
+        { productModel: updModel, processAndSaveWebP: async () => { uploadCalls += 1; return '/uploads/products/y.webp'; } }
+      );
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 12);
+      assert.equal(dupUpdate.error, 'Slug produk "kantong-hdpe" sudah digunakan oleh produk lain. Silakan ubah nama produk.');
+      assert.equal(uploadCalls, 0);
+      assert.equal(updateCalls, 0);
+
+      const okUpdate = await updateAdminProduct(
+        12,
+        { name_id: 'Produk Baru' },
+        null,
+        {
+          productModel: updModel,
+          slugRedirectModel: {
+            async createRedirect(type, id, oldSlug, newSlug) {
+              updateEvents.push('create_redirect');
+              recordedRedirects.push({ type, id, oldSlug, newSlug });
+              return true;
+            }
+          },
+          invalidateSitemapCache: () => updateEvents.push('sitemap')
+        }
+      );
+      assert.equal(okUpdate.status, 'ok');
+      assert.deepEqual(recordedRedirects, [{ type: 'product', id: 12, oldSlug: 'produk-lama', newSlug: 'produk-baru' }]);
+      assert.deepEqual(updateEvents, ['db_update', 'create_redirect', 'sitemap']);
+
+      const cleanupCalls = [];
+      await deleteAdminProduct(12, {
+        productModel: {
+          async findById() { return { id: 12, image_url: null }; },
+          async delete() { return true; }
+        },
+        slugRedirectModel: {
+          async deleteByEntity(type, id) { cleanupCalls.push({ op: 'single', type, id }); return true; }
+        },
+        invalidateSitemapCache: () => {}
+      });
+
+      await bulkDeleteAdminProducts(
+        { ids: [12, 13] },
+        {
+          productModel: {
+            async findByIds() { return [{ id: 12 }, { id: 13 }]; },
+            async deleteMany(ids) { return ids.length; }
+          },
+          slugRedirectModel: {
+            async deleteByEntityIds(type, ids) { cleanupCalls.push({ op: 'bulk', type, ids }); return true; }
+          },
+          invalidateSitemapCache: () => {}
+        }
+      );
+      assert.deepEqual(cleanupCalls, [
+        { op: 'single', type: 'product', id: 12 },
+        { op: 'bulk', type: 'product', ids: [12, 13] }
+      ]);
+
+      const { default: productModel } = await import('../models/productModel.js');
+      assert.equal(typeof productModel.isSlugTaken, 'function');
+    });
   });
 
   describe('2. productCategoryService (T-357)', () => {
@@ -270,7 +392,12 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       let createdPayload = null;
       const created = await createProductCategory(
         { name_id: 'Kemasan HDPE', sort_order: 'bad', is_active: 'on' },
-        { productCategoryModel: { async create(data) { createdPayload = data; return 11; } } }
+        {
+          productCategoryModel: {
+            async isSlugTaken() { return false; },
+            async create(data) { createdPayload = data; return 11; }
+          }
+        }
       );
       assert.equal(created.status, 'ok');
       assert.equal(createdPayload.slug, 'kemasan-hdpe');
@@ -289,6 +416,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
             async findById() {
               return { id: 11, name_id: 'Kemasan HDPE', name_en: 'Old', slug: 'kemasan-hdpe', sort_order: 6 };
             },
+            async isSlugTaken() { return false; },
             async update(_id, data) { updatedPayload = data; return true; }
           }
         }
@@ -316,6 +444,61 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         }
       });
       assert.equal(delOk.status, 'ok');
+    });
+
+    it('2b. rejects empty/duplicate category slugs on create/update and redirects validation_error on controller update (T-623)', async () => {
+      let createCalls = 0;
+      const dupCreateModel = {
+        async isSlugTaken(slug) { return slug === 'kemasan-hdpe'; },
+        async create() { createCalls += 1; return 99; }
+      };
+
+      const emptySlugCreate = await createProductCategory({ name_id: '!!!' }, { productCategoryModel: dupCreateModel });
+      assert.equal(emptySlugCreate.status, 'validation_error');
+
+      const dupCreate = await createProductCategory({ name_id: 'Kemasan HDPE' }, { productCategoryModel: dupCreateModel });
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug kategori "kemasan-hdpe" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(createCalls, 0);
+
+      let updateCalls = 0;
+      let checkedExcludeId = null;
+      const dupUpdateModel = {
+        async findById() { return { id: 11, name_id: 'Lama', name_en: 'Old', slug: 'lama', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kemasan-lldpe';
+        },
+        async update() { updateCalls += 1; return true; }
+      };
+
+      const emptySlugUpdate = await updateProductCategory(11, { name_id: '!!!' }, { productCategoryModel: dupUpdateModel });
+      assert.equal(emptySlugUpdate.status, 'validation_error');
+
+      const dupUpdate = await updateProductCategory(11, { name_id: 'Kemasan LLDPE' }, { productCategoryModel: dupUpdateModel });
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 11);
+      assert.equal(dupUpdate.error, 'Slug kategori "kemasan-lldpe" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(updateCalls, 0);
+
+      const [{ default: productCategoryModel }, { default: productCategoryController }] = await Promise.all([
+        import('../models/productCategoryModel.js'),
+        import('../controllers/admin/productCategoryController.js')
+      ]);
+      assert.equal(typeof productCategoryModel.isSlugTaken, 'function');
+      const origFindById = productCategoryModel.findById;
+      const origIsSlugTaken = productCategoryModel.isSlugTaken;
+      productCategoryModel.findById = async () => ({ id: 11, name_id: 'Lama', name_en: 'Old', slug: 'lama', sort_order: 1 });
+      productCategoryModel.isSlugTaken = async () => true;
+      try {
+        const res = createMockRes();
+        await productCategoryController.update({ params: { id: 11 }, body: { name_id: 'Kemasan LLDPE' } }, res);
+        assert.ok(res.redirectedTo.startsWith('/admin/product-categories?error='));
+        assert.equal(res.redirectedTo.includes('success='), false);
+      } finally {
+        productCategoryModel.findById = origFindById;
+        productCategoryModel.isSlugTaken = origIsSlugTaken;
+      }
     });
   });
 
@@ -460,6 +643,106 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       assert.deepEqual(uploadOk, { status: 'ok', location: '/uploads/posts/inline.webp' });
       assert.deepEqual(webpOpts, { dir: 'posts', opts: { maxWidth: 1600, maxHeight: 1600, quality: 82 } });
     });
+
+    it('4c. validates scheduled_at and preserves partial update fields & headline flag array (T-622)', async () => {
+      const existingScheduledAt = '2026-12-25T10:30:00.000Z';
+      const existingPost = {
+        id: 25,
+        title_id: 'Artikel Terjadwal',
+        title_en: 'Scheduled Post',
+        slug: 'artikel-terjadwal',
+        type: 'berita',
+        category_id: 5,
+        content_id: '<p>Konten</p>',
+        content_en: '<p>Content</p>',
+        status: 'scheduled',
+        scheduled_at: existingScheduledAt,
+        is_headline: 1
+      };
+      const cats = [{ id: 5, name_id: 'Berita' }];
+
+      let createUploadCalls = 0;
+      let createDbCalls = 0;
+      const createDeps = {
+        postCategoryModel: { async findAll() { return cats; } },
+        postModel: {
+          async isSlugTaken() { return false; },
+          async create() { createDbCalls += 1; return 88; }
+        },
+        processAndSaveWebP: async () => { createUploadCalls += 1; return '/uploads/posts/c.webp'; }
+      };
+
+      const emptyScheduleCreate = await createAdminPost(
+        { title_id: 'Jadwal Kosong', status: 'scheduled', scheduled_at: '' },
+        { buffer: Buffer.from('img') },
+        createDeps
+      );
+      assert.equal(emptyScheduleCreate.status, 'validation_error');
+
+      const invalidScheduleCreate = await createAdminPost(
+        { title_id: 'Jadwal Invalid', status: 'scheduled', scheduled_at: 'bukan-tanggal' },
+        { buffer: Buffer.from('img') },
+        createDeps
+      );
+      assert.equal(invalidScheduleCreate.status, 'validation_error');
+      assert.equal(createUploadCalls, 0);
+      assert.equal(createDbCalls, 0);
+
+      let updateCalls = 0;
+      let updateUploadCalls = 0;
+      let lastUpdateData = null;
+      const updateDeps = {
+        postCategoryModel: { async findAll() { return cats; } },
+        postModel: {
+          async findById() { return existingPost; },
+          async isSlugTaken() { return false; },
+          async update(_id, data) { updateCalls += 1; lastUpdateData = data; return true; }
+        },
+        processAndSaveWebP: async () => { updateUploadCalls += 1; return '/uploads/posts/u.webp'; },
+        slugRedirectModel: { async createRedirect() {} },
+        invalidateSitemapCache() {}
+      };
+
+      const badUpdate = await updateAdminPost(
+        25,
+        { status: 'scheduled', scheduled_at: 'not-a-date' },
+        { buffer: Buffer.from('img') },
+        updateDeps
+      );
+      assert.equal(badUpdate.status, 'validation_error');
+      assert.ok(badUpdate.post);
+      assert.equal(updateUploadCalls, 0);
+      assert.equal(updateCalls, 0);
+
+      const partialUpdate = await updateAdminPost(25, { title_id: 'Judul Parsial' }, null, updateDeps);
+      assert.equal(partialUpdate.status, 'ok');
+      assert.equal(lastUpdateData.status, 'scheduled');
+      assert.equal(lastUpdateData.scheduled_at instanceof Date, true);
+      assert.equal(lastUpdateData.scheduled_at.toISOString(), existingScheduledAt);
+      assert.equal(lastUpdateData.category_id, 5);
+      assert.equal(lastUpdateData.is_headline, true);
+
+      const uncheckHeadlineUpdate = await updateAdminPost(
+        25,
+        { is_headline: '0', category_id: '' },
+        null,
+        updateDeps
+      );
+      assert.equal(uncheckHeadlineUpdate.status, 'ok');
+      assert.equal(lastUpdateData.is_headline, false);
+      assert.equal(lastUpdateData.category_id, null);
+
+      const checkedHeadlineUpdate = await updateAdminPost(
+        25,
+        { status: 'published', scheduled_at: 'invalid-ignored', is_headline: ['0', '1'] },
+        null,
+        updateDeps
+      );
+      assert.equal(checkedHeadlineUpdate.status, 'ok');
+      assert.equal(lastUpdateData.status, 'published');
+      assert.equal(lastUpdateData.scheduled_at, null);
+      assert.equal(lastUpdateData.is_headline, true);
+    });
   });
 
   describe('5. postCategoryService & postCategoryController (T-360)', () => {
@@ -480,7 +763,12 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       let createdPayload = null;
       const okCreate = await createPostCategory(
         { name_id: 'Edukasi Industri', sort_order: 'bad-num' },
-        { postCategoryModel: { async create(data) { createdPayload = data; return 3; } } }
+        {
+          postCategoryModel: {
+            async isSlugTaken() { return false; },
+            async create(data) { createdPayload = data; return 3; }
+          }
+        }
       );
       assert.equal(okCreate.status, 'ok');
       assert.equal(createdPayload.type, 'berita');
@@ -494,6 +782,7 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
         {
           postCategoryModel: {
             async findById() { return { id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'blog', sort_order: 4 }; },
+            async isSlugTaken() { return false; },
             async update(_id, data) { updatedPayload = data; return true; }
           }
         }
@@ -530,6 +819,66 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       } finally {
         postCategoryModel.findAll = origFindAll;
         postCategoryModel.findById = origFindById;
+      }
+    });
+
+    it('5b. rejects empty/duplicate post category slugs on create/update and maps validation_error on controller store/update (T-624)', async () => {
+      let createCalls = 0;
+      const dupCreateModel = {
+        async isSlugTaken(slug) { return slug === 'edukasi-industri'; },
+        async create() { createCalls += 1; return 99; }
+      };
+
+      const emptySlugCreate = await createPostCategory({ name_id: '!!!' }, { postCategoryModel: dupCreateModel });
+      assert.equal(emptySlugCreate.status, 'validation_error');
+      assert.equal(createCalls, 0);
+
+      const dupCreate = await createPostCategory({ name_id: 'Edukasi Industri' }, { postCategoryModel: dupCreateModel });
+      assert.equal(dupCreate.status, 'validation_error');
+      assert.equal(dupCreate.error, 'Slug kategori berita "edukasi-industri" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(createCalls, 0);
+
+      let updateCalls = 0;
+      let checkedExcludeId = null;
+      const dupUpdateModel = {
+        async findById() { return { id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'berita', sort_order: 1 }; },
+        async isSlugTaken(slug, excludeId) {
+          checkedExcludeId = excludeId;
+          return slug === 'kabar-pabrik';
+        },
+        async update() { updateCalls += 1; return true; }
+      };
+
+      const emptySlugUpdate = await updatePostCategory(3, { name_id: '!!!' }, { postCategoryModel: dupUpdateModel });
+      assert.equal(emptySlugUpdate.status, 'validation_error');
+      assert.equal(updateCalls, 0);
+
+      const dupUpdate = await updatePostCategory(3, { name_id: 'Kabar Pabrik' }, { postCategoryModel: dupUpdateModel });
+      assert.equal(dupUpdate.status, 'validation_error');
+      assert.equal(checkedExcludeId, 3);
+      assert.equal(dupUpdate.error, 'Slug kategori berita "kabar-pabrik" sudah digunakan. Gunakan nama kategori lain.');
+      assert.equal(updateCalls, 0);
+
+      const { default: postCategoryModel } = await import('../models/postCategoryModel.js');
+      assert.equal(typeof postCategoryModel.isSlugTaken, 'function');
+      const origFindById = postCategoryModel.findById;
+      const origIsSlugTaken = postCategoryModel.isSlugTaken;
+      postCategoryModel.findById = async () => ({ id: 3, name_id: 'Edukasi', name_en: 'Edu', slug: 'edukasi', type: 'berita', sort_order: 1 });
+      postCategoryModel.isSlugTaken = async () => true;
+      try {
+        const resStore = createMockRes();
+        await postCategoryController.store({ body: { name_id: 'Kabar Pabrik', type: 'berita' } }, resStore);
+        assert.equal(resStore.statusCode, 400);
+        assert.equal(resStore.rendered.view, 'admin/post-categories/create');
+        assert.equal(resStore.rendered.data.error, 'Slug kategori berita "kabar-pabrik" sudah digunakan. Gunakan nama kategori lain.');
+
+        const resUpdate = createMockRes();
+        await postCategoryController.update({ params: { id: 3 }, body: { name_id: 'Kabar Pabrik' } }, resUpdate);
+        assert.ok(resUpdate.redirectedTo.startsWith('/admin/post-categories?error='));
+        assert.equal(resUpdate.redirectedTo.includes('success='), false);
+      } finally {
+        postCategoryModel.findById = origFindById;
+        postCategoryModel.isSlugTaken = origIsSlugTaken;
       }
     });
   });

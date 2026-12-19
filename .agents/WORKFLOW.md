@@ -8,7 +8,7 @@ Ikuti 5 langkah berurutan untuk setiap perubahan fitur atau perilaku. Tahap 3, t
    - Keputusan terbuka untuk Azis (opsi + rekomendasi singkat; agent dilarang berasumsi).
    - Rencana task atomik (**Medium-Ready**, lanjutkan nomor aktif dari `3-TASKS.md`):
      - Maksimal **2–4 file** per task (pisahkan layer Backend/i18n, Logic JS/EJS, CSS/Polish, dan E2E Test).
-     - Wajib tag `[Tier: Hydrogen Medium]`, `[Tier: Argon Medium]`, atau `[Tier: High]`.
+     - Wajib tag `[Tier: Helium Medium]`, `[Tier: Neon Medium]`, atau `[Tier: High]`.
      - Deskripsi wajib **daftar bernomor** (bila >3 langkah) + **Kontrak Data Eksplisit** (field/payload/class/key i18n/HTTP status).
      - Wajib sebutkan **Referensi Pola** (1 file/fungsi existing), **Batasan Negatif**, maks **1–2 skill** relevan, dan perintah **Verifikasi Deterministik**.
    - _Catatan: Modul di `prd/`, `tech/`, `3-TASKS.md`, dan kode BELUM boleh diedit pada tahap ini._

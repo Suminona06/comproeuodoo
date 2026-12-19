@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-11-21 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
 
 # PRD: Modul Media Library (Media & Storage)
 
@@ -28,7 +28,7 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 
 - Komponen antarmuka yang dapat dipanggil dari formulir modul lain (Banner Hero, Produk, Artikel, Tentang Kami, Pengaturan Situs).
 - Memungkinkan admin memilih gambar dari pustaka media yang sudah ada atau mengunggah berkas baru langsung dari modal tanpa meninggalkan halaman yang sedang disunting.
-- Hint format pada tab Upload diselaraskan dengan aturan server: gambar (JPG, PNG, WebP, GIF, ICO), video (MP4, WebM), atau PDF maksimal 30 MB per berkas; berkas SVG diblokir demi keamanan.
+- Hint format pada tab Upload diselaraskan dengan aturan server: gambar (JPG, PNG, WebP, GIF), video (MP4, WebM), atau PDF maksimal 30 MB per berkas; berkas SVG dan ICO diblokir.
 
 ### Audit Penggunaan Media (`check-usage`)
 

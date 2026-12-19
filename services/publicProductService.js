@@ -2,10 +2,16 @@ import productModel, { normalizeSizeTable } from '../models/productModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
 import pageHeroBannerModel from '../models/pageHeroBannerModel.js';
 import mediaModel from '../models/mediaModel.js';
-import { resolveProductGallery, buildProductSpecPayload } from './publicProductDetailHelper.js';
+import slugRedirectModel from '../models/slugRedirectModel.js';
+import {
+  resolveProductGallery,
+  buildProductSpecPayload,
+  pickLocalizedProductName,
+  resolveDetailOgImage,
+  resolveProductDetailTitle
+} from './publicProductDetailHelper.js';
 import { normalizeVariantGroups } from './productVariantService.js';
 import { localizePath } from '../utils/localeUrl.js';
-import { isAllowedSeoOgImageUrl } from '../utils/pageSeoMeta.js';
 
 export { resolveProductGallery, buildProductSpecPayload };
 
@@ -206,30 +212,6 @@ function applyNormalizedFields(product, gallery, waUrl) {
   product.whatsapp_quote_url = waUrl;
 }
 
-function pickLocalizedProductName(product, lang) {
-  if (lang === 'en') return product.name_en || product.name_id;
-  return product.name_id;
-}
-
-function pickValidOgImage(rawOg) {
-  const trimmed = String(rawOg || '').trim();
-  return trimmed && isAllowedSeoOgImageUrl(trimmed) ? trimmed : '';
-}
-
-function resolveDetailOgImage(product, gallery, cleanBase) {
-  const candidates = [pickValidOgImage(product.og_image), gallery[0], product.main_image, product.image_url];
-  const rawImage = candidates.map((v) => String(v || '').trim()).find(Boolean);
-  if (!rawImage) return undefined;
-  if (rawImage.startsWith('/') && !rawImage.startsWith('//') && cleanBase) return `${cleanBase}${rawImage}`;
-  return rawImage;
-}
-
-function resolveProductDetailTitle(product, prodName, lang, settings) {
-  const rawTitle = lang === 'en' ? product.meta_title_en : product.meta_title_id;
-  const customTitle = String(rawTitle || '').replace(/<[^>]*>?/gm, '').trim();
-  return customTitle || `${prodName} | ${resolveCompanyName(settings)}`;
-}
-
 function buildDetailResult(product, gallery, relatedRaw, context) {
   const lang = context.currentLang || 'id';
   const prodName = pickLocalizedProductName(product, lang);
@@ -250,7 +232,7 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
     status: 'ok',
     cleanMetaDesc,
     viewData: {
-      title: resolveProductDetailTitle(product, prodName, lang, context.settings),
+      title: resolveProductDetailTitle(product, prodName, lang, resolveCompanyName(context.settings)),
       metaDescription: cleanMetaDesc || undefined,
       ogImage,
       path: `/products/${product.slug || product.id}`,
@@ -266,12 +248,32 @@ function buildDetailResult(product, gallery, relatedRaw, context) {
   };
 }
 
+const NOOP_REDIRECT_MODEL = {
+  async findRedirect() { return null; }
+};
+
+function resolveRedirectModel(deps) {
+  if (deps.slugRedirectModel) return deps.slugRedirectModel;
+  if (deps.productModel) return NOOP_REDIRECT_MODEL;
+  return slugRedirectModel;
+}
+
+async function resolveMissingProductResult(slug, context, deps, pModel) {
+  const notFound = { status: 'not_found', notFoundData: buildProductNotFoundData(context) };
+  if (!slug || /^\d+$/.test(slug)) return notFound;
+  const redirect = await resolveRedirectModel(deps).findRedirect('product', slug);
+  if (!redirect?.new_slug || redirect.new_slug === slug) return notFound;
+  const target = await findPublishedProduct(redirect.new_slug, pModel);
+  if (!target) return notFound;
+  return { status: 'redirect', redirectUrl: `/products/${redirect.new_slug}`, slug };
+}
+
 export async function getProductDetailData(slug, context = {}, deps = {}) {
   const pModel = deps.productModel || productModel;
   const medModel = deps.mediaModel || mediaModel;
 
   const product = await findPublishedProduct(slug, pModel);
-  if (!product) return { status: 'not_found', notFoundData: buildProductNotFoundData(context) };
+  if (!product) return resolveMissingProductResult(slug, context, deps, pModel);
 
   const [gallery, relatedRaw] = await Promise.all([
     resolveProductGallery(product, medModel),

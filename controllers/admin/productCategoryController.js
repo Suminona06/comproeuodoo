@@ -123,7 +123,7 @@ export const productCategoryController = {
   async update(req, res) {
     try {
       const result = await updateProductCategory(req.params.id, req.body);
-      if (result.status === 'not_found') return categoryRedirect(res, 'error', result.error);
+      if (result.status !== 'ok') return categoryRedirect(res, 'error', result.error);
       return categoryRedirect(res, 'success', result.message);
     } catch (err) {
       logger.error('Product category update error:', err);

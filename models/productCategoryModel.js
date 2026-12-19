@@ -160,6 +160,18 @@ export const productCategoryModel = {
     return rows.length > 0 ? rows[0] : null;
   },
 
+  async isSlugTaken(slug, excludeId = null) {
+    let sql = 'SELECT id FROM product_categories WHERE slug = ?';
+    const params = [slug];
+    if (excludeId) {
+      sql += ' AND id != ?';
+      params.push(excludeId);
+    }
+    sql += ' LIMIT 1';
+    const rows = await query(sql, params);
+    return rows.length > 0;
+  },
+
   async create(data) {
     const sql = `
       INSERT INTO product_categories (name_id, name_en, slug, description_id, description_en, sort_order, is_active, image_url)
