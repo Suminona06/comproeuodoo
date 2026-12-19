@@ -1,46 +1,42 @@
 # ALUR KERJA PERUBAHAN SPESIFIKASI PT EUODOO
 
-Ikuti 5 langkah berurutan untuk setiap perubahan fitur atau perilaku. Tahap 3, tiap task di Tahap 4, dan Tahap 5 dijalankan pada **sesi/conversation terpisah** untuk menjaga kebersihan konteks.
+Ikuti 5 tahap berurutan. Path aktif: proposal di `changes/` (root repo), task di `.agents/tasks/T-xxx.md`, daftar di `.agents/3-TASKS.md`, arsip di `.agents/archive/`.
 
-1. **PROPOSE (High Tier — Read-Only Kode & Spek):** Buat `changes/<YYYY-MM-DD>_<slug>.md` berisi:
-   - Konteks singkat (maksimal 3 baris).
-   - Delta spesifikasi per modul (hanya bagian yang berubah, tanpa hex — rujuk token).
-   - Keputusan terbuka untuk Azis (opsi + rekomendasi singkat; agent dilarang berasumsi).
-   - Rencana task atomik (**Medium-Ready**, lanjutkan nomor aktif dari `3-TASKS.md`):
-     - Maksimal **2–4 file** per task (pisahkan layer Backend/i18n, Logic JS/EJS, CSS/Polish, dan E2E Test).
-     - Wajib tag `[Tier: Helium Medium]`, `[Tier: Neon Medium]`, atau `[Tier: High]`.
-     - Deskripsi wajib **daftar bernomor** (bila >3 langkah) + **Kontrak Data Eksplisit** (field/payload/class/key i18n/HTTP status).
-     - Wajib sebutkan **Referensi Pola** (1 file/fungsi existing), **Batasan Negatif**, maks **1–2 skill** relevan, dan perintah **Verifikasi Deterministik**.
-   - _Catatan: Modul di `prd/`, `tech/`, `3-TASKS.md`, dan kode BELUM boleh diedit pada tahap ini._
+### Definisi Tier Task (Sumber Tunggal)
+| Tier | Lingkup |
+|---|---|
+| `[Tier: Helium Medium]` | Lokal/mekanikal 1–2 file: CSS mati, key i18n, styling token jelas, boilerplate, unit test fungsi existing |
+| `[Tier: Neon Medium]` | Logic bisnis berkontrak jelas 2–4 file, integrasi API/form, refactor terarah, E2E Playwright |
+| `[Tier: Carbon High]` | Arsitektur kompleks, audit visual subjektif multi-breakpoint, debugging lintas sistem yang akarnya belum jelas |
 
-2. **APPROVE:** Tunggu jawaban Azis atas keputusan terbuka. Setelah dijawab, perbarui proposal di tempat lalu tunggu persetujuan final sebelum lanjut ke Tahap 3.
+### 5 Tahap Alur Kerja
 
-3. **MERGE KE SPEC (Sesi Terpisah — Tanpa Edit Kode):** Baru boleh dijalankan setelah persetujuan final Azis.
-   - Edit modul `prd/` dan `tech/` terkait **DI TEMPAT** (timpa kondisi lama, tanpa narasi riwayat). Tandai bagian baru dengan `[PENDING T-xxx]`.
-   - Daftarkan seluruh task (lengkap dengan Tag Tier, langkah bernomor, kontrak data, referensi pola, batasan, skill, dan verifikasi) ke `3-TASKS.md`.
-   - **BERHENTI** setelah daftar task selesai ditulis; jangan langsung mengerjakan kode.
+1. **PROPOSE (`Carbon High` — Read-Only Kode & Spek):** Buat `changes/<YYYY-MM-DD>_<slug>.md` berisi:
+   - Konteks singkat (≤3 baris), delta spek per modul (tanpa hex — rujuk token), dan keputusan terbuka untuk Azis (opsi + rekomendasi).
+   - Rencana task atomik (lanjutkan `Task berikutnya` dari `.agents/3-TASKS.md`, urut sesuai ketergantungan): maks **2–4 file/task**, tag tier dari tabel di atas, wajib field `Bergantung pada`, langkah bernomor, Kontrak Data Eksplisit, Referensi Pola, Batasan Negatif, maks 1–2 skill, dan Verifikasi Deterministik.
+   - _Modul `prd/`, `tech/`, `.agents/3-TASKS.md`, `.agents/tasks/`, dan kode BELUM boleh diedit._
 
-4. **IMPLEMENT (1 Conversation Baru = 1 Task Atomik):** Kerjakan **hanya 1 task (`T-xxx`)** per sesi sesuai Tag Tier-nya.
-   - Baca hanya `T-xxx` di `3-TASKS.md`, bagian terkait di `tech/` + `conventions.md`, file terdampak, dan referensi pola.
-   - Jalankan seluruh perintah verifikasi pada task (`npm run lint`, `npm run lint:views`, `npm run lint:i18n`, unit/Playwright test sesuai scope).
-   - **Batas Retry:** jika verifikasi gagal, perbaiki **maksimal 2 iterasi**. Jika masih gagal, **BERHENTI** dan laporkan error mentah tanpa mengubah file di luar scope.
-   - Jika lulus 100%, tandai `T-xxx` sebagai `[DONE]` di `3-TASKS.md`, lalu **BERHENTI** (dilarang lanjut ke task berikutnya atau menjalankan Close).
+2. **APPROVE:** Tunggu jawaban Azis atas keputusan terbuka. Perbarui proposal di tempat lalu tunggu persetujuan final sebelum Merge.
 
-5. **QA REGRESI & CLOSE (Sesi Terpisah — Setelah Seluruh Task `[DONE]`):**
-   - Jalankan gerbang kualitas penuh (`npm run lint`, `npm run lint:views`, `npm run lint:i18n`, unit test & Playwright terkait). Jika ada error, berhenti dan laporkan sebelum Close.
-   - Hapus penanda `[PENDING T-xxx]` di modul `prd/` dan `tech/` terkait.
-   - Pindahkan berkas proposal dari `changes/` ke `archive/`.
-   - Pindahkan task selesai dari `3-TASKS.md` ke `archive/tasks-index-full.md`.
-   - Perbarui tanggal verifikasi di modul terkait dan `INDEX.md`.
-   - Tambahkan 1 baris entri di `CHANGELOG.md` (`tanggal | ringkas | T-xxx`).
+3. **MERGE KE SPEC (Digabung di sesi A2 setelah approve final — Tanpa Edit Kode):**
+   - Edit modul `prd/` & `tech/` terkait **di tempat** (timpa kondisi lama, tanpa narasi riwayat) dan tandai bagian baru dengan `[PENDING T-xxx]`.
+   - Buat `.agents/tasks/T-xxx.md` (tanpa status di dalam file), tambahkan baris ke tabel `.agents/3-TASKS.md` + perbarui `Task berikutnya`, lalu ganti rencana task di proposal dengan tautan ke file task.
+   - **BERHENTI di `<STOP_GATE>`** sesudah Merge; jangan langsung mengerjakan kode.
+
+4. **IMPLEMENT (Sesi Baru = 1 Task, atau maks 2 `Helium Medium`):**
+   - Baca **hanya** `.agents/tasks/T-xxx.md` + file yang dirujuknya; baca `.agents/tech/conventions.md` hanya bila task menyentuh EJS/CSS/JS.
+   - Boleh batch maksimal **2 task `Helium Medium`** dari proposal yang sama dalam 1 sesi bila total ≤4 file.
+   - Jalankan verifikasi task (`npm run lint`, `npm run lint:views`, `npm run lint:i18n`, test terkait). **Batas retry:** maks 2 iterasi; jika masih gagal, **BERHENTI** dan laporkan error mentah.
+   - Lulus 100% → isi `## Hasil` di `.agents/tasks/T-xxx.md`, ubah kolom `Status` di `.agents/3-TASKS.md` menjadi `DONE`, lalu **BERHENTI**.
+
+5. **QA REGRESI & CLOSE (Sesi Terpisah — Setelah Seluruh Task `DONE`):**
+   - Jalankan gerbang kualitas penuh **hanya di tahap ini** (jangan buat task "QA pra-close" terpisah): lint penuh + unit/Playwright terkait.
+   - Hapus `[PENDING T-xxx]` di modul `prd/` & `tech/`, perbarui tanggal verifikasi modul & `.agents/INDEX.md`.
+   - Pindahkan proposal `changes/<file>.md` → `.agents/archive/` dan arsipkan task lewat `git mv .agents/tasks/T-*.md .agents/archive/tasks/<YYYY-MM-DD>_<slug>/` (dilarang membaca isi arsip; `archive/tasks-index-full.md` dibekukan read-only).
+   - Hapus baris task selesai dari `.agents/3-TASKS.md` dan tambah 1 baris di `.agents/CHANGELOG.md` (`tanggal | ringkas | T-xxx`).
 
 ### Aturan Berdasarkan Jenis Perubahan
-
-- **Bug Fix (tanpa ubah spek):**
-  - _Tahap 1 (Read-Only):_ Investigasi akar masalah dan susun draf task atomik (2–4 file, tag Tier, verifikasi), tunggu persetujuan Azis.
-  - _Tahap 2 (Sesi Baru):_ Daftarkan ke `3-TASKS.md`, perbaiki hanya file terdampak, verifikasi (maks 2 retry), lalu Close ke `archive/tasks-index-full.md` & `CHANGELOG.md`.
-  - Jika investigasi menunjukkan spek harus berubah, hentikan dan beralih ke alur Propose.
-- **Ubah Perilaku Fitur:** Alur Propose &rarr; Approve &rarr; Merge &rarr; Implement (per task) &rarr; Close.
-- **Fitur Baru:** Propose &rarr; Approve &rarr; Tambah seksi di modul (atau modul baru + update `INDEX.md`).
-- **Fitur Dihapus:** Pindahkan seksi spek terkait ke `archive/` (bukan menandai deprecated).
-- **Batas Ukuran:** File modul maksimal ~8KB, `INDEX.md` maksimal 60 baris. Lewat batas &rarr; wajib dipecah.
+- **Bug Fix (tanpa ubah spek):** Tahap 1 (read-only) investigasi + draf task (tunggu persetujuan Azis). Tahap 2 (sesi baru) buat `.agents/tasks/T-xxx.md` + baris di `.agents/3-TASKS.md`, perbaiki, verifikasi (maks 2 retry), lalu Close (`git mv` ke `.agents/archive/tasks/` & `CHANGELOG.md`). Jika spek berubah → alur Propose.
+- **Ubah Perilaku / Fitur Baru:** Propose → Approve → Merge → Implement → Close (fitur baru tambah seksi/modul + update `.agents/INDEX.md`).
+- **Fitur Dihapus:** Pindahkan seksi spek terkait ke `.agents/archive/` (bukan menandai deprecated).
+- **Batas Ukuran:** File modul maksimal ~8 KB, `.agents/INDEX.md` maksimal 60 baris.

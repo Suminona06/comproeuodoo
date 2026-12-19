@@ -1,4 +1,4 @@
-<div class="hero-slide <%= slide.isActiveSlide ? 'is-active' : '' %> hero-slide-<%= slide.mediaType %>" data-slide-index="<%= index %>" role="group" aria-roledescription="slide" aria-label="<%= slide.slideAria %>">
+<div class="hero-slide <%= slide.isActiveSlide ? 'is-active' : '' %> hero-slide-<%= slide.mediaType %>" data-slide-index="<%= index %>" role="group" aria-roledescription="slide" aria-label="<%= slide.slideAria %>" aria-hidden="<%= slide.isActiveSlide ? 'false' : 'true' %>">
   <div class="hero-bg">
     <% if (slide.mediaType === 'youtube') { %>
       <div class="hero-youtube-wrapper">

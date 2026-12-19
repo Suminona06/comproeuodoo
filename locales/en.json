@@ -310,7 +310,22 @@
     "gallery_move_right": "Move photo right",
     "gallery_drag_aria": "Drag or use left/right arrow keys to reorder photo {index}",
     "gallery_moved_aria": "Photo moved to position {position} of {total}",
-    "gallery_remove": "Remove photo"
+    "gallery_remove": "Remove photo",
+    "var_select_all_groups": "Select all variant groups",
+    "var_select_group": "Select variant group {index}",
+    "var_select_all_options": "Select all variant options in group",
+    "var_select_option": "Select variant option {index}",
+    "var_delete_selected_groups": "Delete Selected Groups ({count})",
+    "var_delete_selected_options": "Delete Selected Options ({count})",
+    "var_confirm_bulk_groups_title": "Delete Selected Variant Groups?",
+    "var_confirm_bulk_groups_text": "{count} selected variant groups contain text data that will be removed. Proceed?",
+    "var_confirm_bulk_options_title": "Delete Selected Variant Options?",
+    "var_confirm_bulk_options_text": "{count} selected variant options contain text data that will be removed. Proceed?",
+    "size_select_all_rows": "Select all size table rows",
+    "size_select_row": "Select size row {index}",
+    "size_delete_selected_rows": "Delete Selected Rows ({count})",
+    "size_confirm_bulk_rows_title": "Delete Selected Rows?",
+    "size_confirm_bulk_rows_text": "{count} selected rows contain text data that will be removed. Proceed?"
   },
   "media_picker": {
     "title": "Select Media from Library",

@@ -1,20 +1,19 @@
 # Peta Dokumen Spesifikasi PT Euodoo
-
 *Panduan Agent: Baca berkas ini terlebih dahulu. Pilih modul spesifik yang relevan dengan tugas. Dilarang membaca seluruh arsip sekaligus.*
 
 ## 1. Dokumen Utama & Alur Kerja
-- [WORKFLOW.md](WORKFLOW.md): Panduan alur pengajuan perubahan & penulisan task (<=40 baris).
+- [WORKFLOW.md](WORKFLOW.md): Panduan alur 5 tahap perubahan spek, definisi tier task, dan aturan penulisan task (≤50 baris; diperbarui 2026-12-19).
 - [CHANGELOG.md](CHANGELOG.md): Riwayat stempel waktu perubahan selesai per tanggal.
-- [3-TASKS.md](3-TASKS.md): Daftar task aktif terbuka (0 Task Open; 628 task terarsip `T-01`..`T-628`).
+- [3-TASKS.md](3-TASKS.md): Daftar ringkas task aktif dan nomor task berikutnya (detail di `tasks/T-xxx.md`).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
 
 ## 2. Modul Spesifikasi Fungsional & Teknis (Kondisi Aktif)
-
 | Modul | Status | Verifikasi | Spesifikasi PRD | Spesifikasi Teknis | Path Kode Utama |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Public Home** | ACTIVE | 2026-11-27 | [prd/public-home.md](prd/public-home.md) | [tech/public-home.md](tech/public-home.md) | `views/public/index.ejs`, `controllers/public/homeController.js`, `services/homeService.js`, `controllers/admin/homeContentController.js`, `services/homeContentService.js` |
-| **Public Home Sections** | ACTIVE | 2026-12-04 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-sections.md](tech/public-home-sections.md) | `views/partials/home/*.ejs`, `public/js/home.js`, `public/images/wcu-botanical.svg` |
+| **Public Home** | ACTIVE | 2026-12-19 | [prd/public-home.md](prd/public-home.md) | [tech/public-home.md](tech/public-home.md) | `views/public/index.ejs`, `controllers/public/homeController.js`, `services/homeService.js`, `controllers/admin/homeContentController.js`, `services/homeContentService.js` |
+| **Public Home Hero (GSAP)** | ACTIVE | 2026-12-19 | [prd/public-home.md](prd/public-home.md) | [tech/public-home-hero.md](tech/public-home-hero.md) | `views/partials/home/hero-slider.ejs`, `views/partials/home/hero-slide.ejs`, `public/css/components/home-hero.css`, `public/js/home-hero-slider.js` |
+| **Public Home Sections** | ACTIVE | 2026-12-19 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-sections.md](tech/public-home-sections.md) | `views/partials/home/*.ejs`, `public/js/home.js`, `public/images/wcu-botanical.svg` |
 | **Public Home Brands** | ACTIVE | 2026-12-04 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-brands.md](tech/public-home-brands.md) | `views/partials/home/brands-marquee.ejs`, `views/partials/home/brand-*.ejs`, `public/css/components/home-cert-brands.css`, `public/js/home.js` |
 | **Public Home News Carousel** | ACTIVE | 2026-11-24 | [prd/public-home-sections.md](prd/public-home-sections.md) | [tech/public-home-news-carousel.md](tech/public-home-news-carousel.md) | `views/partials/home/news.ejs`, `services/homeService.js`, `public/js/home-news-carousel.js` |
 | **Public Header & Motion** | ACTIVE | 2026-12-09 | [prd/public-header-motion.md](prd/public-header-motion.md) | [tech/public-header-motion.md](tech/public-header-motion.md) | `views/partials/navbar.ejs`, `public/js/main.js`, `public/css/layout.css`, `public/css/tokens.css` |
@@ -24,7 +23,7 @@
 | **Products Catalog** | ACTIVE | 2026-12-18 | [prd/products.md](prd/products.md) | [tech/products.md](tech/products.md) | `views/public/products.ejs`, `controllers/public/productController.js`, `services/publicProductService.js` |
 | **Products Detail** | ACTIVE | 2026-12-18 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-detail.md](tech/products-detail.md) | `views/public/product-detail.ejs`, `views/partials/products/spec-tabs.ejs`, `views/partials/products/size-table.ejs`, `controllers/public/productController.js`, `services/publicProductService.js` |
 | **Products Detail Gallery** | ACTIVE | 2026-11-21 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-detail-gallery.md](tech/products-detail-gallery.md) | `views/partials/products/gallery.ejs`, `services/publicProductService.js`, `public/js/product-detail.js`, `public/js/lightbox.js`, `public/css/lightbox.css` |
-| **Products Variants (PDP, WA & RFQ)** | ACTIVE | 2026-12-07 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-variants.md](tech/products-variants.md) | `services/productVariantService.js`, `public/js/product-variants.js`, `public/js/admin-product-variants.js`, `views/admin/products/partials/variants.ejs` |
+| **Products Variants (PDP, WA & RFQ)** | ACTIVE | 2026-12-19 | [prd/products-detail.md](prd/products-detail.md) | [tech/products-variants.md](tech/products-variants.md) | `services/productVariantService.js`, `public/js/product-variants.js`, `public/js/admin-product-variants.js`, `views/admin/products/partials/variants.ejs` |
 | **News & Articles** | ACTIVE | 2026-12-18 | [prd/news.md](prd/news.md) | [tech/news.md](tech/news.md) | `views/public/news.ejs`, `controllers/public/postController.js`, `services/publicPostService.js` |
 | **News Card & Arrows** | ACTIVE | 2026-11-27 | [prd/news.md](prd/news.md) | [tech/news-card.md](tech/news-card.md) | `views/partials/news-card.ejs`, `views/partials/news/headline-section.ejs`, `public/js/news-filter.js` |
 | **News Detail** | ACTIVE | 2026-12-17 | [prd/news-detail.md](prd/news-detail.md) | [tech/news-detail.md](tech/news-detail.md) | `views/public/news-detail.ejs`, `public/js/news-detail.js`, `controllers/public/postController.js`, `services/publicPostService.js` |
@@ -33,7 +32,8 @@
 | **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-17 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
 | **Admin Auth & Storage Security** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
-| **Admin Products & RFQ** | ACTIVE | 2026-12-18 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
+| **Admin Products & RFQ** | ACTIVE | 2026-12-19 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
+| **Admin Product Editors** | ACTIVE | 2026-12-19 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-product-editors.md](tech/admin-product-editors.md) | `views/admin/products/partials/*.ejs`, `public/js/admin-editor-bulk.js`, `public/js/admin-size-table.js`, `public/css/admin/page-product-editors.css` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-12-17 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
 | **Admin UI Pagination** | ACTIVE | 2026-11-30 | [prd/admin-ui-pagination.md](prd/admin-ui-pagination.md) | [tech/admin-ui-pagination.md](tech/admin-ui-pagination.md) | `views/partials/pagination.ejs`, `public/css/admin/pagination.css`, `public/js/pagination.js` |
 | **Admin UI — Modular CSS Architecture** | ACTIVE | 2026-12-17 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui-css.md](tech/admin-ui-css.md) | `public/css/admin/*.css`, `views/partials/admin-header.ejs`, `views/admin/login.ejs`, `views/admin/403.ejs` |
@@ -55,5 +55,5 @@
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-18 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung
-- `changes/`: Proposal perubahan berjalan (dihapus/dipindah ke archive saat close).
-- `archive/`: Dokumen historis, RCA bug lama, dan arsip task lengkap [archive/tasks-index-full.md](archive/tasks-index-full.md).
+- `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close); `tasks/`: File detail task aktif (`T-xxx.md`).
+- `archive/`: Dokumen historis, arsip task per proposal (`archive/tasks/`), legacy (`archive/legacy/`), dan indeks lama read-only [archive/tasks-index-full.md](archive/tasks-index-full.md).

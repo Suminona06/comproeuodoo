@@ -23,7 +23,9 @@
     <div class="hero-slider-controls">
       <div class="hero-slider-dots" id="heroDots" role="tablist" aria-label="<%= t('home.hero_dots_aria') %>">
         <% hero.slides.forEach((_, idx) => { %>
-          <button type="button" class="hero-dot <%= idx === 0 ? 'is-active' : '' %>" data-slide-target="<%= idx %>" role="tab" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" aria-label="<%= t('home.hero_dot_aria', { num: idx + 1 }) %>"></button>
+          <button type="button" class="hero-dot <%= idx === 0 ? 'is-active' : '' %>" data-slide-target="<%= idx %>" role="tab" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" aria-label="<%= t('home.hero_dot_aria', { num: idx + 1 }) %>">
+            <span class="hero-dot-pill" aria-hidden="true"><span class="hero-dot-fill"></span></span>
+          </button>
         <% }); %>
       </div>
       <div class="hero-slide-counter" id="heroCounter" aria-live="polite">
