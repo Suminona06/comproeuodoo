@@ -488,7 +488,13 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
         'old-hdpe-bag',
         { currentLang: 'id' },
         {
-          productModel: { async findBySlug() { return null; } },
+          productModel: {
+            async findBySlug(slug) {
+              return slug === 'new-hdpe-bag'
+                ? { id: 1, slug: 'new-hdpe-bag', status: 'published', is_active: 1 }
+                : null;
+            }
+          },
           slugRedirectModel: {
             async findRedirect(entityType, slug) {
               redirectCalls += 1;
@@ -541,7 +547,11 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
 
       const origFindBySlug = productModel.findBySlug;
       const origFindRedirect = slugRedirectModel.findRedirect;
-      productModel.findBySlug = async () => null;
+      productModel.findBySlug = async (slug) => (
+        slug === 'new-hdpe-bag'
+          ? { id: 1, slug: 'new-hdpe-bag', status: 'published', is_active: 1 }
+          : null
+      );
       slugRedirectModel.findRedirect = async (entityType, slug) => {
         if (entityType === 'product' && slug === 'old-hdpe-bag') return { new_slug: 'new-hdpe-bag' };
         return null;

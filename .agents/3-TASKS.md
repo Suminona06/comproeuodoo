@@ -278,7 +278,7 @@
 
 ---
 
-### `[ ]` `T-628` `[Tier: High]` QA Regresi Penuh, Verifikasi Tanpa MySQL, Responsive & i18n Audit (Pra-Close)
+### `[DONE]` `T-628` `[Tier: High]` QA Regresi Penuh, Verifikasi Tanpa MySQL, Responsive & i18n Audit (Pra-Close)
 - **Proposal & Spek Terkait:** `changes/2026-12-18_security-stability-slug-hardening.md`, `.agents/WORKFLOW.md` Tahap 5
 - **File Terdampak:** Read-only QA (0 edit kode produksi; hasil dicatat untuk Tahap 5 Close).
 - **Langkah Bernomor:**

@@ -70,8 +70,10 @@
             let scheduleFormatted = '';
             if (post.scheduled_at) {
               const d = new Date(post.scheduled_at);
-              d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-              scheduleFormatted = d.toISOString().slice(0, 16);
+              if (!Number.isNaN(d.getTime())) {
+                d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+                scheduleFormatted = d.toISOString().slice(0, 16);
+              }
             }
           %>
           <input type="datetime-local" id="scheduled_at" name="scheduled_at" class="form-input" value="<%= scheduleFormatted %>">
@@ -80,8 +82,12 @@
 
       <div class="form-group">
         <label class="form-check">
+          <%
+            const rawHeadline = Array.isArray(post.is_headline) ? post.is_headline[post.is_headline.length - 1] : post.is_headline;
+            const isHeadlineChecked = rawHeadline === 1 || rawHeadline === '1' || rawHeadline === 'on' || rawHeadline === true;
+          %>
           <input type="hidden" name="is_headline" value="0">
-          <input type="checkbox" name="is_headline" value="1" <%= post.is_headline ? 'checked' : '' %>>
+          <input type="checkbox" name="is_headline" value="1" <%= isHeadlineChecked ? 'checked' : '' %>>
           <span>Tampilkan sebagai Berita Utama (Top Headline Slider)</span>
         </label>
       </div>

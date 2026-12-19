@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
+import ejs from 'ejs';
 import { pool } from '../config/database.js';
 import { closeSessionStore } from '../config/session.js';
 import { isSafeActionUrl } from '../services/pageHeroBannerService.js';
@@ -131,6 +132,16 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
       );
 
       await assert.rejects(
+        () => saveSettingUpload({ originalname: null, mimetype: 'image/png', buffer: icoBuffer }),
+        (err) => err instanceof AppValidationError && err.statusCode === 400
+      );
+
+      await assert.rejects(
+        () => saveSettingUpload({ originalname: null, mimetype: 'image/webp', buffer: icoBuffer }),
+        (err) => err instanceof AppValidationError && err.statusCode === 400
+      );
+
+      await assert.rejects(
         () => generateFaviconSet('/uploads/settings/favicon.ico'),
         (err) => err instanceof AppValidationError && err.statusCode === 400
       );
@@ -243,14 +254,48 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
       assert.equal(updateCalls, 3);
 
       const origFindAllCats = postCategoryModel.findAll;
+      const origFindPostById = postModel.findById;
       postCategoryModel.findAll = async () => [{ id: 7, name_id: 'Berita' }];
+      postModel.findById = async () => existingPost;
       try {
         const res400 = createMockRes();
         await postController.store({ body: { title_id: 'Jadwal Salah', status: 'scheduled', scheduled_at: 'invalid' } }, res400);
         assert.equal(res400.statusCode, 400);
         assert.equal(res400.rendered.view, 'admin/posts/create');
+
+        const editErrRes = createMockRes();
+        await postController.update(
+          { params: { id: 31 }, body: { status: 'scheduled', scheduled_at: 'not-a-date', is_headline: '0' } },
+          editErrRes
+        );
+        assert.equal(editErrRes.statusCode, 400);
+        assert.equal(editErrRes.rendered.view, 'admin/posts/edit');
+        const renderedUnchecked = await ejs.renderFile('views/admin/posts/edit.ejs', {
+          ...editErrRes.rendered.data,
+          t: (k) => k,
+          user: {},
+          settings: {},
+          currentLang: 'id',
+          currentUrl: '/admin/posts/31/edit',
+          siteName: 'Euodoo'
+        });
+        assert.match(renderedUnchecked, /id="scheduled_at"[^>]*value=""/);
+        assert.equal(/name="is_headline" value="1"[^>]*checked/.test(renderedUnchecked), false);
+
+        const renderedChecked = await ejs.renderFile('views/admin/posts/edit.ejs', {
+          ...editErrRes.rendered.data,
+          post: { ...editErrRes.rendered.data.post, is_headline: ['0', '1'] },
+          t: (k) => k,
+          user: {},
+          settings: {},
+          currentLang: 'id',
+          currentUrl: '/admin/posts/31/edit',
+          siteName: 'Euodoo'
+        });
+        assert.equal(/name="is_headline" value="1"[^>]*checked/.test(renderedChecked), true);
       } finally {
         postCategoryModel.findAll = origFindAllCats;
+        postModel.findById = origFindPostById;
       }
     });
   });
@@ -404,6 +449,36 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
           invalidateSitemapCache() {}
         }
       );
+      await assert.rejects(
+        () => deleteAdminProduct(44, {
+          productModel: {
+            async findById() { return { id: 44, image_url: null }; },
+            async delete() { throw new Error('db delete failed'); }
+          },
+          slugRedirectModel: {
+            async deleteByEntity(type, id) { cleaned.push({ op: 'fail-single', type, id }); return true; }
+          },
+          invalidateSitemapCache() {}
+        }),
+        /db delete failed/
+      );
+
+      await assert.rejects(
+        () => bulkDeleteAdminProducts(
+          { ids: [44, 45] },
+          {
+            productModel: {
+              async findByIds() { return [{ id: 44 }, { id: 45 }]; },
+              async deleteMany() { throw new Error('db bulk delete failed'); }
+            },
+            slugRedirectModel: {
+              async deleteByEntityIds(type, ids) { cleaned.push({ op: 'fail-bulk', type, ids }); return true; }
+            },
+            invalidateSitemapCache() {}
+          }
+        ),
+        /db bulk delete failed/
+      );
       assert.deepEqual(cleaned, [
         { op: 'single', type: 'product', id: 44 },
         { op: 'bulk', type: 'product', ids: [44, 45] }
@@ -413,7 +488,13 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
         'produk-lama',
         { currentLang: 'id' },
         {
-          productModel: { async findBySlug() { return null; } },
+          productModel: {
+            async findBySlug(slug) {
+              return slug === 'produk-rename-baru'
+                ? { id: 44, slug: 'produk-rename-baru', status: 'published', is_active: 1 }
+                : null;
+            }
+          },
           slugRedirectModel: { async findRedirect() { return { new_slug: 'produk-rename-baru' }; } }
         }
       );
@@ -423,9 +504,39 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
         slug: 'produk-lama'
       });
 
+      const draftTargetRes = await getProductDetailData(
+        'produk-lama',
+        { currentLang: 'id' },
+        {
+          productModel: {
+            async findBySlug(slug) {
+              return slug === 'produk-rename-baru'
+                ? { id: 44, slug: 'produk-rename-baru', status: 'draft', is_active: 1 }
+                : null;
+            }
+          },
+          slugRedirectModel: { async findRedirect() { return { new_slug: 'produk-rename-baru' }; } }
+        }
+      );
+      assert.equal(draftTargetRes.status, 'not_found');
+
+      const missingTargetRes = await getProductDetailData(
+        'produk-lama',
+        { currentLang: 'id' },
+        {
+          productModel: { async findBySlug() { return null; } },
+          slugRedirectModel: { async findRedirect() { return { new_slug: 'produk-hilang' }; } }
+        }
+      );
+      assert.equal(missingTargetRes.status, 'not_found');
+
       const origFindBySlug = productModel.findBySlug;
       const origFindRedirect = slugRedirectModel.findRedirect;
-      productModel.findBySlug = async () => null;
+      productModel.findBySlug = async (slug) => (
+        slug === 'produk-rename-baru'
+          ? { id: 44, slug: 'produk-rename-baru', status: 'published', is_active: 1 }
+          : null
+      );
       slugRedirectModel.findRedirect = async (entityType, slug) => (
         entityType === 'product' && slug === 'produk-lama' ? { new_slug: 'produk-rename-baru' } : null
       );
@@ -451,6 +562,21 @@ describe('Security, Stability & Slug Hardening Regression Suite (T-627)', () => 
       } finally {
         productModel.findBySlug = origFindBySlug;
         slugRedirectModel.findRedirect = origFindRedirect;
+      }
+
+      const queries = [];
+      const origPoolQuery = pool.query;
+      pool.query = async (sql, params) => { queries.push({ sql, params }); return [[]]; };
+      try {
+        const created = await slugRedirectModel.createRedirect('product', 44, 'produk-b', 'produk-a');
+        assert.equal(created, true);
+        assert.equal(queries.length, 3);
+        assert.match(queries[0].sql, /^DELETE FROM slug_redirects WHERE entity_type = \? AND old_slug = \?$/);
+        assert.deepEqual(queries[0].params, ['product', 'produk-a']);
+        assert.match(queries[1].sql, /^INSERT INTO slug_redirects/);
+        assert.match(queries[2].sql, /^UPDATE slug_redirects SET new_slug = \?/);
+      } finally {
+        pool.query = origPoolQuery;
       }
     });
   });

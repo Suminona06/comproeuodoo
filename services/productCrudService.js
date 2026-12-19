@@ -263,10 +263,8 @@ export async function deleteAdminProduct(id, deps = {}) {
   const product = await d.productModel.findById(id);
   if (!product) return { status: 'not_found', error: 'Produk tidak ditemukan.' };
 
-  await Promise.all([
-    d.productModel.delete(id),
-    d.slugRedirectModel.deleteByEntity('product', id)
-  ]);
+  await d.productModel.delete(id);
+  await d.slugRedirectModel.deleteByEntity('product', id);
   const oldImageUrl = product.image_url || product.main_image;
   if (oldImageUrl) {
     await d.deleteOrphanUploadFile(oldImageUrl, { storage: d.storage, mediaModel: d.mediaModel });
@@ -291,10 +289,8 @@ export async function bulkDeleteAdminProducts(rawBody, deps = {}) {
   const foundSet = new Set(existing.map((item) => item.id));
   const targetIds = existing.map((item) => item.id);
   const skippedIds = ids.filter((id) => !foundSet.has(id));
-  const [deletedCount] = await Promise.all([
-    d.productModel.deleteMany(targetIds),
-    d.slugRedirectModel.deleteByEntityIds('product', targetIds)
-  ]);
+  const deletedCount = await d.productModel.deleteMany(targetIds);
+  await d.slugRedirectModel.deleteByEntityIds('product', targetIds);
 
   const uniqueImages = [...new Set(existing.map((item) => item.image_url || item.main_image).filter(Boolean))];
   await Promise.all(

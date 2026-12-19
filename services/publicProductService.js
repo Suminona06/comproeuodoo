@@ -258,15 +258,14 @@ function resolveRedirectModel(deps) {
   return slugRedirectModel;
 }
 
-async function resolveMissingProductResult(slug, context, deps) {
-  if (!slug || /^\d+$/.test(slug)) {
-    return { status: 'not_found', notFoundData: buildProductNotFoundData(context) };
-  }
+async function resolveMissingProductResult(slug, context, deps, pModel) {
+  const notFound = { status: 'not_found', notFoundData: buildProductNotFoundData(context) };
+  if (!slug || /^\d+$/.test(slug)) return notFound;
   const redirect = await resolveRedirectModel(deps).findRedirect('product', slug);
-  if (redirect && redirect.new_slug && redirect.new_slug !== slug) {
-    return { status: 'redirect', redirectUrl: `/products/${redirect.new_slug}`, slug };
-  }
-  return { status: 'not_found', notFoundData: buildProductNotFoundData(context) };
+  if (!redirect?.new_slug || redirect.new_slug === slug) return notFound;
+  const target = await findPublishedProduct(redirect.new_slug, pModel);
+  if (!target) return notFound;
+  return { status: 'redirect', redirectUrl: `/products/${redirect.new_slug}`, slug };
 }
 
 export async function getProductDetailData(slug, context = {}, deps = {}) {
@@ -274,7 +273,7 @@ export async function getProductDetailData(slug, context = {}, deps = {}) {
   const medModel = deps.mediaModel || mediaModel;
 
   const product = await findPublishedProduct(slug, pModel);
-  if (!product) return resolveMissingProductResult(slug, context, deps);
+  if (!product) return resolveMissingProductResult(slug, context, deps, pModel);
 
   const [gallery, relatedRaw] = await Promise.all([
     resolveProductGallery(product, medModel),

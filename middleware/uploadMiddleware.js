@@ -30,8 +30,8 @@ const ALLOWED_IMAGE_TYPES = [
 const SVG_EXTENSION_RE = /\.svgz?$/i;
 
 function isSvgUpload(originalName = '', mimeType = '') {
-  const ext = path.extname(originalName).toLowerCase();
-  return SVG_EXTENSION_RE.test(ext) || String(mimeType).toLowerCase().includes('svg');
+  const ext = path.extname(originalName || '').toLowerCase();
+  return SVG_EXTENSION_RE.test(ext) || String(mimeType || '').toLowerCase().includes('svg');
 }
 
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif']);
@@ -249,18 +249,17 @@ export const deleteUploadedFile = async (fileUrl) => {
   return await storage.delete(fileUrl);
 };
 
+const ICO_MIMES = new Set(['image/x-icon', 'image/vnd.microsoft.icon']);
+
 function isIcoUpload(originalName = '', mimeType = '', buffer = null) {
-  const ext = path.extname(originalName).toLowerCase();
-  const mime = String(mimeType).toLowerCase();
-  return ext === '.ico'
-    || mime === 'image/x-icon'
-    || mime === 'image/vnd.microsoft.icon'
-    || matchesBytesAt(buffer, ICO_SIGNATURE);
+  const ext = path.extname(originalName || '').toLowerCase();
+  const mime = String(mimeType || '').toLowerCase();
+  return ext === '.ico' || ICO_MIMES.has(mime) || matchesBytesAt(buffer, ICO_SIGNATURE);
 }
 
 function isPngUpload(originalName = '', mimeType = '') {
-  return path.extname(originalName).toLowerCase() === '.png'
-    || String(mimeType).toLowerCase() === 'image/png';
+  return path.extname(originalName || '').toLowerCase() === '.png'
+    || String(mimeType || '').toLowerCase() === 'image/png';
 }
 
 async function saveSettingPng(buffer, prefix) {
