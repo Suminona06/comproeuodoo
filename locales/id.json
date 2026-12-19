@@ -310,7 +310,22 @@
     "gallery_move_right": "Geser foto ke kanan",
     "gallery_drag_aria": "Seret atau gunakan panah kiri/kanan untuk mengatur urutan foto {index}",
     "gallery_moved_aria": "Foto dipindahkan ke posisi {position} dari {total}",
-    "gallery_remove": "Hapus foto"
+    "gallery_remove": "Hapus foto",
+    "var_select_all_groups": "Pilih semua grup variasi",
+    "var_select_group": "Pilih grup variasi {index}",
+    "var_select_all_options": "Pilih semua opsi variasi dalam grup",
+    "var_select_option": "Pilih opsi variasi {index}",
+    "var_delete_selected_groups": "Hapus Grup Terpilih ({count})",
+    "var_delete_selected_options": "Hapus Opsi Terpilih ({count})",
+    "var_confirm_bulk_groups_title": "Hapus Grup Variasi Terpilih?",
+    "var_confirm_bulk_groups_text": "{count} grup variasi terpilih memiliki data teks yang akan ikut terhapus. Lanjutkan?",
+    "var_confirm_bulk_options_title": "Hapus Opsi Variasi Terpilih?",
+    "var_confirm_bulk_options_text": "{count} opsi variasi terpilih memiliki data teks yang akan ikut terhapus. Lanjutkan?",
+    "size_select_all_rows": "Pilih semua baris tabel ukuran",
+    "size_select_row": "Pilih baris ukuran {index}",
+    "size_delete_selected_rows": "Hapus Baris Terpilih ({count})",
+    "size_confirm_bulk_rows_title": "Hapus Baris Terpilih?",
+    "size_confirm_bulk_rows_text": "{count} baris terpilih memiliki data teks yang akan ikut terhapus. Lanjutkan?"
   },
   "media_picker": {
     "title": "Pilih Media dari Library",
