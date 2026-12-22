@@ -7,7 +7,7 @@ import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 import { deleteOrphanUploadFile } from './bannerService.js';
-import { parseDynamicSizeTable, getProductsWithSizeTable, buildProductCsvExport, buildProductCsvColumns, registerProductDynamicColumns, mapProductSizeExportRows } from './productSizeTableService.js';
+import { parseDynamicSizeTable, getProductsWithSizeTable, buildProductCsvColumns, registerProductDynamicColumns, mapProductSizeExportRows } from './productSizeTableService.js';
 import { createSlug, validateProductFields, parseProductListFilters, resolveGalleryItems, buildProductCreateData, buildProductUpdateData } from './productService.js';
 
 export const PRODUCT_CSV_BATCH_SIZE = 200;
@@ -128,15 +128,6 @@ export async function prepareProductCsvStream(deps = {}) {
     columns: buildProductCsvColumns(dynamicColumnsMap),
     rowStream: createProductRowStream(d.productModel, dynamicColumnsMap, batchSize, maxRows)
   };
-}
-
-export async function getProductCsvExportPayload(deps = {}) {
-  const d = useDeps(deps);
-  const date = d.date || new Date();
-  const products = await d.productModel.findAll();
-  const { columns, rows } = buildProductCsvExport(products);
-  const filename = `katalog-produk-euodoo-${date.toISOString().slice(0, 10)}.csv`;
-  return { filename, columns, rows };
 }
 
 export async function getProductCreateFormData(deps = {}) {
@@ -331,7 +322,7 @@ export async function bulkDeleteAdminProducts(rawBody, deps = {}) {
 
 export default {
   PRODUCT_CSV_BATCH_SIZE, PRODUCT_CSV_MAX_ROWS, buildEmptyProductListData,
-  getAdminProductList, prepareProductCsvStream, getProductCsvExportPayload,
+  getAdminProductList, prepareProductCsvStream,
   getProductCreateFormData, getProductSizeTableColumns, createAdminProduct,
   getProductEditFormData, updateAdminProduct, deleteAdminProduct, bulkDeleteAdminProducts
 };

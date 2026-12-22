@@ -69,7 +69,11 @@ function sendUnauthenticated(req, res, { sessionExpired = false } = {}) {
 export const requireAuth = async (req, res, next) => {
   const userId = req.session?.userId;
   if (!userId) {
-    return sendUnauthenticated(req, res, { sessionExpired: hasSessionCookie(req) });
+    const expired = hasSessionCookie(req);
+    if (expired) {
+      res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions());
+    }
+    return sendUnauthenticated(req, res, { sessionExpired: expired });
   }
 
   try {

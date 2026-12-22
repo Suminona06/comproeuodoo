@@ -349,21 +349,30 @@ describe('Streaming CSV Export Unit Tests (T-649, DB-free)', () => {
   });
 
   describe('4. Controller Error Guards (headersSent)', () => {
-    it('4a. inquiryController.exportCsv redirects when !headersSent and calls res.end() when headersSent', async () => {
+    it('4a. inquiryController.exportCsv redirects when first batch fails and calls res.end() on mid-stream failure', async () => {
       const origFindExportBatch = inquiryModel.findExportBatch;
       try {
-        // !headersSent branch: failure occurs before streamCsvResponse writes header bytes
-        const resBefore = createStreamMockRes();
-        resBefore.setHeader = () => {
-          throw new Error('Header setup fail');
+        // !headersSent branch: failure occurs during initial batch prefetch before headers are sent
+        inquiryModel.findExportBatch = async () => {
+          throw new Error('DB fail batch 1');
         };
+        const resBefore = createStreamMockRes();
         await inquiryController.exportCsv({ query: {} }, resBefore);
         assert.equal(resBefore.headersSent, false);
         assert.ok(resBefore.redirectedTo?.startsWith('/admin/inquiries?error='));
         assert.equal(resBefore.endCalls, 0);
 
-        // headersSent branch: streamCsvResponse writes header before first findExportBatch call throws
+        // headersSent branch: batch 1 returns full 200 rows, then batch 2 throws mid-stream
+        let calls = 0;
         inquiryModel.findExportBatch = async () => {
+          calls += 1;
+          if (calls === 1) {
+            return Array.from({ length: CSV_EXPORT_BATCH_SIZE }, (_, idx) => ({
+              id: 500 - idx,
+              name: `User ${idx}`,
+              status: 'baru'
+            }));
+          }
           throw new Error('DB fail mid-stream');
         };
         const resAfter = createStreamMockRes();
@@ -376,7 +385,7 @@ describe('Streaming CSV Export Unit Tests (T-649, DB-free)', () => {
       }
     });
 
-    it('4b. productController.exportCsv redirects when !headersSent and calls res.end() when headersSent', async () => {
+    it('4b. productController.exportCsv redirects when pass 1 or first export batch fails and calls res.end() mid-stream', async () => {
       const origSizeBatch = productModel.findSizeTableBatch;
       const origExportBatch = productModel.findExportBatch;
       try {
@@ -390,7 +399,28 @@ describe('Streaming CSV Export Unit Tests (T-649, DB-free)', () => {
 
         productModel.findSizeTableBatch = async () => [];
         productModel.findExportBatch = async () => {
-          throw new Error('DB fail pass 2');
+          throw new Error('DB fail pass 2 batch 1');
+        };
+        const resFirstBatchFail = createStreamMockRes();
+        await productController.exportCsv({}, resFirstBatchFail);
+        assert.equal(resFirstBatchFail.headersSent, false);
+        assert.ok(resFirstBatchFail.redirectedTo?.startsWith('/admin/products?error='));
+        assert.equal(resFirstBatchFail.endCalls, 0);
+
+        let exportCalls = 0;
+        productModel.findExportBatch = async () => {
+          exportCalls += 1;
+          if (exportCalls === 1) {
+            return Array.from({ length: PRODUCT_CSV_BATCH_SIZE }, (_, idx) => ({
+              id: idx + 1,
+              slug: `p-${idx + 1}`,
+              name_id: `Produk ${idx + 1}`,
+              name_en: `Product ${idx + 1}`,
+              status: 'published',
+              size_table: null
+            }));
+          }
+          throw new Error('DB fail mid-stream');
         };
         const resAfter = createStreamMockRes();
         await productController.exportCsv({}, resAfter);

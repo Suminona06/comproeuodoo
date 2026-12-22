@@ -102,16 +102,19 @@ describe('Login Error Whitelist & requireAuth Redirect (T-651)', () => {
         throw new Error('next() must not be called');
       });
       assert.equal(res.redirectedTo, '/admin/login');
+      assert.equal(res.clearedCookies.length, 0);
     }
   });
 
-  it('requireAuth redirects with ?error=session_expired when stale session cookie exists', async () => {
+  it('requireAuth clears stale cookie and redirects with ?error=session_expired when stale session cookie exists', async () => {
     const resCookieObj = createMockRes();
     await requireAuth(
       { cookies: { [APP_CONFIG.SESSION_COOKIE_NAME]: 'stale-sid' }, headers: {} },
       resCookieObj,
       () => { throw new Error('next() must not be called'); }
     );
+    assert.equal(resCookieObj.clearedCookies.length, 1);
+    assert.equal(resCookieObj.clearedCookies[0].name, APP_CONFIG.SESSION_COOKIE_NAME);
     assert.equal(resCookieObj.redirectedTo, '/admin/login?error=session_expired');
 
     const resHeader = createMockRes();
@@ -120,6 +123,8 @@ describe('Login Error Whitelist & requireAuth Redirect (T-651)', () => {
       resHeader,
       () => { throw new Error('next() must not be called'); }
     );
+    assert.equal(resHeader.clearedCookies.length, 1);
+    assert.equal(resHeader.clearedCookies[0].name, APP_CONFIG.SESSION_COOKIE_NAME);
     assert.equal(resHeader.redirectedTo, '/admin/login?error=session_expired');
   });
 

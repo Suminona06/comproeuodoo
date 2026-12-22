@@ -183,13 +183,6 @@ function pickEntityLocalizedField(row, lang, enKey, idKey) {
   return lang === 'en' ? (row[enKey] || row[idKey]) : row[idKey];
 }
 
-function resolveEntityStatus(row) {
-  const status = normalizeCompareKey(row.status);
-  if (status === 'draft') return 'draft';
-  if (status && status !== 'published') return 'inactive';
-  return Number(row.is_active ?? 1) === 0 ? 'inactive' : 'published';
-}
-
 function mapEntityCandidate(row, lang, companyName, userRole, spec) {
   const entityName = cleanComparable(pickEntityLocalizedField(row, lang, spec.enField, spec.idField));
   const customTitle = cleanComparable(lang === 'en' ? row.meta_title_en : row.meta_title_id);
@@ -203,7 +196,7 @@ function mapEntityCandidate(row, lang, companyName, userRole, spec) {
     label: entityName || `${spec.fallbackPrefix}${row.id}`,
     publicPath: localizePath(`${spec.publicPrefix}${row.slug || row.id}`, lang),
     adminEditUrl: resolveAdminEditUrl(spec.sourceType, row.id, userRole),
-    entityStatus: resolveEntityStatus(row),
+    entityStatus: 'published',
     titleKey: normalizeCompareKey(effectiveTitle),
     focusKey: normalizeCompareKey(focusRaw)
   };

@@ -32,18 +32,6 @@ export function formatCsvRow(columns, row) {
     .join(',');
 }
 
-/**
- * Convert array of objects to CSV string
- * @param {Array<{label: string, key: string|Function}>} columns
- * @param {Array<Object>} rows
- * @returns {string}
- */
-export function generateCsv(columns, rows) {
-  const headerLine = columns.map((col) => escapeCsvValue(col.label)).join(',');
-  const rowLines = rows.map((row) => formatCsvRow(columns, row));
-  return [headerLine, ...rowLines].join('\r\n');
-}
-
 function setCsvHeaders(res, filename) {
   const safeFilename = filename.endsWith('.csv') ? filename : `${filename}.csv`;
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -83,41 +71,39 @@ function writeChunkWithBackpressure(res, chunk) {
 }
 
 /**
- * Send in-memory CSV response to Express res
- * @param {import('express').Response} res
- * @param {string} filename
- * @param {Array<{label: string, key: string|Function}>} columns
- * @param {Array<Object>} rows
- */
-export function sendCsvResponse(res, filename, columns, rows) {
-  const csvContent = generateCsv(columns, rows);
-  setCsvHeaders(res, filename);
-
-  // UTF-8 BOM so Excel opens with proper UTF-8 encoding
-  res.write('\uFEFF');
-  res.end(csvContent);
-}
-
-/**
- * Stream CSV response row-by-row over an iterable/async iterable with backpressure handling
+ * Stream CSV response row-by-row over an iterable/async iterable with backpressure handling.
+ * Prefetches the first row before sending headers so initial DB errors fail before HTTP 200.
  * @param {import('express').Response} res
  * @param {string} filename
  * @param {Array<{label: string, key: string|Function}>} columns
  * @param {AsyncIterable<Object>|Iterable<Object>} rowIterable
  */
 export async function streamCsvResponse(res, filename, columns, rowIterable) {
+  const getIterator = rowIterable[Symbol.asyncIterator] || rowIterable[Symbol.iterator];
+  const iterator = getIterator.call(rowIterable);
+  const first = await iterator.next();
+
   setCsvHeaders(res, filename);
   const headerLine = columns.map((col) => escapeCsvValue(col.label)).join(',');
   const canContinue = await writeChunkWithBackpressure(res, `\uFEFF${headerLine}`);
   if (!canContinue) {
+    await iterator.return?.();
     endIfWritable(res);
     return;
   }
 
-  for await (const row of rowIterable) {
-    if (res.destroyed || res.writableEnded) return;
-    const ok = await writeChunkWithBackpressure(res, `\r\n${formatCsvRow(columns, row)}`);
-    if (!ok) return;
+  let step = first;
+  while (!step.done) {
+    if (res.destroyed || res.writableEnded) {
+      await iterator.return?.();
+      return;
+    }
+    const ok = await writeChunkWithBackpressure(res, `\r\n${formatCsvRow(columns, step.value)}`);
+    if (!ok) {
+      await iterator.return?.();
+      return;
+    }
+    step = await iterator.next();
   }
 
   endIfWritable(res);
@@ -126,7 +112,5 @@ export async function streamCsvResponse(res, filename, columns, rowIterable) {
 export default {
   escapeCsvValue,
   formatCsvRow,
-  generateCsv,
-  sendCsvResponse,
   streamCsvResponse
 };

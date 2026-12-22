@@ -5,7 +5,7 @@ import assert from 'assert';
 import productModel from '../models/productModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
 import productController from '../controllers/admin/productController.js';
-import { escapeCsvValue, sendCsvResponse } from '../utils/csvExporter.js';
+import { escapeCsvValue, streamCsvResponse } from '../utils/csvExporter.js';
 
 async function runCsvExportQaTests() {
   console.log('--- STARTING TASK T-216: CSV EXPORT & COLUMN UNION QA TESTS ---');
@@ -76,26 +76,30 @@ async function runCsvExportQaTests() {
     // ==========================================
     // TEST 3: UTF-8 with BOM for Excel Compatibility
     // ==========================================
-    console.log('\n[TEST 3] Testing UTF-8 BOM in sendCsvResponse...');
+    console.log('\n[TEST 3] Testing UTF-8 BOM in streamCsvResponse...');
 
     let writtenChunks = [];
     let responseEnded = false;
     let headersSet = {};
 
     const mockRes = {
+      destroyed: false,
+      writableEnded: false,
       setHeader(name, val) {
         headersSet[name] = val;
       },
       write(chunk) {
         writtenChunks.push(chunk);
+        return true;
       },
       end(chunk) {
         if (chunk) writtenChunks.push(chunk);
         responseEnded = true;
+        this.writableEnded = true;
       }
     };
 
-    sendCsvResponse(mockRes, 'test-export.csv', [{ label: 'Nama', key: 'nama' }], [{ nama: 'Produk A' }]);
+    await streamCsvResponse(mockRes, 'test-export.csv', [{ label: 'Nama', key: 'nama' }], [{ nama: 'Produk A' }]);
 
     assert.strictEqual(responseEnded, true, 'Response should end');
     assert(headersSet['Content-Type'].includes('text/csv'), 'Content-Type must be text/csv');
@@ -103,7 +107,7 @@ async function runCsvExportQaTests() {
     assert(headersSet['Content-Disposition'].includes('test-export.csv'), 'Disposition must specify filename');
 
     // Verify first chunk starts with BOM \uFEFF
-    assert.strictEqual(writtenChunks[0], '\uFEFF', 'First written chunk must be UTF-8 BOM (\\uFEFF)');
+    assert(writtenChunks[0].startsWith('\uFEFF'), 'First written chunk must be UTF-8 BOM (\\uFEFF)');
     console.log('  3a. UTF-8 BOM byte sequence and HTTP headers: PASSED');
 
     // ==========================================

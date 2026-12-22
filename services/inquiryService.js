@@ -226,17 +226,6 @@ export function prepareInquiryCsvStream(rawQuery, deps = {}) {
   };
 }
 
-export async function getInquiryCsvExportPayload(rawQuery, deps = {}) {
-  const model = deps.inquiryModel || inquiryModel;
-  const status = normalizeExportStatus(rawQuery?.status);
-  const inquiries = await model.findAll({ status });
-  return {
-    filename: buildInquiryCsvFilename(deps.date),
-    columns: INQUIRY_CSV_COLUMNS,
-    inquiries
-  };
-}
-
 export default {
   INQUIRY_STATUSES,
   ALLOWED_PER_PAGE,
@@ -258,6 +247,5 @@ export default {
   deleteInquiry,
   bulkDeleteInquiries,
   buildInquiryCsvFilename,
-  prepareInquiryCsvStream,
-  getInquiryCsvExportPayload
+  prepareInquiryCsvStream
 };

@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { escapeCsvValue, generateCsv } from '../utils/csvExporter.js';
+import { escapeCsvValue, formatCsvRow } from '../utils/csvExporter.js';
 import brandModel from '../models/brandModel.js';
 import mediaModel from '../models/mediaModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
@@ -24,12 +24,12 @@ async function runModul11Tests() {
   if (!testVal.includes('""Super""') || !testVal.startsWith('"')) {
     throw new Error('CSV escaping failed for special characters');
   }
-  const csvOutput = generateCsv(
+  const csvOutput = formatCsvRow(
     [{ label: 'Nama', key: 'name' }, { label: 'Harga', key: 'price' }],
-    [{ name: 'HDPE Bag', price: 1500 }]
+    { name: 'HDPE Bag', price: 1500 }
   );
-  if (!csvOutput.includes('Nama') || !csvOutput.includes('HDPE Bag')) {
-    throw new Error('CSV generation failed');
+  if (!csvOutput.includes('HDPE Bag') || !csvOutput.includes('1500')) {
+    throw new Error('CSV row formatting failed');
   }
   console.log('  1a. CSV Escaping & Header Generation: PASSED');
 
