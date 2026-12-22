@@ -110,7 +110,7 @@
   }
   function setPause(s, reason, paused) {
     if (paused) s.pauseReasons.add(reason); else s.pauseReasons.delete(reason);
-    if (!s.progressTl) { if (!paused && !s.pauseReasons.size && !s.activeTl) startProgress(s); return; }
+    if (!s.progressTl) { if (!paused && !s.pauseReasons.size && !s.activeTl && !s.decoding) startProgress(s); return; }
     if (s.pauseReasons.size) s.progressTl.pause(); else s.progressTl.play();
   }
 
@@ -171,6 +171,7 @@
   }
 
   function startTransition(s, fromIdx, toIdx, dir, dragX = null) {
+    s.decoding = false;
     killTransition(s);
     killProgress(s);
     toggleMedia(s.slides[fromIdx], false);
@@ -184,7 +185,7 @@
     s.activeTl = buildTl(s, s.slides[fromIdx], s.slides[toIdx], dir, dragX);
   }
 
-  const resumeSameSlide = (s) => { if (!s.progressTl && !s.activeTl) { ++s.token; startProgress(s); } };
+  const resumeSameSlide = (s) => { if (!s.progressTl && !s.activeTl) { ++s.token; s.decoding = false; startProgress(s); } };
 
   function goToSlide(s, rawTarget, explicitDir = 0, dragX = null) {
     const toIdx = wrapIdx(rawTarget, s.total);
@@ -193,7 +194,12 @@
     const token = ++s.token;
     killProgress(s);
     if (!canAnimate(s) || dragX !== null) { startTransition(s, s.idx, toIdx, dir, dragX); return; }
-    preDecode(s.slides[toIdx]).then(() => { if (token === s.token) startTransition(s, s.idx, toIdx, dir, null); });
+    s.decoding = true;
+    preDecode(s.slides[toIdx]).then(() => {
+      if (token !== s.token) return;
+      s.decoding = false;
+      startTransition(s, s.idx, toIdx, dir, null);
+    });
   }
 
   const prepareDragSlide = (el, zIndex) => Object.assign(el.style, { visibility: 'visible', opacity: '1', zIndex, willChange: 'transform' });
@@ -226,7 +232,7 @@
     tl.to(cur, { x: 0, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
     tl.to(nbr, { x: drag.dir * drag.width, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
   }
-  const lockHorizontalDrag = (s, drag) => { ++s.token; killProgress(s); if (s.activeTl) killTransition(s); drag.locked = 'x'; };
+  const lockHorizontalDrag = (s, drag) => { ++s.token; s.decoding = false; killProgress(s); if (s.activeTl) killTransition(s); drag.locked = 'x'; };
   function resolveDragLock(drag, dx, dy) {
     if (drag.locked || (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX)) return drag.locked;
     return (drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y');
@@ -291,7 +297,7 @@
     if (!slides.length) return;
     const s = {
       slider, slides, total: slides.length, idx: 0, gsap: window.gsap || null,
-      activeTl: null, progressTl: null, token: 0, pauseReasons: new Set(), mobileH: 0,
+      activeTl: null, progressTl: null, decoding: false, token: 0, pauseReasons: new Set(), mobileH: 0,
       prevBtn: document.getElementById('heroPrevBtn'), nextBtn: document.getElementById('heroNextBtn'),
       dots: Array.from(slider.querySelectorAll('.hero-dot')),
       fills: Array.from(slider.querySelectorAll('.hero-dot-fill')),

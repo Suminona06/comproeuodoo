@@ -74,16 +74,24 @@ export async function getAdminProductList(rawQuery, deps = {}) {
   };
 }
 
-async function collectDynamicColumnsStream(model, batchSize, maxProducts) {
+function countBatchDynamicColumns(map, batch, remaining) {
+  let added = 0;
+  for (const product of batch) {
+    added += registerProductDynamicColumns(map, product);
+    if (added >= remaining) break;
+  }
+  return added;
+}
+
+async function collectDynamicColumnsStream(model, batchSize, maxRows) {
   const map = new Map();
   let lastId = 0;
-  let scanned = 0;
-  while (scanned < maxProducts) {
-    const limit = Math.min(batchSize, maxProducts - scanned);
+  let rowEstimate = 0;
+  while (rowEstimate < maxRows) {
+    const limit = Math.min(batchSize, maxRows - rowEstimate);
     const batch = await model.findSizeTableBatch({ lastId, limit });
     if (!Array.isArray(batch) || batch.length === 0) break;
-    for (const product of batch) registerProductDynamicColumns(map, product);
-    scanned += batch.length;
+    rowEstimate += countBatchDynamicColumns(map, batch, maxRows - rowEstimate);
     lastId = batch[batch.length - 1].id;
     if (batch.length < limit) break;
   }

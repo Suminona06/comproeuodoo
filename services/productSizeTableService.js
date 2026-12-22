@@ -165,13 +165,17 @@ export async function getProductsWithSizeTable(excludeId = null) {
   return excludeId ? query(sql, [excludeId]) : query(sql);
 }
 
+function addColumnLabel(map, rawLabel) {
+  const label = String(rawLabel || '').trim();
+  const normKey = label.toLowerCase();
+  if (label && !map.has(normKey)) map.set(normKey, { normKey, label });
+}
+
 export function registerProductDynamicColumns(map, product) {
   const st = normalizeSizeTable(product.size_table);
-  for (const col of st?.columns || []) {
-    const label = String(col.label || '').trim();
-    const normKey = label.toLowerCase();
-    if (label && !map.has(normKey)) map.set(normKey, { normKey, label });
-  }
+  if (!st) return 1;
+  for (const col of st.columns) addColumnLabel(map, col.label);
+  return st.rows.length || 1;
 }
 
 function collectDynamicColumns(products) {

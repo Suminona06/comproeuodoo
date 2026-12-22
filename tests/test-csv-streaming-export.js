@@ -304,8 +304,7 @@ describe('Streaming CSV Export Unit Tests (T-649, DB-free)', () => {
 
       assert.deepEqual(sizeCalls, [
         { lastId: 0, limit: 1 },
-        { lastId: 1, limit: 1 },
-        { lastId: 5, limit: 1 }
+        { lastId: 1, limit: 1 }
       ]);
       assert.deepEqual(exportCalls, [
         { lastId: 0, limit: 1 },

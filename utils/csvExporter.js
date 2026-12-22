@@ -56,6 +56,7 @@ function writeChunkWithBackpressure(res, chunk) {
     const cleanup = () => {
       res.off?.('drain', onDrain);
       res.off?.('close', onClose);
+      res.off?.('error', onClose);
     };
     const onDrain = () => {
       cleanup();
@@ -67,6 +68,7 @@ function writeChunkWithBackpressure(res, chunk) {
     };
     res.once('drain', onDrain);
     res.once('close', onClose);
+    res.once('error', onClose);
   });
 }
 
