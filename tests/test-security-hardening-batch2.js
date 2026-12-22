@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -147,17 +148,85 @@ after(async () => {
 
 describe('Security Hardening Batch 2 Integrated Suite (T-607)', () => {
   describe('1. Trust Proxy & General Rate Limiter (T-594)', () => {
-    it('1a. resolveTrustProxySetting handles valid hops, false/0, empty, and invalid fallbacks', () => {
-      assert.equal(resolveTrustProxySetting('1'), 1);
-      assert.equal(resolveTrustProxySetting('2'), 2);
-      assert.equal(resolveTrustProxySetting('5'), 5);
-      assert.equal(resolveTrustProxySetting('false'), false);
-      assert.equal(resolveTrustProxySetting('0'), false);
-      assert.equal(resolveTrustProxySetting(''), 1);
-      assert.equal(resolveTrustProxySetting(undefined), 1);
-      assert.equal(resolveTrustProxySetting('invalid'), 1);
-      assert.equal(resolveTrustProxySetting('6'), 1);
-      assert.equal(resolveTrustProxySetting('-1'), 1);
+    it('1a. resolveTrustProxySetting handles valid hops, false/0, non-prod false fallback, and prod fail-fast', () => {
+      const devEnv = { NODE_ENV: 'development' };
+      const prodEnv = { NODE_ENV: 'production' };
+
+      assert.equal(resolveTrustProxySetting('0', devEnv), false);
+      assert.equal(resolveTrustProxySetting('false', devEnv), false);
+      assert.equal(resolveTrustProxySetting('1', devEnv), 1);
+      assert.equal(resolveTrustProxySetting('2', devEnv), 2);
+      assert.equal(resolveTrustProxySetting('5', devEnv), 5);
+      assert.equal(resolveTrustProxySetting('', devEnv), false);
+      assert.equal(resolveTrustProxySetting(undefined, devEnv), false);
+      assert.equal(resolveTrustProxySetting('invalid', devEnv), false);
+      assert.equal(resolveTrustProxySetting('6', devEnv), false);
+      assert.equal(resolveTrustProxySetting('-1', devEnv), false);
+
+      assert.equal(resolveTrustProxySetting('0', prodEnv), false);
+      assert.equal(resolveTrustProxySetting('false', prodEnv), false);
+      assert.equal(resolveTrustProxySetting('2', prodEnv), 2);
+      assert.throws(() => resolveTrustProxySetting('', prodEnv), /TRUST_PROXY/);
+      assert.throws(() => resolveTrustProxySetting(undefined, prodEnv), /TRUST_PROXY/);
+      assert.throws(() => resolveTrustProxySetting('invalid', prodEnv), /TRUST_PROXY/);
+      assert.throws(() => resolveTrustProxySetting('6', prodEnv), /TRUST_PROXY/);
+      assert.throws(() => resolveTrustProxySetting('-1', prodEnv), /TRUST_PROXY/);
+    });
+
+    it('1c. leadLimiter returns bilingual redirect 302 and JSON 429 based on /en prefix', () => {
+      const probeScript = `
+        import http from 'node:http';
+        import express from 'express';
+        import { leadLimiter } from './middleware/rateLimiter.js';
+        const mini = express();
+        const router = express.Router();
+        router.post('/contact', leadLimiter, (_req, res) => res.status(200).json({ ok: true }));
+        mini.use(['/en', '/'], router);
+        const srv = http.createServer(mini);
+        srv.listen(0, '127.0.0.1', async () => {
+          const base = 'http://127.0.0.1:' + srv.address().port;
+          const warm = [];
+          for (let i = 0; i < 3; i += 1) {
+            const r = await fetch(base + '/contact', { method: 'POST' });
+            warm.push(r.status);
+          }
+          const enRedirect = await fetch(base + '/en/contact', { method: 'POST', redirect: 'manual' });
+          const enJson = await fetch(base + '/en/contact', { method: 'POST', headers: { Accept: 'application/json' } });
+          const idRedirect = await fetch(base + '/contact', { method: 'POST', redirect: 'manual' });
+          const idJson = await fetch(base + '/contact', { method: 'POST', headers: { Accept: 'application/json' } });
+          const out = {
+            warm,
+            enRedirect: { status: enRedirect.status, location: enRedirect.headers.get('location') },
+            enJson: { status: enJson.status, body: await enJson.json() },
+            idRedirect: { status: idRedirect.status, location: idRedirect.headers.get('location') },
+            idJson: { status: idJson.status, body: await idJson.json() }
+          };
+          srv.closeAllConnections?.();
+          srv.close();
+          console.log(JSON.stringify(out));
+          process.exit(0);
+        });
+      `;
+
+      const run = spawnSync(process.execPath, ['--input-type=module', '-e', probeScript], {
+        cwd: ROOT_DIR,
+        env: { ...process.env, NODE_ENV: 'development' },
+        encoding: 'utf8',
+        timeout: 25000
+      });
+      assert.equal(run.status, 0, run.stderr);
+      const res = JSON.parse(run.stdout.trim());
+
+      assert.deepEqual(res.warm, [200, 200, 200]);
+      assert.deepEqual(res.enRedirect, { status: 302, location: '/en/contact?error=rate_limited' });
+      assert.equal(res.enJson.status, 429);
+      assert.equal(res.enJson.body.success, false);
+      assert.equal(res.enJson.body.error, 'Too many requests. Please wait 10 minutes before trying again.');
+
+      assert.deepEqual(res.idRedirect, { status: 302, location: '/contact?error=rate_limited' });
+      assert.equal(res.idJson.status, 429);
+      assert.equal(res.idJson.body.success, false);
+      assert.equal(res.idJson.body.error, 'Terlalu banyak permintaan terkirim. Mohon tunggu 10 menit sebelum mengirim kembali.');
     });
 
     it('1b. createGeneralLimiter returns HTTP 429 when limit exceeded and generalLimiter skips in test env', async () => {

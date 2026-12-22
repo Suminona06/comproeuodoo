@@ -268,18 +268,40 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
   const strongB = 'euodoo_prod_cookie_secret_1a2b3c4d5e6f708192a3b4c5d6e7f8';
   const bootCode = "import './app.js';";
 
-  const emptyJwt = runInlineNode(bootCode, { NODE_ENV: 'production', JWT_SECRET: '', COOKIE_SECRET: strongB });
+  const emptyJwt = runInlineNode(bootCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: '',
+    COOKIE_SECRET: strongB,
+    TRUST_PROXY: '1'
+  });
   assert.notEqual(emptyJwt.status, 0, 'Production boot must fail on empty JWT_SECRET');
 
   const placeholderJwt = runInlineNode(bootCode, {
     NODE_ENV: 'production',
     JWT_SECRET: 'super_secret_jwt_key_change_in_production_min_32_chars',
-    COOKIE_SECRET: strongB
+    COOKIE_SECRET: strongB,
+    TRUST_PROXY: '1'
   });
   assert.notEqual(placeholderJwt.status, 0, 'Production boot must fail on example placeholder JWT_SECRET');
 
-  const shortCookie = runInlineNode(bootCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: 'too_short' });
+  const shortCookie = runInlineNode(bootCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: strongA,
+    COOKIE_SECRET: 'too_short',
+    TRUST_PROXY: '1'
+  });
   assert.notEqual(shortCookie.status, 0, 'Production boot must fail on weak COOKIE_SECRET');
+
+  for (const badProxy of ['', '9', 'abc']) {
+    const badProxyBoot = runInlineNode(bootCode, {
+      NODE_ENV: 'production',
+      JWT_SECRET: strongA,
+      COOKIE_SECRET: strongB,
+      TRUST_PROXY: badProxy
+    });
+    assert.notEqual(badProxyBoot.status, 0, `Production boot must fail on TRUST_PROXY="${badProxy}"`);
+    assert.match(badProxyBoot.stderr, /TRUST_PROXY/);
+  }
 
   assert.throws(() => validateProductionSecrets({ NODE_ENV: 'production' }), /JWT_SECRET/);
   assert.throws(
@@ -288,7 +310,12 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
   );
 
   const validProdCode = "import './app.js'; import { closeSessionStore } from './config/session.js'; import { pool } from './config/database.js'; await closeSessionStore(); await pool.end(); process.exit(0);";
-  const validProd = runInlineNode(validProdCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: strongB });
+  const validProd = runInlineNode(validProdCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: strongA,
+    COOKIE_SECRET: strongB,
+    TRUST_PROXY: '1'
+  });
   assert.equal(validProd.status, 0, `Production boot failed with strong secrets: ${validProd.stderr}`);
 });
 

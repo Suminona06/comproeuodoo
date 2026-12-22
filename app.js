@@ -22,6 +22,7 @@ import { safeJsonForHtml } from './utils/sanitizer.js';
 import { stripLocalePrefix } from './utils/localeUrl.js';
 
 validateProductionSecrets();
+const trustProxySetting = resolveTrustProxySetting(process.env.TRUST_PROXY, process.env);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,7 +34,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Trust proxy for Cloudflare / cPanel / Nginx reverse proxy
-app.set('trust proxy', resolveTrustProxySetting(process.env.TRUST_PROXY));
+app.set('trust proxy', trustProxySetting);
 
 const isDev = process.env.NODE_ENV !== 'production';
 
