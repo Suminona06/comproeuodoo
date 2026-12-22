@@ -9,8 +9,7 @@ const DISALLOWED_SECRETS = new Set([
   'euodoo_default_fallback_secret_change_in_prod'
 ]);
 
-// Ephemeral per-process secrets for non-production runs that omit .env keys.
-const EPHEMERAL_JWT_SECRET = crypto.randomBytes(32).toString('hex');
+// Ephemeral per-process secret for non-production runs that omit .env keys.
 const EPHEMERAL_COOKIE_SECRET = crypto.randomBytes(32).toString('hex');
 
 function assertStrongProdSecret(name, value) {
@@ -27,20 +26,10 @@ function assertStrongProdSecret(name, value) {
  */
 export function validateProductionSecrets(env = process.env) {
   if (env.NODE_ENV !== 'production') return;
-  assertStrongProdSecret('JWT_SECRET', env.JWT_SECRET);
   assertStrongProdSecret('COOKIE_SECRET', env.COOKIE_SECRET);
   if (env.SESSION_SECRET !== undefined && env.SESSION_SECRET !== '') {
     assertStrongProdSecret('SESSION_SECRET', env.SESSION_SECRET);
   }
-}
-
-/**
- * Resolve JWT signing secret (enforces strong secret in production).
- * @returns {string}
- */
-export function getJwtSecret() {
-  validateProductionSecrets();
-  return process.env.JWT_SECRET || EPHEMERAL_JWT_SECRET;
 }
 
 /**

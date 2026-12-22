@@ -5,7 +5,6 @@ import { closeSessionStore } from '../config/session.js';
 import {
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
-  buildSessionCookieOptions,
   buildSessionClearCookieOptions,
   revokeUserSessions,
   validateLoginInput,
@@ -261,7 +260,6 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       assert.equal(res.token, undefined);
       assert.equal(res.cookieOptions, undefined);
       assert.equal(hashedInput, `HASHED:${spacedValid}`);
-      assert.equal(buildSessionCookieOptions({ NODE_ENV: 'production' }).secure, true);
       assert.deepEqual(buildSessionClearCookieOptions({ NODE_ENV: 'production' }), {
         path: '/',
         httpOnly: true,

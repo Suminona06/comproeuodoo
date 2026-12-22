@@ -16,7 +16,9 @@ if (!process.env.NODE_ENV) {
 const { default: app } = await import('../app.js');
 const { pool } = await import('../config/database.js');
 const { closeSessionStore } = await import('../config/session.js');
-const { validateProductionSecrets } = await import('../config/secrets.js');
+const secretsModule = await import('../config/secrets.js');
+const { validateProductionSecrets } = secretsModule;
+const authServiceModule = await import('../services/authService.js');
 const { default: storage } = await import('../config/storage.js');
 const { default: sanitizer } = await import('../utils/sanitizer.js');
 const { verifyTurnstileToken } = await import('../utils/turnstileVerifier.js');
@@ -257,48 +259,42 @@ test('4. Turnstile verifier fails closed on missing/dummy secret in production a
   }
 });
 
-test('5. Hardcoded dev secret fallbacks removed and production boot rejects missing/weak secrets', () => {
+test('5. Hardcoded dev secret fallbacks removed, legacy JWT exports gone, and production boot enforces COOKIE_SECRET/SESSION_SECRET/TRUST_PROXY', () => {
   for (const rel of ['app.js', 'middleware/authMiddleware.js', 'controllers/admin/authController.js']) {
     const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
     assert.equal(content.includes('euodoo_jwt_secret_dev'), false, `${rel} retains hardcoded JWT fallback`);
     assert.equal(content.includes('euodoo_cookie_secret_dev'), false, `${rel} retains hardcoded cookie fallback`);
   }
 
-  const strongA = 'euodoo_prod_jwt_secret_9d8f7a6c5e4b3a210987654321abcdef';
+  assert.equal('getJwtSecret' in secretsModule, false, 'config/secrets.js must not export getJwtSecret');
+  assert.equal('signAdminSessionToken' in authServiceModule, false, 'services/authService.js must not export signAdminSessionToken');
+  assert.equal('buildSessionCookieOptions' in authServiceModule, false, 'services/authService.js must not export buildSessionCookieOptions');
+  assert.equal('signAdminSessionToken' in authServiceModule.default, false, 'authService default export must not include signAdminSessionToken');
+  assert.equal('buildSessionCookieOptions' in authServiceModule.default, false, 'authService default export must not include buildSessionCookieOptions');
+
   const strongB = 'euodoo_prod_cookie_secret_1a2b3c4d5e6f708192a3b4c5d6e7f8';
   const strongC = 'euodoo_prod_session_secret_5f4e3d2c1b0a9876543210fedcba';
   const bootCode = "import './app.js';";
 
-  const emptyJwt = runInlineNode(bootCode, {
-    NODE_ENV: 'production',
-    JWT_SECRET: '',
-    COOKIE_SECRET: strongB,
-    TRUST_PROXY: '1'
-  });
-  assert.notEqual(emptyJwt.status, 0, 'Production boot must fail on empty JWT_SECRET');
-
-  const placeholderJwt = runInlineNode(bootCode, {
-    NODE_ENV: 'production',
-    JWT_SECRET: 'super_secret_jwt_key_change_in_production_min_32_chars',
-    COOKIE_SECRET: strongB,
-    TRUST_PROXY: '1'
-  });
-  assert.notEqual(placeholderJwt.status, 0, 'Production boot must fail on example placeholder JWT_SECRET');
-
   const shortCookie = runInlineNode(bootCode, {
     NODE_ENV: 'production',
-    JWT_SECRET: strongA,
     COOKIE_SECRET: 'too_short',
     TRUST_PROXY: '1'
   });
   assert.notEqual(shortCookie.status, 0, 'Production boot must fail on weak COOKIE_SECRET');
+
+  const emptyCookie = runInlineNode(bootCode, {
+    NODE_ENV: 'production',
+    COOKIE_SECRET: '',
+    TRUST_PROXY: '1'
+  });
+  assert.notEqual(emptyCookie.status, 0, 'Production boot must fail on empty COOKIE_SECRET');
 
   const weakSessionValues = ['test123', '   ', 'super_secret_cookie_key_change_in_production'];
   for (const badSession of weakSessionValues) {
     assert.throws(
       () => validateProductionSecrets({
         NODE_ENV: 'production',
-        JWT_SECRET: strongA,
         COOKIE_SECRET: strongB,
         SESSION_SECRET: badSession
       }),
@@ -307,7 +303,6 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
     );
     const badSessionBoot = runInlineNode(bootCode, {
       NODE_ENV: 'production',
-      JWT_SECRET: strongA,
       COOKIE_SECRET: strongB,
       SESSION_SECRET: badSession,
       TRUST_PROXY: '1'
@@ -319,7 +314,6 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
   for (const badProxy of ['', '9', 'abc']) {
     const badProxyBoot = runInlineNode(bootCode, {
       NODE_ENV: 'production',
-      JWT_SECRET: strongA,
       COOKIE_SECRET: strongB,
       TRUST_PROXY: badProxy
     });
@@ -327,30 +321,30 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
     assert.match(badProxyBoot.stderr, /TRUST_PROXY/);
   }
 
-  assert.throws(() => validateProductionSecrets({ NODE_ENV: 'production' }), /JWT_SECRET/);
-  assert.throws(
-    () => validateProductionSecrets({ NODE_ENV: 'production', JWT_SECRET: strongA }),
-    /COOKIE_SECRET/
+  assert.throws(() => validateProductionSecrets({ NODE_ENV: 'production' }), /COOKIE_SECRET/);
+  assert.doesNotThrow(
+    () => validateProductionSecrets({ NODE_ENV: 'production', COOKIE_SECRET: strongB }),
+    'validateProductionSecrets must succeed in production without JWT_SECRET'
   );
 
   const validProdCode = "import './app.js'; import { closeSessionStore } from './config/session.js'; import { pool } from './config/database.js'; await closeSessionStore(); await pool.end(); process.exit(0);";
   const validProd = runInlineNode(validProdCode, {
     NODE_ENV: 'production',
-    JWT_SECRET: strongA,
+    JWT_SECRET: '',
     COOKIE_SECRET: strongB,
     SESSION_SECRET: '',
     TRUST_PROXY: '1'
   });
-  assert.equal(validProd.status, 0, `Production boot failed with empty SESSION_SECRET fallback: ${validProd.stderr}`);
+  assert.equal(validProd.status, 0, `Production boot failed without JWT_SECRET and empty SESSION_SECRET fallback: ${validProd.stderr}`);
 
   const validProdWithSession = runInlineNode(validProdCode, {
     NODE_ENV: 'production',
-    JWT_SECRET: strongA,
+    JWT_SECRET: '',
     COOKIE_SECRET: strongB,
     SESSION_SECRET: strongC,
     TRUST_PROXY: '1'
   });
-  assert.equal(validProdWithSession.status, 0, `Production boot failed with strong SESSION_SECRET: ${validProdWithSession.stderr}`);
+  assert.equal(validProdWithSession.status, 0, `Production boot failed without JWT_SECRET and strong SESSION_SECRET: ${validProdWithSession.stderr}`);
 });
 
 test('6. Open redirect via Referrer header on /lang/:code is blocked', async () => {

@@ -1,9 +1,7 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import userModel from '../models/userModel.js';
 import sessionModel from '../models/sessionModel.js';
 import { buildSessionClearCookieOptions } from '../config/session.js';
-import { getJwtSecret } from '../config/secrets.js';
 import { BCRYPT_SALT_ROUNDS } from '../config/constants.js';
 import logger from '../utils/logger.js';
 import { MIN_PASSWORD_LENGTH, parseWithSchema } from '../validators/commonSchemas.js';
@@ -11,7 +9,6 @@ import { loginSchema, changePasswordSchema } from '../validators/authUserSchemas
 
 export const MAX_FAILED_ATTEMPTS = 5;
 export { MIN_PASSWORD_LENGTH };
-const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const LOCK_DURATION_MINUTES = 15;
 export const DUMMY_PASSWORD_HASH = '$2a$12$Y2vjbeh1x.pweS4RrHinRu9A3LdL9cpzgt4YGeMlBQH2QPbRLEqc2';
@@ -35,30 +32,6 @@ export { buildSessionClearCookieOptions };
 export async function revokeUserSessions(userId, excludeSessionId = null, deps = {}) {
   const sessions = deps.sessionModel || sessionModel;
   return await sessions.deleteByUserId(userId, excludeSessionId);
-}
-
-export function buildSessionCookieOptions(env = process.env) {
-  return {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: SESSION_MAX_AGE_MS
-  };
-}
-
-export function signAdminSessionToken(user, deps = {}) {
-  const jwtLib = deps.jwt || jwt;
-  const secretResolver = deps.getJwtSecret || getJwtSecret;
-  const env = deps.env || process.env;
-  const payload = {
-    id: user.id,
-    email: user.email,
-    name: user.full_name || user.name,
-    role: user.role
-  };
-  return jwtLib.sign(payload, secretResolver(), {
-    expiresIn: env.JWT_EXPIRES_IN || '1h'
-  });
 }
 
 export function validateLoginInput(rawBody) {
@@ -226,8 +199,6 @@ export default {
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
   buildSessionClearCookieOptions,
-  buildSessionCookieOptions,
-  signAdminSessionToken,
   revokeUserSessions,
   validateLoginInput,
   validatePasswordChangeInput,
