@@ -454,8 +454,10 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
     it('3c. resolveBaseUrl and productController.detail reject spoofed Host headers', async () => {
       const prevBase = process.env.APP_BASE_URL;
       const origFindBySlug = productModel.findBySlug;
+      const origFindRedirect = slugRedirectModel.findRedirect;
       delete process.env.APP_BASE_URL;
       productModel.findBySlug = async () => null;
+      slugRedirectModel.findRedirect = async () => null;
       try {
         const safeBase = resolveBaseUrl({
           protocol: 'http',
@@ -478,6 +480,7 @@ describe('Public Services & Thin Controllers Unit Tests (T-369..T-373)', () => {
         assert.equal(rendered.view, 'public/404');
       } finally {
         productModel.findBySlug = origFindBySlug;
+        slugRedirectModel.findRedirect = origFindRedirect;
         if (prevBase !== undefined) process.env.APP_BASE_URL = prevBase;
       }
     });

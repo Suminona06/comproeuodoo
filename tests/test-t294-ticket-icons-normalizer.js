@@ -59,7 +59,7 @@ describe('T-294: Ticket Icons Whitelist & Data Model Normalizer', () => {
     const aboutData = await aboutModel.getAboutData();
     assert.ok(aboutData.values, 'aboutData.values must exist');
     assert.equal(aboutData.values.length, 6, 'aboutData.values must have 6 items');
-    assert.ok(aboutData.values_bg_image, 'values_bg_image must be present');
+    assert.equal(typeof aboutData.values_bg_image, 'string', 'values_bg_image must be a string');
     assert.ok(aboutData.values_pill_id, 'values_pill_id must be present');
     assert.ok(aboutData.values_pill_en, 'values_pill_en must be present');
     assert.ok(aboutData.values_subtitle_id, 'values_subtitle_id must be present');

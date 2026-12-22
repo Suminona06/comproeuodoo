@@ -611,6 +611,7 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
         {
           productModel: {
             async findById() { return { id: 11, name_id: 'Produk Aman', image_url: sharedUrl }; },
+            async isSlugTaken() { return false; },
             async update() { return true; }
           },
           mediaModel: { async isRegisteredByUrl(u) { return u === sharedUrl; }, async checkUsage() { return []; } },
@@ -668,14 +669,17 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       );
 
       const updates = {};
-      await applyFaviconUpdates(
-        updates,
-        { site_favicon: '/uploads/settings/source.png' },
-        {},
-        {
-          settingModel: { async getAll() { return {}; } },
-          generateFaviconSet: async () => { throw new Error('Sharp failed'); }
-        }
+      await assert.rejects(
+        () => applyFaviconUpdates(
+          updates,
+          { site_favicon: '/uploads/settings/source.png' },
+          {},
+          {
+            settingModel: { async getAll() { return {}; } },
+            generateFaviconSet: async () => { throw new Error('Sharp failed'); }
+          }
+        ),
+        SettingValidationError
       );
       assert.equal(Object.hasOwn(updates, 'site_favicon'), false);
       assert.equal(Object.hasOwn(updates, 'site_favicon_source'), false);
@@ -728,7 +732,8 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       };
       const html = ejs.render(tpl, {
         product: { id: 99, size_table: payloadTable },
-        productsList: []
+        productsList: [],
+        t: (key) => key
       });
 
       assert.equal(html.includes('<img src=x'), false, 'Rendered HTML must not contain unescaped <img>');
