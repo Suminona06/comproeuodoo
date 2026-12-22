@@ -31,7 +31,7 @@
 | **Public Footer** | ACTIVE | 2026-12-09 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
 | **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-17 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
-| **Admin Auth & Storage Security** | ACTIVE | 2026-12-17 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
+| **Admin Auth & Storage Security** | ACTIVE | 2026-12-22 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
 | **Admin Products & RFQ** | ACTIVE | 2026-12-19 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-products-rfq.md](tech/admin-products-rfq.md) | `controllers/admin/productController.js`, `controllers/admin/inquiryController.js`, `services/inquiryService.js` |
 | **Admin Product Editors** | ACTIVE | 2026-12-19 | [prd/admin-products-rfq.md](prd/admin-products-rfq.md) | [tech/admin-product-editors.md](tech/admin-product-editors.md) | `views/admin/products/partials/*.ejs`, `public/js/admin-editor-bulk.js`, `public/js/admin-size-table.js`, `public/css/admin/page-product-editors.css` |
 | **Admin UI, Buttons, Pagination & Validation** | ACTIVE | 2026-12-17 | [prd/admin-ui.md](prd/admin-ui.md) | [tech/admin-ui.md](tech/admin-ui.md) | `public/css/admin/buttons.css`, `public/css/admin/pagination.css`, `public/js/pagination.js`, `public/js/admin-form-validation.js` |
@@ -41,8 +41,8 @@
 | **Admin UI: Tabs & Bulk Actions** | ACTIVE | 2026-12-17 | [prd/admin-ui-tabs-bulk.md](prd/admin-ui-tabs-bulk.md) | [tech/admin-ui-tabs-bulk.md](tech/admin-ui-tabs-bulk.md) | `public/css/admin/tabs-toggles.css`, `public/css/admin/tables-badges.css`, `public/js/admin-bulk-delete.js`, `utils/bulkIdsHelper.js` |
 | **Media Library** | ACTIVE | 2026-12-18 | [prd/media-library.md](prd/media-library.md) | [tech/media-library.md](tech/media-library.md) | `views/admin/media/`, `controllers/admin/mediaController.js`, `services/mediaService.js` |
 | **Media Library — Universal Picker** | ACTIVE | 2026-11-21 | [prd/media-library.md](prd/media-library.md) | [tech/media-picker.md](tech/media-picker.md) | `views/partials/media-picker-modal.ejs`, `public/js/media-picker.js`, `public/js/admin-media.js` |
-| **SEO & Security** | ACTIVE | 2026-12-17 | [prd/seo-security.md](prd/seo-security.md) | [tech/seo-security.md](tech/seo-security.md) | `middleware/seoMiddleware.js`, `utils/sitemapGenerator.js` |
-| **SEO Security (CSP & CSRF)** | ACTIVE | 2026-12-17 | [prd/seo-security.md](prd/seo-security.md) | [tech/security-csp-csrf.md](tech/security-csp-csrf.md) | `app.js`, `middleware/csrfMiddleware.js`, `routes/adminRoutes.js` |
+| **SEO & Security** | ACTIVE | 2026-12-22 | [prd/seo-security.md](prd/seo-security.md) | [tech/seo-security.md](tech/seo-security.md) | `middleware/seoMiddleware.js`, `utils/sitemapGenerator.js` |
+| **SEO Security (CSP & CSRF)** | ACTIVE | 2026-12-22 | [prd/seo-security.md](prd/seo-security.md) | [tech/security-csp-csrf.md](tech/security-csp-csrf.md) | `app.js`, `middleware/csrfMiddleware.js`, `routes/adminRoutes.js` |
 | **SEO Structured Data (JSON-LD)** | ACTIVE | 2026-12-14 | [prd/seo-security.md](prd/seo-security.md) | [tech/seo-structured-data.md](tech/seo-structured-data.md) | `utils/seoSchemaBuilder.js`, `middleware/seoMiddleware.js`, `views/public/news-detail.ejs`, `views/public/product-detail.ejs` |
 | **Site Settings** | ACTIVE | 2026-12-18 | [prd/settings.md](prd/settings.md) | [tech/settings.md](tech/settings.md) | `controllers/admin/settingController.js`, `controllers/admin/contactCmsController.js`, `services/settingService.js`, `utils/contactIcons.js` |
 | **Site Settings Footer** | ACTIVE | 2026-12-07 | [prd/settings.md](prd/settings.md) | [tech/settings-footer.md](tech/settings-footer.md) | `services/settingService.js`, `views/admin/settings/partials/footer-content-card.ejs`, `public/js/admin-settings.js` |
@@ -52,7 +52,7 @@
 | **SEO Readability & Link Audit (Fase 2)** | ACTIVE | 2026-12-14 | [prd/seo-analyzer.md](prd/seo-analyzer.md) | [tech/seo-readability.md](tech/seo-readability.md) | `utils/seoReadabilityAnalyzer.js`, `utils/seoDistributionLinksChecks.js`, `public/js/admin-seo-analyzer.js`, `public/css/admin/seo-panel.css` |
 | **Code Conventions & Standards** | ACTIVE | 2026-11-26 | - | [tech/conventions.md](tech/conventions.md) | `views/`, `controllers/`, `services/` |
 | **Code Conventions — Linting & Strict** | ACTIVE | 2026-12-04 | - | [tech/conventions-lint.md](tech/conventions-lint.md) | `eslint.config.js`, `scripts/lint-views.js`, `scripts/lint-i18n.js` |
-| **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-18 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
+| **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-22 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung
 - `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close); `tasks/`: File detail task aktif (`T-xxx.md`).

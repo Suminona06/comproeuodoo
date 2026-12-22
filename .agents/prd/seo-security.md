@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-22 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, middleware/rateLimiter.js, utils/seoSchemaBuilder.js, utils/sitemapGenerator.js
 
 # PRD: Modul SEO & Keamanan (SEO & Security)
 
@@ -43,7 +43,7 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 ### Proteksi Keamanan Aplikasi
 - **Cross-Site Request Forgery (CSRF):** Validasi token CSRF konstan-waktu (`timingSafeEqual`) pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`) melalui field body `_csrf` atau header `X-CSRF-Token` tanpa dukungan parameter query string `?_csrf=`.
 - **Content Security Policy (CSP):** Penegakan CSP Helmet ketat tanpa `'unsafe-inline'` pada `scriptSrc` maupun `scriptSrcAttr` di seluruh halaman publik dan admin.
-- **Rate Limiting (`FR-51`):** Login Admin maks 5 gagal/IP/15 mnt; Form Kontak/RFQ maks 3/IP/10 mnt (redirect/JSON 429 sadar prefiks `/en` sesuai `FR-44` `[PENDING T-641]`); rute publik (`/products?search=...`, `/news?search=...`) dibatasi `generalLimiter` 120 req/mnt tanpa aset statis, memakai `MemoryStore` (Passenger 1 worker) & `TRUST_PROXY` eksplisit di produksi (fail-fast bila kosong/invalid; non-prod `false` `[PENDING T-641]`).
+- **Rate Limiting (`FR-51`):** Login Admin maks 5 gagal/IP/15 mnt; Form Kontak/RFQ maks 3/IP/10 mnt (redirect/JSON 429 sadar prefiks `/en` sesuai `FR-44`); rute publik (`/products?search=...`, `/news?search=...`) dibatasi `generalLimiter` 120 req/mnt tanpa aset statis, memakai `MemoryStore` (Passenger 1 worker) & `TRUST_PROXY` eksplisit di produksi (fail-fast bila kosong/invalid; non-prod `false`).
 - **Validasi Skema & Masking Error Admin (`FR-52`):** Endpoint kritis (`login`, `users`, `contact`, `settings`, `posts`, `products`) wajib lolos validasi skema terpusat (tipe, panjang, sandi <= 72 byte UTF-8, URL bebas `javascript:`/`data:`/`//`); seluruh controller admin me-masking `err.message` internal sambil mempertahankan pesan validasi bisnis terkendali.
 - **Cloudflare Turnstile CAPTCHA:** Verifikasi token interaktif tak kasat mata (*invisible CAPTCHA*) pada pengiriman formulir kontak publik.
 - **Sanitasi HTML Anti-XSS:** Pembersihan kode berbahaya pada seluruh input teks dan konten rich text editor TinyMCE, baik saat simpan maupun saat baca (`news-detail`, `product-detail`).
