@@ -10,7 +10,7 @@ Website profil perusahaan manufaktur plastik presisi dan sistem Content Manageme
 - **Web Framework:** Express 4.19 (ES Modules)
 - **Templating Engine:** EJS (Server-Side Rendering)
 - **Database:** MySQL 8.0+ / MariaDB 10.5+ dengan Connection Pooling (`mysql2/promise`)
-- **Autentikasi CMS:** JSON Web Token (JWT) tersimpan di HttpOnly Cookie + Double-Submit Cookie CSRF Protection
+- **Autentikasi CMS:** Sesi server-side (`express-session` + MySQL `sessions`) dengan HttpOnly Cookie + Double-Submit Cookie CSRF Protection
 - **Media Processing:** Multer + Sharp (otomatis konversi ke format WebP terkompresi)
 - **Email Service:** Nodemailer (SMTP terintegrasi untuk notifikasi RFQ)
 - **Styling:** Vanilla CSS murni dengan Design System Tokens ([Design/DESIGN.md](file:///home/itpc/Euodoo/Design/DESIGN.md))
@@ -129,8 +129,9 @@ node tests/test-admin-crud.js
    - `DB_USER` = `username_cpanel`
    - `DB_PASSWORD` = `password_database_cpanel`
    - `DB_NAME` = `username_euodoo_db`
-   - `JWT_SECRET` = `(string acak minimal 32 karakter)`
-   - `COOKIE_SECRET` = `(string acak)`
+   - `COOKIE_SECRET` = `(string acak unik minimal 32 karakter)`
+   - `SESSION_SECRET` = `(opsional; bila diisi wajib string acak unik minimal 32 karakter, fallback ke COOKIE_SECRET)`
+   - `TRUST_PROXY` = `(wajib eksplisit di produksi: 0/false tanpa proxy, 1..5 untuk reverse proxy, 2 untuk Cloudflare + cPanel)`
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` untuk notifikasi email.
 4. **Instal Dependensi & Migrasi di Terminal cPanel:**
    ```bash
@@ -169,7 +170,7 @@ Euodoo/
 │   └── public/           # Controller Beranda, Produk, SEO, dan Kontak
 ├── database/             # Skrip Migrasi SQL dan Data Seeder
 ├── locales/              # Kamus Dwibahasa id.json dan en.json
-├── middleware/           # Auth JWT, Rate Limiting, CSRF, Multer & i18n
+├── middleware/           # Auth Session, Rate Limiting, CSRF, Multer & i18n
 ├── models/               # Model Database Abstraksi CRUD (MySQL2)
 ├── public/               # Asset Statis (CSS Tokens, JS, Images, Uploads)
 ├── routes/               # Deklarasi Rute Admin dan Publik

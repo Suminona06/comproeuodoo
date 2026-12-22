@@ -7,7 +7,38 @@ import { localizePath } from '../utils/localeUrl.js';
 export const ALLOWED_SOURCE_TYPES = new Set(['page', 'product', 'post']);
 
 const DEFAULT_COMPANY_NAME = 'PT Euodoo Plastic';
+const MAX_CANDIDATE_ROWS = 50;
 const SLOT_SET = new Set(SEO_PAGE_SLOTS.map((item) => item.slot));
+
+const LANG_COLUMNS = {
+  id: { metaTitle: 'meta_title_id', focusKw: 'focus_keyphrase_id', product: 'name_id', post: 'title_id' },
+  en: { metaTitle: 'meta_title_en', focusKw: 'focus_keyphrase_en', product: 'name_en', post: 'title_en' }
+};
+
+const TABLE_SPECS = {
+  product: {
+    sourceType: 'product',
+    table: 'products',
+    select: 'id, slug, name_id, name_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, is_active, status',
+    statusFilter: "status = 'published' AND is_active = 1",
+    requireActive: true,
+    idField: 'name_id',
+    enField: 'name_en',
+    fallbackPrefix: 'Product #',
+    publicPrefix: '/products/'
+  },
+  post: {
+    sourceType: 'post',
+    table: 'posts',
+    select: 'id, slug, title_id, title_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, status',
+    statusFilter: "status = 'published'",
+    requireActive: false,
+    idField: 'title_id',
+    enField: 'title_en',
+    fallbackPrefix: 'Post #',
+    publicPrefix: '/news/'
+  }
+};
 
 const ADMIN_EDIT_RULES = {
   page: { roles: new Set(['superadmin']), buildUrl: () => '/admin/seo-settings' },
@@ -152,14 +183,6 @@ function pickEntityLocalizedField(row, lang, enKey, idKey) {
   return lang === 'en' ? (row[enKey] || row[idKey]) : row[idKey];
 }
 
-function resolveEntityStatus(row) {
-  const status = String(row?.status || '').trim().toLowerCase();
-  if (status === 'draft') return 'draft';
-  if (Number(row?.is_active ?? 1) === 0) return 'inactive';
-  if (status && status !== 'published') return 'inactive';
-  return 'published';
-}
-
 function mapEntityCandidate(row, lang, companyName, userRole, spec) {
   const entityName = cleanComparable(pickEntityLocalizedField(row, lang, spec.enField, spec.idField));
   const customTitle = cleanComparable(lang === 'en' ? row.meta_title_en : row.meta_title_id);
@@ -173,19 +196,13 @@ function mapEntityCandidate(row, lang, companyName, userRole, spec) {
     label: entityName || `${spec.fallbackPrefix}${row.id}`,
     publicPath: localizePath(`${spec.publicPrefix}${row.slug || row.id}`, lang),
     adminEditUrl: resolveAdminEditUrl(spec.sourceType, row.id, userRole),
-    entityStatus: resolveEntityStatus(row),
+    entityStatus: 'published',
     titleKey: normalizeCompareKey(effectiveTitle),
     focusKey: normalizeCompareKey(focusRaw)
   };
 }
 
-function buildProductCandidates(rows, lang, companyName, userRole) {
-  const spec = { sourceType: 'product', idField: 'name_id', enField: 'name_en', fallbackPrefix: 'Product #', publicPrefix: '/products/' };
-  return (rows || []).map((row) => mapEntityCandidate(row, lang, companyName, userRole, spec));
-}
-
-function buildPostCandidates(rows, lang, companyName, userRole) {
-  const spec = { sourceType: 'post', idField: 'title_id', enField: 'title_en', fallbackPrefix: 'Post #', publicPrefix: '/news/' };
+function buildEntityCandidates(rows, lang, companyName, userRole, spec) {
   return (rows || []).map((row) => mapEntityCandidate(row, lang, companyName, userRole, spec));
 }
 
@@ -222,43 +239,95 @@ function loadSettingsData(deps) {
   return (deps.settingModel || settingModel).getAll();
 }
 
-function loadTableRows(overrideRows, queryFn, sql) {
-  return Array.isArray(overrideRows) ? Promise.resolve(overrideRows) : queryFn(sql);
+function extractBaseHeadingKey(titleKey, companyName) {
+  if (!titleKey) return '';
+  const normalizedCompany = normalizeCompareKey(companyName);
+  if (!normalizedCompany) return '';
+  const suffix = ` | ${normalizedCompany}`;
+  if (!titleKey.endsWith(suffix)) return '';
+  return titleKey.slice(0, -suffix.length).trim();
 }
 
-async function loadCannibalizationData(deps) {
+function buildMatchClauses(lang, spec, target, baseHeadingKey) {
+  const cols = LANG_COLUMNS[lang];
+  const clauses = [];
+  const params = [];
+
+  if (target.titleKey) {
+    clauses.push(`LOWER(TRIM(${cols.metaTitle})) = ?`);
+    params.push(target.titleKey);
+  }
+  if (baseHeadingKey) {
+    const col = cols[spec.sourceType];
+    const fallbackCol = LANG_COLUMNS.id[spec.sourceType];
+    const headingExpr = lang === 'en' ? `COALESCE(NULLIF(TRIM(${col}), ''), ${fallbackCol})` : col;
+    clauses.push(`((${cols.metaTitle} IS NULL OR TRIM(${cols.metaTitle}) = '') AND LOWER(TRIM(${headingExpr})) = ?)`);
+    params.push(baseHeadingKey);
+  }
+  if (target.focusKey) {
+    clauses.push(`LOWER(TRIM(${cols.focusKw})) = ?`);
+    params.push(target.focusKey);
+  }
+  return { clauses, params };
+}
+
+function buildEntityQuery(spec, norm, target, baseHeadingKey) {
+  const { clauses, params } = buildMatchClauses(norm.lang, spec, target, baseHeadingKey);
+  const whereParts = [spec.statusFilter];
+
+  if (norm.sourceType === spec.sourceType && norm.entityId) {
+    whereParts.push('id != ?');
+    params.unshift(norm.entityId);
+  }
+  whereParts.push(`(${clauses.join(' OR ')})`);
+  params.push(MAX_CANDIDATE_ROWS);
+
+  return {
+    sql: `SELECT ${spec.select} FROM ${spec.table} WHERE ${whereParts.join(' AND ')} LIMIT ?`,
+    params
+  };
+}
+
+function isPublishedEntity(row, requireActive) {
+  const isPublished = String(row?.status || '').trim().toLowerCase() === 'published';
+  if (!isPublished) return false;
+  return requireActive ? Number(row?.is_active) === 1 : true;
+}
+
+function loadEntityRows(overrideRows, queryFn, spec, norm, target, baseHeadingKey) {
+  if (Array.isArray(overrideRows)) {
+    return Promise.resolve(overrideRows.filter((row) => isPublishedEntity(row, spec.requireActive)));
+  }
+  const { sql, params } = buildEntityQuery(spec, norm, target, baseHeadingKey);
+  return queryFn(sql, params);
+}
+
+async function loadCannibalizationData(deps, norm, target, baseHeadingKey) {
   const queryFn = deps.query || query;
-  const [settings, products, posts] = await Promise.all([
-    loadSettingsData(deps),
-    loadTableRows(
-      deps.products,
-      queryFn,
-      'SELECT id, slug, name_id, name_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, is_active, status FROM products'
-    ),
-    loadTableRows(
-      deps.posts,
-      queryFn,
-      'SELECT id, slug, title_id, title_en, meta_title_id, meta_title_en, focus_keyphrase_id, focus_keyphrase_en, status FROM posts'
-    )
+  const [products, posts] = await Promise.all([
+    loadEntityRows(deps.products, queryFn, TABLE_SPECS.product, norm, target, baseHeadingKey),
+    loadEntityRows(deps.posts, queryFn, TABLE_SPECS.post, norm, target, baseHeadingKey)
   ]);
-  return { settings: settings || {}, products: products || [], posts: posts || [] };
+  return { products: products || [], posts: posts || [] };
 }
 
 /**
  * Check exact (trimmed, case-insensitive) SEO title and focus keyphrase conflicts
- * across the 5 static pages, active products, and published posts for a single language.
+ * across the 5 static pages, active published products, and published posts for a single language.
  */
 export async function checkSeoCannibalization(input = {}, deps = {}) {
   const norm = normalizeCheckInput(input);
-  const { settings, products, posts } = await loadCannibalizationData(deps);
+  const settings = (await loadSettingsData(deps)) || {};
   const target = resolveTargetValues(norm, settings, deps.locales);
   if (!target.titleKey && !target.focusKey) return { hasConflict: false, conflicts: [] };
 
   const companyName = settings.company_name || DEFAULT_COMPANY_NAME;
+  const baseHeadingKey = extractBaseHeadingKey(target.titleKey, companyName);
+  const { products, posts } = await loadCannibalizationData(deps, norm, target, baseHeadingKey);
   const candidates = [
     ...buildPageCandidates(norm.lang, settings, deps.locales, norm.draftPages, norm.userRole),
-    ...buildProductCandidates(products, norm.lang, companyName, norm.userRole),
-    ...buildPostCandidates(posts, norm.lang, companyName, norm.userRole)
+    ...buildEntityCandidates(products, norm.lang, companyName, norm.userRole, TABLE_SPECS.product),
+    ...buildEntityCandidates(posts, norm.lang, companyName, norm.userRole, TABLE_SPECS.post)
   ];
   const conflicts = collectConflicts(candidates, norm, target);
   return { hasConflict: conflicts.length > 0, conflicts };

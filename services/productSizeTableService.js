@@ -165,13 +165,17 @@ export async function getProductsWithSizeTable(excludeId = null) {
   return excludeId ? query(sql, [excludeId]) : query(sql);
 }
 
-function registerProductDynamicColumns(map, product) {
+function addColumnLabel(map, rawLabel) {
+  const label = String(rawLabel || '').trim();
+  const normKey = label.toLowerCase();
+  if (label && !map.has(normKey)) map.set(normKey, { normKey, label });
+}
+
+export function registerProductDynamicColumns(map, product) {
   const st = normalizeSizeTable(product.size_table);
-  for (const col of st?.columns || []) {
-    const label = String(col.label || '').trim();
-    const normKey = label.toLowerCase();
-    if (label && !map.has(normKey)) map.set(normKey, { normKey, label });
-  }
+  if (!st) return 1;
+  for (const col of st.columns) addColumnLabel(map, col.label);
+  return st.rows.length || 1;
 }
 
 function collectDynamicColumns(products) {
@@ -190,7 +194,7 @@ function buildExportBaseRow(product) {
     cta_text_id: product.cta_text_id || '',
     cta_text_en: product.cta_text_en || '',
     status: product.status || '',
-    image_url: product.image_url || '',
+    image_url: product.image_url || product.main_image || '',
     created_at: product.created_at || ''
   };
 }
@@ -214,7 +218,7 @@ function buildDynamicExportRow(baseRow, sRow, keyToColId, dynamicColumnsMap) {
   return row;
 }
 
-function mapProductSizeExportRows(product, dynamicColumnsMap) {
+export function mapProductSizeExportRows(product, dynamicColumnsMap) {
   const st = normalizeSizeTable(product.size_table);
   const baseRow = buildExportBaseRow(product);
   const sizeRows = Array.isArray(st?.rows) ? st.rows : [];
@@ -224,8 +228,7 @@ function mapProductSizeExportRows(product, dynamicColumnsMap) {
   return sizeRows.map((sRow) => buildDynamicExportRow(baseRow, sRow, keyToColId, dynamicColumnsMap));
 }
 
-export function buildProductCsvExport(products) {
-  const dynamicColumnsMap = collectDynamicColumns(products);
+export function buildProductCsvColumns(dynamicColumnsMap) {
   const columns = [
     { label: 'ID', key: 'id' },
     { label: 'Slug', key: 'slug' },
@@ -242,7 +245,12 @@ export function buildProductCsvExport(products) {
   for (const dyn of dynamicColumnsMap.values()) {
     columns.push({ label: dyn.label, key: `__dyn_${dyn.normKey}` });
   }
+  return columns;
+}
 
+export function buildProductCsvExport(products) {
+  const dynamicColumnsMap = collectDynamicColumns(products);
+  const columns = buildProductCsvColumns(dynamicColumnsMap);
   const rows = products.flatMap((p) => mapProductSizeExportRows(p, dynamicColumnsMap));
   return { columns, rows };
 }

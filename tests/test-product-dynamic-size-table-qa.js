@@ -9,7 +9,7 @@ import productModel from '../models/productModel.js';
 import productCategoryModel from '../models/productCategoryModel.js';
 import adminProductController, { parseDynamicSizeTable, getProductsWithSizeTable } from '../controllers/admin/productController.js';
 import publicProductController from '../controllers/public/productController.js';
-import { escapeCsvValue, sendCsvResponse } from '../utils/csvExporter.js';
+import { escapeCsvValue } from '../utils/csvExporter.js';
 import { readAllPublicComponentsCss } from './helpers/readPublicCss.js';
 
 async function runDynamicSizeTableE2eQa() {

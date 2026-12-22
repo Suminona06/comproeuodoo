@@ -5,6 +5,8 @@ import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 export { INQUIRY_STATUSES };
 export const ALLOWED_PER_PAGE = [10, 25, 50, 100];
 export const DEFAULT_PER_PAGE = 10;
+export const CSV_EXPORT_BATCH_SIZE = 200;
+export const CSV_EXPORT_MAX_ROWS = 10000;
 
 export const EMPTY_INQUIRY_STATS = {
   total: 0,
@@ -195,14 +197,32 @@ export function buildInquiryCsvFilename(date = new Date()) {
   return `inquiries-rfq-euodoo-${date.toISOString().slice(0, 10)}.csv`;
 }
 
-export async function getInquiryCsvExportPayload(rawQuery, deps = {}) {
+async function* createInquiryRowStream(model, status, batchSize, maxRows) {
+  let lastId = null;
+  let yielded = 0;
+
+  while (yielded < maxRows) {
+    const limit = Math.min(batchSize, maxRows - yielded);
+    const batch = await model.findExportBatch({ status, lastId, limit });
+    if (!Array.isArray(batch) || batch.length === 0) return;
+
+    const slice = batch.slice(0, maxRows - yielded);
+    yield* slice;
+    yielded += slice.length;
+    lastId = slice[slice.length - 1].id;
+    if (batch.length < limit) return;
+  }
+}
+
+export function prepareInquiryCsvStream(rawQuery, deps = {}) {
   const model = deps.inquiryModel || inquiryModel;
   const status = normalizeExportStatus(rawQuery?.status);
-  const inquiries = await model.findAll({ status });
+  const batchSize = deps.batchSize || CSV_EXPORT_BATCH_SIZE;
+  const maxRows = deps.maxRows || CSV_EXPORT_MAX_ROWS;
   return {
     filename: buildInquiryCsvFilename(deps.date),
     columns: INQUIRY_CSV_COLUMNS,
-    inquiries
+    rowStream: createInquiryRowStream(model, status, batchSize, maxRows)
   };
 }
 
@@ -210,6 +230,8 @@ export default {
   INQUIRY_STATUSES,
   ALLOWED_PER_PAGE,
   DEFAULT_PER_PAGE,
+  CSV_EXPORT_BATCH_SIZE,
+  CSV_EXPORT_MAX_ROWS,
   EMPTY_INQUIRY_STATS,
   INQUIRY_CSV_COLUMNS,
   isValidInquiryStatus,
@@ -225,5 +247,5 @@ export default {
   deleteInquiry,
   bulkDeleteInquiries,
   buildInquiryCsvFilename,
-  getInquiryCsvExportPayload
+  prepareInquiryCsvStream
 };

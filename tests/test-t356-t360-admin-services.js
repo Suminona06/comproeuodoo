@@ -10,7 +10,7 @@ import {
 } from '../services/productService.js';
 import {
   getAdminProductList,
-  getProductCsvExportPayload,
+  prepareProductCsvStream,
   getProductSizeTableColumns,
   createAdminProduct,
   updateAdminProduct,
@@ -128,10 +128,16 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
       assert.equal(listRes.currentPage, 3);
       assert.equal(capturedFindArgs.offset, 20);
 
-      const csvRes = await getProductCsvExportPayload({
+      const csvRes = await prepareProductCsvStream({
         date: new Date('2026-11-19T00:00:00Z'),
         productModel: {
-          async findAll() {
+          async findSizeTableBatch() {
+            return [{
+              id: 1,
+              size_table: { columns: [{ id: 'col_1', label: 'Lebar' }], rows: [{ col_1: '30 cm' }] }
+            }];
+          },
+          async findExportBatch() {
             return [{
               id: 1,
               slug: 'hdpe-bag',
@@ -143,9 +149,11 @@ describe('Batch 2 Refactored Admin Services & Controllers Unit Tests (T-356..T-3
           }
         }
       });
+      const csvRows = [];
+      for await (const row of csvRes.rowStream) csvRows.push(row);
       assert.equal(csvRes.filename, 'katalog-produk-euodoo-2026-11-19.csv');
       assert.ok(csvRes.columns.some((c) => c.label === 'Lebar'));
-      assert.equal(csvRes.rows[0].__dyn_lebar, '30 cm');
+      assert.equal(csvRows[0].__dyn_lebar, '30 cm');
 
       const missingCols = await getProductSizeTableColumns(999, { productModel: { async findById() { return null; } } });
       assert.equal(missingCols.status, 'not_found');

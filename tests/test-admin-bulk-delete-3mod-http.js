@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import jwt from 'jsonwebtoken';
-import app from '../app.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { execute, query, pool } from '../config/database.js';
-import { getJwtSecret } from '../config/secrets.js';
+import 'dotenv/config';
+
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { execute, query, pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin } = await import('./helpers/adminSessionHelper.js');
 
 const ENDPOINTS = [
   '/admin/inquiries/bulk-delete',
@@ -16,14 +19,12 @@ const ENDPOINTS = [
 let server;
 let baseUrl;
 let csrfToken;
+let superadminSession;
+let adminSession;
+let editorSession;
 let superadminCookie;
 let adminCookie;
 let editorCookie;
-
-function signRoleCookie(role, id, email) {
-  const token = jwt.sign({ id, email, role, name: `Test ${role}` }, getJwtSecret(), { expiresIn: '1h' });
-  return `${APP_CONFIG.SESSION_COOKIE_NAME}=${token}`;
-}
 
 async function postBulk(
   endpoint,
@@ -66,22 +67,23 @@ describe('Admin Bulk Delete 3-Module HTTP Security & Integration Tests (T-485)',
       });
     });
 
-    const loginRes = await fetch(`${baseUrl}/admin/login`);
-    assert.equal(loginRes.status, 200);
-    const setCookies = loginRes.headers.getSetCookie();
-    const csrfPair = setCookies.find((c) => c.startsWith('_csrf_token='));
-    assert.ok(csrfPair, 'Expected _csrf_token cookie from /admin/login');
-    csrfToken = csrfPair.split(';')[0].replace('_csrf_token=', '');
-
-    superadminCookie = signRoleCookie('superadmin', 9100, 'test-superadmin@euodoo.local');
-    adminCookie = signRoleCookie('admin', 9101, 'test-admin@euodoo.local');
-    editorCookie = signRoleCookie('editor', 9102, 'test-editor@euodoo.local');
+    superadminSession = await createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'bulk3-super' });
+    adminSession = await createTempAdminAndLogin(baseUrl, { role: 'admin', emailPrefix: 'bulk3-admin' });
+    editorSession = await createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'bulk3-editor' });
+    csrfToken = adminSession.csrfToken;
+    superadminCookie = superadminSession.sessionCookie;
+    adminCookie = adminSession.sessionCookie;
+    editorCookie = editorSession.sessionCookie;
   });
 
   after(async () => {
+    if (superadminSession) await superadminSession.cleanup().catch(() => {});
+    if (adminSession) await adminSession.cleanup().catch(() => {});
+    if (editorSession) await editorSession.cleanup().catch(() => {});
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
+    await closeSessionStore();
     await pool.end();
   });
 

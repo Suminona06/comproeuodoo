@@ -5,7 +5,6 @@ import { closeSessionStore } from '../config/session.js';
 import {
   getRemainingLockMinutes,
   hasExpiredBruteForceLock,
-  buildSessionCookieOptions,
   buildSessionClearCookieOptions,
   revokeUserSessions,
   validateLoginInput,
@@ -43,7 +42,7 @@ import {
   getInquiryDetailAndMarkRead,
   updateInquiryStatus,
   deleteInquiry,
-  getInquiryCsvExportPayload
+  prepareInquiryCsvStream
 } from '../services/inquiryService.js';
 import {
   AppValidationError,
@@ -261,7 +260,6 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       assert.equal(res.token, undefined);
       assert.equal(res.cookieOptions, undefined);
       assert.equal(hashedInput, `HASHED:${spacedValid}`);
-      assert.equal(buildSessionCookieOptions({ NODE_ENV: 'production' }).secure, true);
       assert.deepEqual(buildSessionClearCookieOptions({ NODE_ENV: 'production' }), {
         path: '/',
         httpOnly: true,
@@ -622,20 +620,23 @@ describe('Batch 2 Admin Services Unit Tests (T-351..T-355)', () => {
       });
       assert.equal(delMissing.status, 'not_found');
 
-      const csvPayload = await getInquiryCsvExportPayload(
+      const csvPayload = prepareInquiryCsvStream(
         { status: 'ditolak' },
         {
           date: new Date('2026-11-19T00:00:00Z'),
           inquiryModel: {
-            async findAll({ status }) {
+            async findExportBatch({ status }) {
               assert.equal(status, 'ditolak');
               return [];
             }
           }
         }
       );
+      const streamedRows = [];
+      for await (const row of csvPayload.rowStream) streamedRows.push(row);
       assert.equal(csvPayload.filename, 'inquiries-rfq-euodoo-2026-11-19.csv');
       assert.equal(csvPayload.columns.length, 12);
+      assert.equal(streamedRows.length, 0);
     });
   });
 

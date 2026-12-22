@@ -7,6 +7,24 @@ function isJsonRequest(req) {
   return Boolean(req.xhr || req.headers?.accept?.includes('application/json'));
 }
 
+function hasSessionCookie(req) {
+  const cookieName = APP_CONFIG.SESSION_COOKIE_NAME;
+  if (req.cookies?.[cookieName]) {
+    return true;
+  }
+  const rawCookie = req.headers?.cookie;
+  if (typeof rawCookie !== 'string' || !rawCookie) {
+    return false;
+  }
+  return rawCookie.split(';').some((part) => {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) return false;
+    const name = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    return name === cookieName && val.length > 0;
+  });
+}
+
 function buildSessionUser(user) {
   return {
     id: user.id,
@@ -37,11 +55,12 @@ async function clearInvalidSession(req, res) {
   res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions());
 }
 
-function sendUnauthenticated(req, res) {
+function sendUnauthenticated(req, res, { sessionExpired = false } = {}) {
   if (isJsonRequest(req)) {
     return res.status(401).json({ success: false, error: 'Sesi kedaluwarsa. Silakan login kembali.' });
   }
-  return res.redirect('/admin/login');
+  const target = sessionExpired ? '/admin/login?error=session_expired' : '/admin/login';
+  return res.redirect(target);
 }
 
 /**
@@ -50,7 +69,11 @@ function sendUnauthenticated(req, res) {
 export const requireAuth = async (req, res, next) => {
   const userId = req.session?.userId;
   if (!userId) {
-    return sendUnauthenticated(req, res);
+    const expired = hasSessionCookie(req);
+    if (expired) {
+      res.clearCookie(APP_CONFIG.SESSION_COOKIE_NAME, buildSessionClearCookieOptions());
+    }
+    return sendUnauthenticated(req, res, { sessionExpired: expired });
   }
 
   try {
@@ -58,7 +81,7 @@ export const requireAuth = async (req, res, next) => {
     if (!user) {
       logger.warn(`Admin session references missing user ID: ${userId}`);
       await clearInvalidSession(req, res);
-      return sendUnauthenticated(req, res);
+      return sendUnauthenticated(req, res, { sessionExpired: true });
     }
 
     const sessionUser = buildSessionUser(user);

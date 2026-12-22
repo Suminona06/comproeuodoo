@@ -99,3 +99,4 @@
 - 2026-12-19 | Task per file (.agents/tasks/), daftar 3-TASKS ringkas, tier diseragamkan, skill task-euodoo dipangkas | T-629..T-634
 - 2026-12-19 | Tambah bulk delete in-memory editor variasi & tabel ukuran produk admin serta upgrade transisi animasi GSAP interruptible Hero Banner homepage | T-635..T-640
 - 2026-12-22 | Hardening TRUST_PROXY fail-fast produksi, validasi SESSION_SECRET opsional produksi, eliminasi double query auth admin, blokir direktori validators di .htaccess, dan perbaikan redirect/429 bilingual leadLimiter | T-641..T-644
+- 2026-12-22 | Sinkronisasi autoplay & trackbar hero slider, optimasi query SQL SEO cannibalization & streaming CSV berbatas (FR-56), aktivasi toggle whatsapp_floating_enabled, whitelist ?error= login admin, dan penghapusan total JWT legacy | T-645..T-657

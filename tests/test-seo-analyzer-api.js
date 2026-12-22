@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it, before, after } from 'node:test';
 import http from 'node:http';
-import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 
 process.env.NODE_ENV = 'test';
 
 const { default: app } = await import('../app.js');
 const { default: pool, query } = await import('../config/database.js');
-const { APP_CONFIG } = await import('../config/constants.js');
-const { getJwtSecret } = await import('../config/secrets.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin } = await import('./helpers/adminSessionHelper.js');
+const { seoAnalyzerController } = await import('../controllers/admin/seoAnalyzerController.js');
 const { SEO_PAGE_SLOTS } = await import('../utils/pageSeoMeta.js');
 const {
   validatePageSeoSettings,
@@ -29,27 +29,6 @@ const { default: slugRedirectModel } = await import('../models/slugRedirectModel
 const EXPECTED_X_ROBOTS = 'noindex, nofollow, noarchive, nosnippet';
 const CREATED_PRODUCT_IDS = [];
 const CREATED_POST_IDS = [];
-
-function signRoleCookie(role, id = 999) {
-  const token = jwt.sign(
-    { id, email: `${role}@euodoo.com`, name: `Test ${role}`, role },
-    getJwtSecret(),
-    { expiresIn: '15m' }
-  );
-  return `${APP_CONFIG.SESSION_COOKIE_NAME}=${token}`;
-}
-
-async function fetchCsrfContext(baseUrl) {
-  const res = await fetch(`${baseUrl}/admin/login`);
-  const setCookies = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
-  for (const cookieStr of setCookies) {
-    if (cookieStr.startsWith('_csrf_token=')) {
-      const csrfCookie = cookieStr.split(';')[0];
-      return { csrfCookie, csrfToken: csrfCookie.slice('_csrf_token='.length) };
-    }
-  }
-  throw new Error('Failed to extract _csrf_token cookie from /admin/login');
-}
 
 async function postAnalyzerJson(baseUrl, endpoint, { roleCookie, csrfCookie, csrfToken, body, accept = 'application/json' }) {
   const headers = { 'Content-Type': 'application/json' };
@@ -87,13 +66,19 @@ function buildAll45SeoPayload() {
 describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization', () => {
   let server;
   let baseUrl;
+  let superSession;
+  let adminSession;
+  let editorSession;
   let csrfCtx;
 
   before(async () => {
     server = http.createServer(app);
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
-    csrfCtx = await fetchCsrfContext(baseUrl);
+    superSession = await createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'seo-super' });
+    adminSession = await createTempAdminAndLogin(baseUrl, { role: 'admin', emailPrefix: 'seo-admin' });
+    editorSession = await createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'seo-editor' });
+    csrfCtx = { csrfCookie: superSession.csrfCookie, csrfToken: superSession.csrfToken };
   });
 
   after(async () => {
@@ -105,9 +90,13 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
       await slugRedirectModel.deleteByEntity('post', id).catch(() => {});
       await postModel.delete(id).catch(() => {});
     }
+    for (const session of [superSession, adminSession, editorSession]) {
+      if (session) await session.cleanup().catch(() => {});
+    }
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
+    await closeSessionStore();
     await pool.end();
   });
 
@@ -285,10 +274,9 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     assert.equal(noAuthHtml.status, 302);
     assert.equal(noAuthHtml.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
 
-    const superCookie = signRoleCookie('superadmin', 1);
-    const adminCookie = signRoleCookie('admin', 2);
-    const editorCookie = signRoleCookie('editor', 3);
-    const viewerCookie = signRoleCookie('viewer', 4);
+    const superCookie = superSession.sessionCookie;
+    const adminCookie = adminSession.sessionCookie;
+    const editorCookie = editorSession.sessionCookie;
 
     const missingCsrf = await postAnalyzerJson(baseUrl, '/admin/seo-analyzer/analyze', {
       roleCookie: superCookie,
@@ -316,9 +304,14 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
       [adminCookie, 'post', '', 200],
       [editorCookie, 'page', 'home', 403],
       [editorCookie, 'product', '', 403],
-      [editorCookie, 'post', '', 200],
-      [viewerCookie, 'post', '', 403]
+      [editorCookie, 'post', '', 200]
     ];
+
+    // users.role is ENUM('superadmin','admin','editor'); verify unsupported role rejection directly
+    const viewerRes = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    await seoAnalyzerController.analyze({ user: { role: 'viewer' }, body: { sourceType: 'post', lang: 'id' } }, viewerRes);
+    assert.equal(viewerRes.statusCode, 403);
+    assert.equal(viewerRes.body?.success, false);
 
     for (const [roleCookie, sourceType, slot, expectedStatus] of rbacMatrix) {
       for (const endpoint of ['/admin/seo-analyzer/analyze', '/admin/seo-analyzer/check-duplicate']) {
@@ -442,6 +435,8 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
         {
           id: 10,
           slug: 'produk-aktif-dup',
+          status: 'published',
+          is_active: 1,
           name_id: 'Produk Aktif Dup',
           name_en: 'Active Dup Product',
           meta_title_id: sharedTitle,
@@ -454,6 +449,7 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
         {
           id: 20,
           slug: 'artikel-tayang-dup',
+          status: 'published',
           title_id: 'Artikel Tayang Dup',
           title_en: 'Published Dup Post',
           meta_title_id: 'Judul Artikel Unik',
@@ -533,7 +529,7 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     CREATED_POST_IDS.push(draftPostId);
 
     const httpDup = await postAnalyzerJson(baseUrl, '/admin/seo-analyzer/check-duplicate', {
-      roleCookie: signRoleCookie('admin', 2),
+      roleCookie: adminSession.sessionCookie,
       csrfCookie: csrfCtx.csrfCookie,
       csrfToken: csrfCtx.csrfToken,
       body: {
@@ -545,12 +541,11 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     });
     assert.equal(httpDup.status, 200);
     assert.equal(httpDup.json.data.hasConflict, true);
-    assert.equal(httpDup.json.data.conflicts.length, 2);
+    assert.equal(httpDup.json.data.conflicts.length, 1);
     const prodConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'product');
     const postConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'post');
     assert.equal(prodConflict?.adminEditUrl, `/admin/products/${dupProdId}/edit`);
     assert.equal(prodConflict?.entityStatus, 'published');
-    assert.equal(postConflict?.adminEditUrl, `/admin/posts/${draftPostId}/edit`);
-    assert.equal(postConflict?.entityStatus, 'draft');
+    assert.equal(postConflict, undefined, 'Draft posts must be excluded from cannibalization check (FR-48)');
   });
 });

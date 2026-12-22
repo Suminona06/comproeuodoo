@@ -246,6 +246,42 @@ export const productModel = {
   },
 
   /**
+   * Keyset-paginated batch of product size_table JSON for CSV header discovery
+   */
+  async findSizeTableBatch({ lastId = 0, limit = 200 } = {}) {
+    const safeLastId = Math.max(0, parseInt(lastId, 10) || 0);
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 1000);
+    return query(
+      `SELECT id, size_table
+       FROM products
+       WHERE size_table IS NOT NULL AND id > ?
+       ORDER BY id ASC
+       LIMIT ?`,
+      [safeLastId, safeLimit]
+    );
+  },
+
+  /**
+   * Keyset-paginated lightweight batch for streaming CSV export
+   */
+  async findExportBatch({ lastId = 0, limit = 200 } = {}) {
+    const safeLastId = Math.max(0, parseInt(lastId, 10) || 0);
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 1000);
+    const rows = await query(
+      `SELECT p.id, p.slug, p.name_id, p.name_en, p.cta_text_id, p.cta_text_en,
+              p.status, p.main_image, p.created_at, p.size_table,
+              c.name_id AS category_name_id
+       FROM products p
+       LEFT JOIN product_categories c ON p.category_id = c.id
+       WHERE p.id > ?
+       ORDER BY p.id ASC
+       LIMIT ?`,
+      [safeLastId, safeLimit]
+    );
+    return rows.map((r) => ({ ...r, image_url: r.main_image || '' }));
+  },
+
+  /**
    * Count total products with filters
    */
   async countAll(options = {}) {

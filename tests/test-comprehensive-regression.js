@@ -1,11 +1,12 @@
 import 'dotenv/config';
 import { chromium } from 'playwright';
-import jwt from 'jsonwebtoken';
 import assert from 'assert';
 import http from 'http';
+import { pool } from '../config/database.js';
+import { closeSessionStore } from '../config/session.js';
+import { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } from './helpers/adminSessionHelper.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_jwt_key_change_in_production_min_32_chars';
 
 console.log('=== STARTING T-268 COMPREHENSIVE REGRESSION & WCAG AA CONTRAST SUITE ===\n');
 
@@ -38,25 +39,10 @@ function contrastRatio(hex1, hex2) {
 async function runComprehensiveSuite() {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
+  let superSession;
 
   const consoleErrors = [];
   const pageErrors = [];
-
-  const adminToken = jwt.sign({
-    id: 1,
-    email: 'admin@euodoo.com',
-    name: 'Super Administrator',
-    role: 'superadmin'
-  }, JWT_SECRET, { expiresIn: '2h' });
-
-  await context.addCookies([
-    {
-      name: 'euodoo_session',
-      value: adminToken,
-      domain: 'localhost',
-      path: '/'
-    }
-  ]);
 
   const page = await context.newPage();
 
@@ -71,6 +57,8 @@ async function runComprehensiveSuite() {
   });
 
   try {
+    superSession = await createTempAdminAndLogin(BASE_URL, { role: 'superadmin', emailPrefix: 'comp-reg-super' });
+    await applySessionCookieToPlaywrightContext(context, BASE_URL, superSession.sessionCookie);
     // ─────────────────────────────────────────────────────────────
     // TEST 1: WCAG AA / AAA Contrast Ratio Audit
     // ─────────────────────────────────────────────────────────────
@@ -269,7 +257,10 @@ async function runComprehensiveSuite() {
 
     console.log('=== ALL T-268 COMPREHENSIVE REGRESSION TESTS PASSED! ===');
   } finally {
+    if (superSession) await superSession.cleanup().catch(() => {});
     await browser.close();
+    await closeSessionStore();
+    await pool.end();
   }
 }
 
