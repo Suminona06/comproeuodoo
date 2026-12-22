@@ -17,7 +17,7 @@ Options -Indexes
   RewriteRule (^|/)\. - [R=404,L]
 
   # 3. Block backend & non-public directories
-  RewriteRule ^(config|controllers|database|locales|logs|middleware|models|node_modules|routes|scripts|services|tests|tmp|utils|views|changes|Design|scratch)(/|$) - [R=404,L,NC]
+  RewriteRule ^(config|controllers|database|locales|logs|middleware|models|node_modules|routes|scripts|services|tests|tmp|utils|validators|views|changes|Design|scratch)(/|$) - [R=404,L,NC]
 
   # 4. Block sensitive root files & backend extensions
   RewriteRule ^(app\.js|server\.js|package(-lock)?\.json|eslint\.config\.js|AGENTS\.md|README\.md|.*\.(sql|env|log|bak|yml|yaml|md))$ - [R=404,L,NC]

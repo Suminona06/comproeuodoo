@@ -413,6 +413,67 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       assert.equal(userModel.isAccountLocked(fresh), true);
       assert.equal(results.some((r) => r.isLocked && r.attemptsLeft === 0), true);
     });
+
+    it('1g. /admin/* avoids duplicate userModel.findById queries while preserving login redirect and 404 security headers', async () => {
+      const user = await createTempUser('admin', 'singlequery');
+      const auth = await loginViaHttp(user.email, user.password);
+
+      const origFindById = userModel.findById;
+      let findByIdCalls = 0;
+      userModel.findById = async (...args) => {
+        findByIdCalls += 1;
+        return origFindById.apply(userModel, args);
+      };
+
+      try {
+        findByIdCalls = 0;
+        const dashRes = await fetch(`${baseUrl}/admin/dashboard`, {
+          redirect: 'manual',
+          headers: { Cookie: auth.cookie }
+        });
+        assert.equal(dashRes.status, 200);
+        assert.equal(findByIdCalls, 1, 'GET /admin/dashboard must query userModel.findById once');
+
+        findByIdCalls = 0;
+        const loginGetRes = await fetch(`${baseUrl}/admin/login`, {
+          redirect: 'manual',
+          headers: { Cookie: auth.cookie }
+        });
+        assert.equal(loginGetRes.status, 302);
+        assert.equal(loginGetRes.headers.get('location'), '/admin/dashboard');
+        assert.equal(findByIdCalls, 1, 'GET /admin/login with valid session must query userModel.findById once');
+
+        findByIdCalls = 0;
+        const loginPostRes = await fetch(`${baseUrl}/admin/login`, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Cookie: auth.cookie
+          },
+          body: new URLSearchParams({
+            email: user.email,
+            password: user.password,
+            _csrf: auth.csrfToken
+          }).toString()
+        });
+        assert.equal(loginPostRes.status, 302);
+        assert.equal(loginPostRes.headers.get('location'), '/admin/dashboard');
+        assert.equal(findByIdCalls, 0, 'POST /admin/login must not trigger auth userModel.findById');
+
+        findByIdCalls = 0;
+        const notFoundRes = await fetch(`${baseUrl}/admin/halaman-tidak-ada`, {
+          redirect: 'manual',
+          headers: { Cookie: auth.cookie }
+        });
+        assert.equal(notFoundRes.status, 404);
+        assert.equal(findByIdCalls, 0, 'GET /admin/halaman-tidak-ada must not trigger auth userModel.findById');
+        assert.equal(notFoundRes.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive, nosnippet');
+        assert.equal(notFoundRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate, private');
+      } finally {
+        userModel.findById = origFindById;
+      }
+    });
   });
 
   describe('2. Path Traversal Delete & Orphan Media Library Protection (3a)', () => {
@@ -550,6 +611,7 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
         {
           productModel: {
             async findById() { return { id: 11, name_id: 'Produk Aman', image_url: sharedUrl }; },
+            async isSlugTaken() { return false; },
             async update() { return true; }
           },
           mediaModel: { async isRegisteredByUrl(u) { return u === sharedUrl; }, async checkUsage() { return []; } },
@@ -607,14 +669,17 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       );
 
       const updates = {};
-      await applyFaviconUpdates(
-        updates,
-        { site_favicon: '/uploads/settings/source.png' },
-        {},
-        {
-          settingModel: { async getAll() { return {}; } },
-          generateFaviconSet: async () => { throw new Error('Sharp failed'); }
-        }
+      await assert.rejects(
+        () => applyFaviconUpdates(
+          updates,
+          { site_favicon: '/uploads/settings/source.png' },
+          {},
+          {
+            settingModel: { async getAll() { return {}; } },
+            generateFaviconSet: async () => { throw new Error('Sharp failed'); }
+          }
+        ),
+        SettingValidationError
       );
       assert.equal(Object.hasOwn(updates, 'site_favicon'), false);
       assert.equal(Object.hasOwn(updates, 'site_favicon_source'), false);
@@ -643,7 +708,7 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       const dotRegex = /(^|\/)\./;
       const autoSslRegex = /^\.well-known\/acme-challenge\//;
 
-      const blockedPaths = ['.env', '.git/config', 'package.json', 'config/database.js', 'database/seeds/snapshot.json', 'server.js'];
+      const blockedPaths = ['.env', '.git/config', 'package.json', 'config/database.js', 'database/seeds/snapshot.json', 'server.js', 'validators/authUserSchemas.js'];
       for (const rel of blockedPaths) {
         const isBlocked = (!autoSslRegex.test(rel) && dotRegex.test(rel)) || dirRegex.test(rel) || fileRegex.test(rel);
         assert.equal(isBlocked, true, `Expected .htaccess rules to block /${rel} with 404`);
@@ -667,7 +732,8 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       };
       const html = ejs.render(tpl, {
         product: { id: 99, size_table: payloadTable },
-        productsList: []
+        productsList: [],
+        t: (key) => key
       });
 
       assert.equal(html.includes('<img src=x'), false, 'Rendered HTML must not contain unescaped <img>');

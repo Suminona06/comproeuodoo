@@ -266,20 +266,66 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
 
   const strongA = 'euodoo_prod_jwt_secret_9d8f7a6c5e4b3a210987654321abcdef';
   const strongB = 'euodoo_prod_cookie_secret_1a2b3c4d5e6f708192a3b4c5d6e7f8';
+  const strongC = 'euodoo_prod_session_secret_5f4e3d2c1b0a9876543210fedcba';
   const bootCode = "import './app.js';";
 
-  const emptyJwt = runInlineNode(bootCode, { NODE_ENV: 'production', JWT_SECRET: '', COOKIE_SECRET: strongB });
+  const emptyJwt = runInlineNode(bootCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: '',
+    COOKIE_SECRET: strongB,
+    TRUST_PROXY: '1'
+  });
   assert.notEqual(emptyJwt.status, 0, 'Production boot must fail on empty JWT_SECRET');
 
   const placeholderJwt = runInlineNode(bootCode, {
     NODE_ENV: 'production',
     JWT_SECRET: 'super_secret_jwt_key_change_in_production_min_32_chars',
-    COOKIE_SECRET: strongB
+    COOKIE_SECRET: strongB,
+    TRUST_PROXY: '1'
   });
   assert.notEqual(placeholderJwt.status, 0, 'Production boot must fail on example placeholder JWT_SECRET');
 
-  const shortCookie = runInlineNode(bootCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: 'too_short' });
+  const shortCookie = runInlineNode(bootCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: strongA,
+    COOKIE_SECRET: 'too_short',
+    TRUST_PROXY: '1'
+  });
   assert.notEqual(shortCookie.status, 0, 'Production boot must fail on weak COOKIE_SECRET');
+
+  const weakSessionValues = ['test123', '   ', 'super_secret_cookie_key_change_in_production'];
+  for (const badSession of weakSessionValues) {
+    assert.throws(
+      () => validateProductionSecrets({
+        NODE_ENV: 'production',
+        JWT_SECRET: strongA,
+        COOKIE_SECRET: strongB,
+        SESSION_SECRET: badSession
+      }),
+      /SESSION_SECRET/,
+      `validateProductionSecrets must reject SESSION_SECRET="${badSession}"`
+    );
+    const badSessionBoot = runInlineNode(bootCode, {
+      NODE_ENV: 'production',
+      JWT_SECRET: strongA,
+      COOKIE_SECRET: strongB,
+      SESSION_SECRET: badSession,
+      TRUST_PROXY: '1'
+    });
+    assert.notEqual(badSessionBoot.status, 0, `Production boot must fail on SESSION_SECRET="${badSession}"`);
+    assert.match(badSessionBoot.stderr, /SESSION_SECRET/);
+  }
+
+  for (const badProxy of ['', '9', 'abc']) {
+    const badProxyBoot = runInlineNode(bootCode, {
+      NODE_ENV: 'production',
+      JWT_SECRET: strongA,
+      COOKIE_SECRET: strongB,
+      TRUST_PROXY: badProxy
+    });
+    assert.notEqual(badProxyBoot.status, 0, `Production boot must fail on TRUST_PROXY="${badProxy}"`);
+    assert.match(badProxyBoot.stderr, /TRUST_PROXY/);
+  }
 
   assert.throws(() => validateProductionSecrets({ NODE_ENV: 'production' }), /JWT_SECRET/);
   assert.throws(
@@ -288,8 +334,23 @@ test('5. Hardcoded dev secret fallbacks removed and production boot rejects miss
   );
 
   const validProdCode = "import './app.js'; import { closeSessionStore } from './config/session.js'; import { pool } from './config/database.js'; await closeSessionStore(); await pool.end(); process.exit(0);";
-  const validProd = runInlineNode(validProdCode, { NODE_ENV: 'production', JWT_SECRET: strongA, COOKIE_SECRET: strongB });
-  assert.equal(validProd.status, 0, `Production boot failed with strong secrets: ${validProd.stderr}`);
+  const validProd = runInlineNode(validProdCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: strongA,
+    COOKIE_SECRET: strongB,
+    SESSION_SECRET: '',
+    TRUST_PROXY: '1'
+  });
+  assert.equal(validProd.status, 0, `Production boot failed with empty SESSION_SECRET fallback: ${validProd.stderr}`);
+
+  const validProdWithSession = runInlineNode(validProdCode, {
+    NODE_ENV: 'production',
+    JWT_SECRET: strongA,
+    COOKIE_SECRET: strongB,
+    SESSION_SECRET: strongC,
+    TRUST_PROXY: '1'
+  });
+  assert.equal(validProdWithSession.status, 0, `Production boot failed with strong SESSION_SECRET: ${validProdWithSession.stderr}`);
 });
 
 test('6. Open redirect via Referrer header on /lang/:code is blocked', async () => {

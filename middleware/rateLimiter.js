@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { detectLangFromPath } from '../utils/localeUrl.js';
 import logger from '../utils/logger.js';
 
 const RATE_LIMIT_MESSAGE = 'Terlalu banyak permintaan. Silakan coba beberapa saat lagi.';
@@ -6,13 +7,20 @@ const RATE_LIMIT_MESSAGE = 'Terlalu banyak permintaan. Silakan coba beberapa saa
 /**
  * Resolve Express `trust proxy` configuration from TRUST_PROXY environment variable.
  */
-export function resolveTrustProxySetting(rawValue) {
+export function resolveTrustProxySetting(rawValue, env = process.env) {
   const normalized = String(rawValue ?? '').trim().toLowerCase();
-  if (!normalized) return 1;
   if (normalized === 'false' || normalized === '0') return false;
   if (/^[1-5]$/.test(normalized)) return Number(normalized);
-  logger.warn(`Invalid TRUST_PROXY value "${rawValue}", falling back to 1`);
-  return 1;
+
+  if (env.NODE_ENV === 'production') {
+    throw new Error(
+      '[Security] TRUST_PROXY wajib disetel secara eksplisit (0/false atau integer 1..5) saat NODE_ENV=production.'
+    );
+  }
+  if (normalized) {
+    logger.warn(`Invalid TRUST_PROXY value "${rawValue}", falling back to false`);
+  }
+  return false;
 }
 
 /**
@@ -36,7 +44,7 @@ export const loginLimiter = rateLimit({
 
 /**
  * Rate Limiter for Lead & RFQ Submissions
- * Max 5 requests per 10 minutes window
+ * Max 3 requests per 10 minutes window
  */
 export const leadLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
@@ -45,13 +53,16 @@ export const leadLimiter = rateLimit({
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
   handler: (req, res) => {
+    const isEnglish = detectLangFromPath(req.originalUrl) === 'en';
     if (req.xhr || req.headers.accept?.includes('application/json')) {
       return res.status(429).json({
         success: false,
-        error: 'Terlalu banyak permintaan terkirim. Mohon tunggu 10 menit sebelum mengirim kembali.'
+        error: isEnglish
+          ? 'Too many requests. Please wait 10 minutes before trying again.'
+          : 'Terlalu banyak permintaan terkirim. Mohon tunggu 10 menit sebelum mengirim kembali.'
       });
     }
-    res.redirect('/contact?error=rate_limited');
+    return res.redirect(isEnglish ? '/en/contact?error=rate_limited' : '/contact?error=rate_limited');
   }
 });
 

@@ -12,7 +12,6 @@ import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import { initCsrfToken, verifyCsrfToken } from './middleware/csrfMiddleware.js';
 import { generalLimiter, resolveTrustProxySetting } from './middleware/rateLimiter.js';
-import { optionalAuth } from './middleware/authMiddleware.js';
 import { i18nMiddleware } from './middleware/i18nMiddleware.js';
 import { settingsMiddleware } from './middleware/settingsMiddleware.js';
 import { seoMiddleware } from './middleware/seoMiddleware.js';
@@ -22,6 +21,7 @@ import { safeJsonForHtml } from './utils/sanitizer.js';
 import { stripLocalePrefix } from './utils/localeUrl.js';
 
 validateProductionSecrets();
+const trustProxySetting = resolveTrustProxySetting(process.env.TRUST_PROXY, process.env);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,7 +33,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Trust proxy for Cloudflare / cPanel / Nginx reverse proxy
-app.set('trust proxy', resolveTrustProxySetting(process.env.TRUST_PROXY));
+app.set('trust proxy', trustProxySetting);
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -121,7 +121,7 @@ app.use('/admin', (req, res, next) => {
   res.setHeader('Expires', '0');
   next();
 });
-app.use('/admin', sessionMiddleware, optionalAuth);
+app.use('/admin', sessionMiddleware);
 
 // CSRF Token Initialization & i18n
 app.use(initCsrfToken);
@@ -134,6 +134,7 @@ app.use(settingsMiddleware);
 app.use(seoMiddleware);
 
 function publicCacheMiddleware(req, res, next) {
+  if (req.baseUrl === '' && /^\/admin(\/|$)/i.test(req.path)) return next();
   res.setHeader('Cache-Control', 'private, no-cache, must-revalidate');
   res.vary('Cookie');
   next();

@@ -2,7 +2,7 @@ import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
 import { pool } from './database.js';
 import { APP_CONFIG } from './constants.js';
-import { getCookieSecret } from './secrets.js';
+import { getSessionSecret } from './secrets.js';
 
 const SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 const SESSION_CLEANUP_INTERVAL_MS = 15 * 60 * 1000;
@@ -35,7 +35,7 @@ export const sessionStore = new MySQLStore(
 
 export const sessionMiddleware = session({
   name: APP_CONFIG.SESSION_COOKIE_NAME,
-  secret: process.env.SESSION_SECRET || getCookieSecret(),
+  secret: getSessionSecret(),
   store: sessionStore,
   resave: false,
   saveUninitialized: false,

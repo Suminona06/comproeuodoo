@@ -98,3 +98,4 @@
 - 2026-12-18 | Hardening karakter URL hero banner, stabilitas unit test tanpa DB di CI, penghapusan .ico Media/Favicon, perbaikan artikel scheduled/parsial, serta validasi duplikat slug & 301 redirect produk | T-618..T-628
 - 2026-12-19 | Task per file (.agents/tasks/), daftar 3-TASKS ringkas, tier diseragamkan, skill task-euodoo dipangkas | T-629..T-634
 - 2026-12-19 | Tambah bulk delete in-memory editor variasi & tabel ukuran produk admin serta upgrade transisi animasi GSAP interruptible Hero Banner homepage | T-635..T-640
+- 2026-12-22 | Hardening TRUST_PROXY fail-fast produksi, validasi SESSION_SECRET opsional produksi, eliminasi double query auth admin, blokir direktori validators di .htaccess, dan perbaikan redirect/429 bilingual leadLimiter | T-641..T-644
