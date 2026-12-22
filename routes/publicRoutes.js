@@ -89,4 +89,8 @@ router.get('/contact', contactController.index);
 router.post('/contact', leadLimiter, contactController.submit);
 router.post('/leads', leadLimiter, contactController.submit);
 
+// Legal Pages (Terms & Conditions, Privacy Policy)
+router.get('/terms-and-conditions', pageController.terms);
+router.get('/privacy-policy', pageController.privacy);
+
 export default router;

@@ -287,7 +287,123 @@
     "contact_heading": "Official Locations",
     "jakarta_office": "Jakarta Office: Karindra Building Jl. Palmerah Selatan 30 A Suite 02-07, Central Jakarta 10270 (Phone: +6221-53668626)",
     "bandung_factory": "Bandung Factory: Jl. Paralon II No. 21 Cijerah Bandung 40214 (Phone: +6222-6012519)",
-    "all_rights_reserved": "All Rights Reserved."
+    "all_rights_reserved": "All Rights Reserved.",
+    "terms": "Terms & Conditions",
+    "privacy": "Privacy Policy",
+    "phone_label": "Phone:",
+    "fax_label": "Fax:",
+    "email_label": "Email:",
+    "copyright_rights": "All rights reserved."
+  },
+  "legal": {
+    "breadcrumb_home": "Home",
+    "last_updated_label": "Last updated:",
+    "toc_heading": "Contents",
+    "contact_box_title": "Official Contact",
+    "contact_box_desc": "If you have questions about this document, please reach our official manufacturing plant in Bandung using the details below.",
+    "contact_cta": "Contact Our Team",
+    "cross_link_label": "Related Legal Document",
+    "address_label": "Plant Address",
+    "email_label": "Email",
+    "phone_label": "Phone",
+    "terms": {
+      "title": "Terms & Conditions",
+      "meta_title": "Terms & Conditions",
+      "meta_description": "Terms and conditions governing the use of the official website, product information, RFQ inquiries, and legal terms of {company_name}.",
+      "hero_desc": "These terms govern access to and use of the official {company_name} website, including product information, quotation requests (RFQ), and business communications.",
+      "effective_date": "December 22, 2026",
+      "cross_link_title": "Privacy Policy",
+      "cross_link_desc": "Learn how {company_name} collects, uses, and protects information submitted through this website.",
+      "sections": {
+        "scope": {
+          "title": "Scope and Acceptance of Terms",
+          "body": "By accessing and using the official {company_name} website, you agree to be bound by these Terms & Conditions. If you access this site on behalf of a company or business entity, you confirm that you have authority to accept these terms for that entity.\n\nIf you do not agree with any part of these terms, please stop using this website."
+        },
+        "product_info": {
+          "title": "Product Information and Indicative Specifications",
+          "body": "{company_name} aims to present accurate product descriptions, dimensions, material types, size charts, and photographs. All information on this website is indicative for initial business (B2B) reference and does not constitute a binding offer.\n\nColors and textures shown in photographs may vary slightly due to lighting or screen calibration. Final specifications, production tolerances, and product availability are confirmed in writing on an official quotation."
+        },
+        "rfq_commercial": {
+          "title": "Requests for Quotation (RFQ) and Commercial Communications",
+          "body": "Submitting a contact form, request for quotation (RFQ), email, or WhatsApp message through this website constitutes an initial inquiry and does not form a binding purchase contract.\n\nPricing, minimum order quantities (MOQ), payment terms, production schedules, and delivery details apply only after {company_name} issues a written quotation or order confirmation agreed by both parties."
+        },
+        "intellectual_property": {
+          "title": "Intellectual Property Rights",
+          "body": "All materials on this website, including trade names, logos, facility and product photographs, copy, catalogs, illustrations, and page layouts, are owned by {company_name} or used with permission from the respective rights holders and are protected under Indonesian intellectual property laws.\n\nYou may not copy, modify, distribute, or republish any material from this site for commercial purposes without prior written permission from {company_name}."
+        },
+        "prohibited_use": {
+          "title": "Prohibited Website Use",
+          "body": "When using this website, you agree not to submit false or misleading information, not to use automated tools to scrape data in bulk without permission, not to interfere with server security or availability, and not to misuse contact forms for spam or unlawful content.\n\n{company_name} reserves the right to restrict access or disregard submissions that appear to violate these terms."
+        },
+        "third_party_links": {
+          "title": "Third-Party Links",
+          "body": "This website may include links to third-party services such as location maps, official social media channels, or WhatsApp to support communication. Those external services operate under the terms and privacy policies of their respective providers.\n\n{company_name} does not control and is not responsible for the content, availability, or practices of third-party service providers."
+        },
+        "liability": {
+          "title": "Limitation of Liability",
+          "body": "This website is provided on an as-is basis for product information and business inquiries. To the extent permitted by applicable law, {company_name} is not liable for indirect losses, lost business opportunities, or temporary access interruptions caused by system maintenance or network issues outside our control.\n\nCommercial liability related to product purchases is governed solely by the separate contract or confirmed purchase order agreed between the parties."
+        },
+        "changes": {
+          "title": "Changes to These Terms",
+          "body": "{company_name} may update these Terms & Conditions at any time to reflect website updates, operational needs, or applicable regulations. The updated version takes effect from the date shown at the top of this page.\n\nContinued use of the website after updates are published indicates your acceptance of the revised terms."
+        },
+        "governing_law": {
+          "title": "Governing Law",
+          "body": "These Terms & Conditions are governed by and construed in accordance with the laws of the Republic of Indonesia. Any dispute arising from the use of this website will first be addressed through good-faith discussion.\n\nIf a resolution is not reached through discussion, the dispute will be handled through the competent courts and procedures in the Republic of Indonesia."
+        },
+        "official_contact": {
+          "title": "Official Contact",
+          "body": "For questions regarding these Terms & Conditions or clarification of product information, please contact {company_name} at our official manufacturing plant:\n\nPlant Address: {factory_address}\nEmail: {email}\nPhone: {phone}"
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "meta_title": "Privacy Policy",
+      "meta_description": "Privacy policy describing how {company_name} collects, uses, protects, and manages personal data submitted through its official website.",
+      "hero_desc": "An overview of how {company_name} collects, uses, protects, and manages the information you submit through our official website.",
+      "effective_date": "December 22, 2026",
+      "cross_link_title": "Terms & Conditions",
+      "cross_link_desc": "Read the terms governing website use, product information, quotation requests (RFQ), and applicable law.",
+      "sections": {
+        "scope": {
+          "title": "Scope of This Policy",
+          "body": "This Privacy Policy applies to visitors and business representatives who access the official {company_name} website, submit contact or quotation request (RFQ) forms, or communicate through our official email and WhatsApp channels.\n\nBy using the communication features on this website, you acknowledge that the information you provide will be handled in accordance with this policy and applicable Indonesian personal data protection laws."
+        },
+        "data_collected": {
+          "title": "Information We Collect",
+          "body": "When you submit a contact or RFQ form, we collect the information you enter directly, including your full name, company or business name, email address, phone or WhatsApp number, selected product or variant, estimated quantity, inquiry type, and specification notes or message details. If you contact us via email or WhatsApp, we also receive the profile information and message content shared through those services.\n\nFor basic site operation, our systems record standard technical logs and use functional cookies for language preference (ID/EN), CMS authentication sessions for internal staff, and CSRF security tokens to prevent forged form submissions."
+        },
+        "data_usage": {
+          "title": "How We Use Information",
+          "body": "{company_name} uses collected information to respond to product inquiries, prepare quotations (RFQ), manage business communications regarding orders or distributor partnerships, and maintain website security and reliability.\n\nWe do not sell or rent your personal data or business contact details to third parties for marketing purposes."
+        },
+        "security": {
+          "title": "Data Security Measures",
+          "body": "We apply reasonable technical and operational safeguards to protect information submitted through this website against unauthorized access, misuse, and spam. Our public forms use Cloudflare Turnstile anti-spam verification, request rate limiting, input validation, and CSRF token protection.\n\nNo internet transmission is completely risk-free, so please avoid including unnecessary confidential information in an initial inquiry form."
+        },
+        "data_sharing": {
+          "title": "Limited Data Sharing",
+          "body": "Access to inquiry and RFQ submissions is limited to authorized {company_name} personnel handling sales, technical support, or administration. Information may be shared only with supporting technical service providers required to operate the site (such as Cloudflare Turnstile security verification or system email delivery), or when required by law or lawful authority."
+        },
+        "data_retention": {
+          "title": "Data Retention",
+          "body": "{company_name} retains contact form submissions and business correspondence for as long as needed to follow up on your inquiry, maintain reasonable commercial records, or comply with legal and administrative obligations.\n\nTechnical site logs and preference cookies are kept according to the lifespan of each component, and information that is no longer needed is periodically removed or anonymized."
+        },
+        "data_rights": {
+          "title": "Your Data Rights",
+          "body": "You may request information about the personal data you have submitted to us, ask us to correct inaccurate details, or request deletion where doing so does not conflict with legal obligations or ongoing transactions.\n\nTo submit a request regarding your personal data, please contact us using the official details at the bottom of this page and include basic identification so we can verify your request."
+        },
+        "policy_updates": {
+          "title": "Policy Updates",
+          "body": "We may update this Privacy Policy from time to time to reflect changes in website features, operational requirements, or applicable laws in the Republic of Indonesia. The latest update date is always shown at the top of this page."
+        },
+        "official_contact": {
+          "title": "Official Privacy Contact",
+          "body": "Questions, corrections, or deletion requests regarding personal data may be directed to {company_name} at our official manufacturing plant in Bandung:\n\nPlant Address: {factory_address}\nEmail: {email}\nPhone: {phone}"
+        }
+      }
+    }
   },
   "admin_products": {
     "size_table_title": "Size Table",

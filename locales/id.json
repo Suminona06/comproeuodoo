@@ -287,7 +287,123 @@
     "contact_heading": "Lokasi Resmi",
     "jakarta_office": "Kantor Pusat Jakarta: Karindra Building Jl. Palmerah Selatan 30 A Suite 02-07, Jakarta Pusat 10270 (Telp: +6221-53668626)",
     "bandung_factory": "Pabrik Bandung: Jl. Paralon II No. 21 Cijerah Bandung 40214 (Telp: +6222-6012519)",
-    "all_rights_reserved": "Hak Cipta Dilindungi Undang-Undang."
+    "all_rights_reserved": "Hak Cipta Dilindungi Undang-Undang.",
+    "terms": "Syarat & Ketentuan",
+    "privacy": "Kebijakan Privasi",
+    "phone_label": "Telp:",
+    "fax_label": "Faks:",
+    "email_label": "Email:",
+    "copyright_rights": "Hak cipta dilindungi undang-undang."
+  },
+  "legal": {
+    "breadcrumb_home": "Beranda",
+    "last_updated_label": "Terakhir diperbarui:",
+    "toc_heading": "Daftar Isi",
+    "contact_box_title": "Kontak Resmi",
+    "contact_box_desc": "Jika Anda memiliki pertanyaan terkait dokumen ini, silakan hubungi fasilitas pabrik resmi kami di Bandung melalui kanal di bawah.",
+    "contact_cta": "Hubungi Tim Kami",
+    "cross_link_label": "Dokumen Legal Lainnya",
+    "address_label": "Alamat Pabrik",
+    "email_label": "Email",
+    "phone_label": "Telepon",
+    "terms": {
+      "title": "Syarat & Ketentuan",
+      "meta_title": "Syarat & Ketentuan",
+      "meta_description": "Syarat dan ketentuan penggunaan situs resmi, informasi produk, permintaan penawaran (RFQ), serta ketentuan hukum {company_name}.",
+      "hero_desc": "Ketentuan ini mengatur akses dan penggunaan situs web resmi {company_name}, termasuk informasi produk, permintaan penawaran (RFQ), dan komunikasi bisnis.",
+      "effective_date": "22 Desember 2026",
+      "cross_link_title": "Kebijakan Privasi",
+      "cross_link_desc": "Pelajari cara {company_name} mengumpulkan, menggunakan, dan melindungi data pada situs ini.",
+      "sections": {
+        "scope": {
+          "title": "Ruang Lingkup dan Penerimaan Ketentuan",
+          "body": "Dengan mengakses dan menggunakan situs web resmi {company_name}, Anda menyetujui untuk terikat oleh Syarat & Ketentuan ini. Apabila Anda mewakili perusahaan atau badan usaha, Anda menyatakan memiliki wewenang untuk menyetujui ketentuan ini atas nama entitas tersebut.\n\nJika Anda tidak menyetujui bagian mana pun dari ketentuan ini, mohon hentikan penggunaan situs ini."
+        },
+        "product_info": {
+          "title": "Informasi Produk dan Spesifikasi Indikatif",
+          "body": "{company_name} berupaya menampilkan deskripsi produk, dimensi, jenis material, tabel ukuran, dan foto produk seakurat mungkin. Seluruh informasi di situs ini bersifat indikatif sebagai referensi awal kebutuhan bisnis (B2B) dan tidak merupakan penawaran mengikat.\n\nTampilan warna atau tekstur pada foto dapat sedikit berbeda karena pencahayaan maupun kalibrasi layar perangkat. Spesifikasi akhir, toleransi produksi, dan ketersediaan produk akan dikonfirmasi secara tertulis pada penawaran resmi."
+        },
+        "rfq_commercial": {
+          "title": "Permintaan Penawaran (RFQ) dan Komunikasi Komersial",
+          "body": "Pengiriman formulir kontak, formulir permintaan penawaran (RFQ), email, atau pesan WhatsApp melalui situs ini merupakan permintaan informasi awal dan belum membentuk kontrak jual beli.\n\nHarga, jumlah pesanan minimum (MOQ), syarat pembayaran, jadwal produksi, dan pengiriman hanya berlaku setelah {company_name} menerbitkan dokumen penawaran atau konfirmasi pesanan tertulis yang disepakati kedua belah pihak."
+        },
+        "intellectual_property": {
+          "title": "Hak Kekayaan Intelektual",
+          "body": "Seluruh materi di situs ini, termasuk nama dagang, logo, foto fasilitas dan produk, teks, katalog, ilustrasi, serta tata letak halaman, merupakan milik {company_name} atau digunakan berdasarkan izin pemilik hak terkait dan dilindungi peraturan hak kekayaan intelektual di Indonesia.\n\nAnda tidak diperbolehkan menyalin, memodifikasi, mendistribusikan, atau menerbitkan ulang materi situs ini untuk kepentingan komersial tanpa izin tertulis sebelumnya dari {company_name}."
+        },
+        "prohibited_use": {
+          "title": "Penggunaan Situs yang Dilarang",
+          "body": "Saat menggunakan situs ini, Anda setuju untuk tidak mengirimkan data palsu atau menyesatkan, tidak menggunakan program otomatis untuk mengambil data massal tanpa izin, tidak mengganggu keamanan atau ketersediaan server, serta tidak menyalahgunakan formulir kontak untuk spam maupun konten yang melanggar hukum.\n\n{company_name} berhak membatasi akses atau mengabaikan pengiriman yang terindikasi melanggar ketentuan ini."
+        },
+        "third_party_links": {
+          "title": "Tautan Pihak Ketiga",
+          "body": "Situs ini dapat memuat tautan ke layanan pihak ketiga seperti peta lokasi, media sosial resmi, atau WhatsApp guna memudahkan komunikasi. Layanan eksternal tersebut beroperasi di bawah ketentuan dan kebijakan privasi masing-masing penyedia.\n\n{company_name} tidak mengendalikan dan tidak bertanggung jawab atas isi, ketersediaan, maupun praktik penyedia layanan pihak ketiga tersebut."
+        },
+        "liability": {
+          "title": "Batasan Tanggung Jawab",
+          "body": "Situs ini disediakan sebagaimana adanya untuk keperluan informasi produk dan komunikasi bisnis. Sejauh diizinkan oleh hukum yang berlaku, {company_name} tidak bertanggung jawab atas kerugian tidak langsung, kehilangan peluang bisnis, atau gangguan akses akibat pemeliharaan sistem maupun kendala jaringan di luar kendali kami.\n\nTanggung jawab komersial terkait transaksi pembelian sepenuhnya diatur dalam dokumen kontrak atau konfirmasi pesanan yang disepakati secara terpisah."
+        },
+        "changes": {
+          "title": "Perubahan Ketentuan",
+          "body": "{company_name} dapat memperbarui Syarat & Ketentuan ini sewaktu-waktu untuk menyesuaikan layanan situs, operasional perusahaan, atau ketentuan peraturan yang berlaku. Versi terbaru berlaku sejak tanggal pembaruan yang tercantum di bagian atas halaman ini.\n\nPenggunaan situs secara berkelanjutan setelah pembaruan dipublikasikan menunjukkan bahwa Anda menerima ketentuan yang telah diperbarui."
+        },
+        "governing_law": {
+          "title": "Hukum yang Berlaku",
+          "body": "Syarat & Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Republik Indonesia. Setiap perselisihan yang timbul terkait penggunaan situs ini akan diupayakan penyelesaiannya melalui musyawarah secara baik-baik terlebih dahulu.\n\nApabila musyawarah belum mencapai kesepakatan, penyelesaian sengketa ditempuh sesuai mekanisme dan yurisdiksi peradilan yang berwenang di Republik Indonesia."
+        },
+        "official_contact": {
+          "title": "Kontak Resmi",
+          "body": "Untuk pertanyaan mengenai Syarat & Ketentuan ini atau klarifikasi informasi produk, Anda dapat menghubungi {company_name} di fasilitas pabrik resmi kami:\n\nAlamat Pabrik: {factory_address}\nEmail: {email}\nTelepon: {phone}"
+        }
+      }
+    },
+    "privacy": {
+      "title": "Kebijakan Privasi",
+      "meta_title": "Kebijakan Privasi",
+      "meta_description": "Kebijakan privasi mengenai pengumpulan, penggunaan, perlindungan, dan hak pemilik data pada situs resmi {company_name}.",
+      "hero_desc": "Penjelasan tentang bagaimana {company_name} mengumpulkan, menggunakan, melindungi, dan mengelola data yang Anda berikan melalui situs web resmi kami.",
+      "effective_date": "22 Desember 2026",
+      "cross_link_title": "Syarat & Ketentuan",
+      "cross_link_desc": "Baca ketentuan penggunaan situs, informasi produk, permintaan penawaran (RFQ), dan hukum yang berlaku.",
+      "sections": {
+        "scope": {
+          "title": "Ruang Lingkup Kebijakan",
+          "body": "Kebijakan Privasi ini berlaku bagi pengunjung dan perwakilan bisnis yang mengakses situs web resmi {company_name}, mengirimkan formulir kontak atau permintaan penawaran (RFQ), maupun berkomunikasi melalui kanal email dan WhatsApp resmi kami.\n\nDengan menggunakan layanan komunikasi pada situs ini, Anda memahami bahwa informasi yang Anda berikan akan dikelola sesuai kebijakan ini dan peraturan perlindungan data pribadi yang berlaku di Indonesia."
+        },
+        "data_collected": {
+          "title": "Data yang Kami Kumpulkan",
+          "body": "Ketika Anda mengisi formulir kontak atau RFQ, kami mengumpulkan data yang Anda kirimkan secara langsung, meliputi nama lengkap, nama perusahaan atau usaha, alamat email, nomor telepon atau WhatsApp, pilihan produk atau varian, estimasi kuantitas, jenis permintaan, serta rincian spesifikasi atau pesan Anda. Apabila Anda menghubungi kami lewat email atau WhatsApp, kami juga menerima informasi profil dan isi pesan sesuai layanan tersebut.\n\nUntuk operasional dasar situs, sistem mencatat data teknis standar dan menggunakan cookie fungsional berupa preferensi bahasa (ID/EN), cookie sesi autentikasi bagi pengguna internal CMS, serta token keamanan CSRF untuk mencegah pengiriman formulir palsu."
+        },
+        "data_usage": {
+          "title": "Tujuan Penggunaan Data",
+          "body": "{company_name} menggunakan data yang dikumpulkan untuk menanggapi pertanyaan produk, menyusun penawaran harga (RFQ), menjalin komunikasi bisnis terkait pesanan atau kemitraan distributor, serta menjaga keamanan dan kelancaran operasional situs web.\n\nKami tidak menjual atau menyewakan data pribadi maupun kontak bisnis Anda kepada pihak ketiga untuk kepentingan pemasaran."
+        },
+        "security": {
+          "title": "Proteksi Keamanan Data",
+          "body": "Kami menerapkan langkah pengamanan teknis dan operasional yang wajar untuk melindungi informasi yang dikirimkan melalui situs dari akses tidak sah, penyalahgunaan, maupun spam. Formulir publik kami dilindungi oleh verifikasi anti-spam Cloudflare Turnstile, pembatasan laju permintaan (rate limiting), validasi data masukan, dan token perlindungan CSRF.\n\nPerlu dipahami bahwa tidak ada pengiriman data melalui internet yang sepenuhnya bebas risiko, sehingga Anda disarankan tidak menyertakan informasi rahasia yang tidak diperlukan dalam formulir pertanyaan awal."
+        },
+        "data_sharing": {
+          "title": "Pembagian Data Terbatas",
+          "body": "Akses terhadap data pertanyaan dan RFQ dibatasi hanya untuk tim internal {company_name} yang berwenang menangani layanan penjualan, teknis, atau administrasi. Data hanya dapat dibagikan kepada penyedia layanan teknis pendukung yang diperlukan untuk menjalankan situs (seperti layanan verifikasi keamanan Cloudflare Turnstile atau pengiriman email sistem), maupun apabila diwajibkan oleh hukum atau permintaan resmi otoritas yang berwenang."
+        },
+        "data_retention": {
+          "title": "Retensi Data",
+          "body": "{company_name} menyimpan data formulir kontak dan komunikasi bisnis selama diperlukan untuk menindaklanjuti permintaan Anda, menjaga arsip komunikasi komersial yang wajar, atau memenuhi kewajiban hukum dan administrasi.\n\nData teknis operasional situs dan cookie preferensi disimpan sesuai masa berlaku teknis masing-masing komponen, dan data yang tidak lagi diperlukan akan dihapus atau dianonimkan secara berkala."
+        },
+        "data_rights": {
+          "title": "Hak Pemilik Data",
+          "body": "Anda berhak meminta informasi mengenai data pribadi yang pernah Anda kirimkan kepada kami, mengajukan perbaikan apabila terdapat ketidaksesuaian data, atau meminta penghapusan data sepanjang tidak bertentangan dengan kewajiban hukum atau penyelesaian transaksi yang sedang berjalan.\n\nUntuk mengajukan permintaan terkait hak data pribadi Anda, silakan hubungi kami melalui kontak resmi di bagian bawah halaman ini dengan menyertakan identitas singkat agar permintaan dapat diverifikasi."
+        },
+        "policy_updates": {
+          "title": "Pembaruan Kebijakan",
+          "body": "Kebijakan Privasi ini dapat diperbarui dari waktu ke waktu guna mengikuti perubahan fitur situs, kebutuhan operasional, atau peraturan perundang-undangan yang berlaku di Republik Indonesia. Tanggal pembaruan terakhir akan selalu dicantumkan di bagian atas halaman ini."
+        },
+        "official_contact": {
+          "title": "Kontak Privasi Resmi",
+          "body": "Seluruh pertanyaan, koreksi, atau permintaan penghapusan data pribadi dapat disampaikan kepada {company_name} melalui kontak resmi fasilitas pabrik kami di Bandung:\n\nAlamat Pabrik: {factory_address}\nEmail: {email}\nTelepon: {phone}"
+        }
+      }
+    }
   },
   "admin_products": {
     "size_table_title": "Tabel Ukuran",
