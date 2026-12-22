@@ -2,7 +2,7 @@ import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
 
-console.log('--- STARTING TEST FOR T-144 (UI POLISH FOOTER & DESIGN.MD) ---');
+console.log('--- STARTING TEST FOR T-144 (UI POLISH FOOTER & TOKENS.CSS) ---');
 
 // 1. Verify layout.css footer styling
 const cssPath = path.resolve('public/css/layout.css');
@@ -48,16 +48,14 @@ assert(footerCss.includes('.social-btn:focus-visible'), 'Social buttons must sup
 assert(footerCss.includes('@media (prefers-reduced-motion: reduce)'), 'Footer must respect prefers-reduced-motion');
 console.log('  1c. Keyboard accessibility focus outlines and motion reduction: PASSED');
 
-// 2. Verify DESIGN.md documentation
-console.log('\n[TEST 2] Verifying Design/DESIGN.md rules for Footer (T-144)...');
-const designPath = path.resolve('Design/DESIGN.md');
-const designContent = fs.readFileSync(designPath, 'utf8');
+// 2. Verify footer color tokens exist in public/css/tokens.css
+console.log('\n[TEST 2] Verifying Footer Tokens in public/css/tokens.css (T-144)...');
+const tokensPath = path.resolve('public/css/tokens.css');
+const tokensContent = fs.readFileSync(tokensPath, 'utf8');
 
-assert(designContent.includes('Aturan Sistem Warna, Tipografi & Isolasi Footer (`.site-footer`)'), 'DESIGN.md must contain footer rules section');
-assert(designContent.includes('Eliminasi Total Warna Biru pada Teks Footer'), 'DESIGN.md must document blue elimination rule');
-assert(designContent.includes('Hierarki Visual Berbasis Bobot (Font-Weight) & Opasitas (Opacity)'), 'DESIGN.md must document visual hierarchy rule');
-assert(designContent.includes('Keterbacaan & Aksesibilitas WCAG AA'), 'DESIGN.md must document WCAG AA contrast rules');
-assert(designContent.includes('Aturan Isolasi CSS Footer (Footer Scoping Policy)'), 'DESIGN.md must document CSS isolation policy');
-console.log('  2a. DESIGN.md documentation complete and aligned: PASSED');
+assert(tokensContent.includes('--surface-dark-footer:'), 'tokens.css must define --surface-dark-footer');
+assert(tokensContent.includes('--color-text-inverse:'), 'tokens.css must define --color-text-inverse');
+assert(tokensContent.includes('--color-on-primary-container:'), 'tokens.css must define --color-on-primary-container');
+console.log('  2a. Footer tokens present in tokens.css: PASSED');
 
 console.log('\n--- ALL T-144 TESTS PASSED SUCCESSFULLY! ---');
