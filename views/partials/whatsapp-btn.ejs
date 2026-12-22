@@ -1,5 +1,7 @@
 <% 
-if (typeof settings !== 'undefined' && settings) {
+const isWaFloatingDisabled = typeof settings !== 'undefined' && settings
+  && (settings.whatsapp_floating_enabled === '0' || settings.whatsapp_floating_enabled === 0);
+if (typeof settings !== 'undefined' && settings && !isWaFloatingDisabled) {
   let chosenNumber = '';
 
   // 1. Server-side weighted rolling from multi-number registry (SSR, T-242)

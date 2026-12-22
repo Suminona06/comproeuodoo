@@ -3,8 +3,9 @@ dotenv.config();
 
 import assert from 'assert';
 import productModel from '../models/productModel.js';
+import productCategoryModel from '../models/productCategoryModel.js';
 import productController from '../controllers/admin/productController.js';
-import { escapeCsvValue, generateCsv, sendCsvResponse } from '../utils/csvExporter.js';
+import { escapeCsvValue, sendCsvResponse } from '../utils/csvExporter.js';
 
 async function runCsvExportQaTests() {
   console.log('--- STARTING TASK T-216: CSV EXPORT & COLUMN UNION QA TESTS ---');
@@ -111,13 +112,15 @@ async function runCsvExportQaTests() {
     console.log('\n[TEST 4] Testing Union of Columns with 3-col, 4-col, and no-table products...');
 
     const timestamp = Date.now();
+    const existingCats = await productCategoryModel.findAll({ activeOnly: false });
+    const testCategoryId = existingCats[0]?.id || null;
 
     // Product 1: 3 dynamic columns
     const idProd1 = await productModel.create({
       name_id: 'Produk Uji T216 3-Kolom',
       name_en: 'T216 Test Product 3-Col',
       slug: `t216-prod-3col-${timestamp}`,
-      category_id: 1,
+      category_id: testCategoryId,
       status: 'published',
       cta_text_id: 'Konsultasi 3-Kolom',
       cta_text_en: 'Consult 3-Col',
@@ -141,7 +144,7 @@ async function runCsvExportQaTests() {
       name_id: 'Produk Uji T216 4-Kolom',
       name_en: 'T216 Test Product 4-Col',
       slug: `t216-prod-4col-${timestamp}`,
-      category_id: 1,
+      category_id: testCategoryId,
       status: 'published',
       cta_text_id: '=HYPERLINK("http://evil.com")',
       cta_text_en: '+62811223344',
@@ -164,7 +167,7 @@ async function runCsvExportQaTests() {
       name_id: 'Produk Uji T216 Tanpa Tabel',
       name_en: 'T216 Test Product No-Table',
       slug: `t216-prod-notable-${timestamp}`,
-      category_id: 1,
+      category_id: testCategoryId,
       status: 'published',
       cta_text_id: 'Pesan Sekarang',
       cta_text_en: 'Order Now',
@@ -175,16 +178,24 @@ async function runCsvExportQaTests() {
     // Call productController.exportCsv
     let exportChunks = [];
     const exportResMock = {
+      headersSent: false,
+      destroyed: false,
+      writableEnded: false,
       setHeader(name, val) {},
       write(chunk) {
+        this.headersSent = true;
         exportChunks.push(chunk);
+        return true;
       },
       end(chunk) {
+        this.headersSent = true;
         if (chunk) exportChunks.push(chunk);
+        this.writableEnded = true;
       }
     };
 
     await productController.exportCsv({}, exportResMock);
+    assert.strictEqual(exportResMock.writableEnded, true, 'Streaming export response must end cleanly');
 
     const fullCsv = exportChunks.join('');
     assert(fullCsv.startsWith('\uFEFF'), 'Exported CSV must begin with UTF-8 BOM');

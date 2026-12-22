@@ -120,6 +120,39 @@ const htmlEmpty = ejs.render(template, {
 assert.strictEqual(htmlEmpty.trim(), '', 'Should render empty string if no numbers configured');
 console.log('✓ Test 5 Passed: Empty configuration renders clean empty DOM.');
 
+// Test 6: Toggle whatsapp_floating_enabled guard ('0'/0 hidden, '1'/undefined visible)
+const disabledStrSettings = {
+  ...multiSettings,
+  whatsapp_floating_enabled: '0'
+};
+assert.strictEqual(
+  ejs.render(template, { settings: disabledStrSettings, currentLang: 'id' }, { filename: templatePath }).trim(),
+  '',
+  'Should render empty string when whatsapp_floating_enabled is "0"'
+);
+const disabledNumSettings = {
+  ...multiSettings,
+  whatsapp_floating_enabled: 0
+};
+assert.strictEqual(
+  ejs.render(template, { settings: disabledNumSettings, currentLang: 'id' }, { filename: templatePath }).trim(),
+  '',
+  'Should render empty string when whatsapp_floating_enabled is 0'
+);
+const enabledStrSettings = {
+  ...multiSettings,
+  whatsapp_floating_enabled: '1'
+};
+assert.ok(
+  ejs.render(template, { settings: enabledStrSettings, currentLang: 'id' }, { filename: templatePath }).includes('wa-float-container'),
+  'Should render floating button when whatsapp_floating_enabled is "1"'
+);
+assert.ok(
+  ejs.render(template, { settings: multiSettings, currentLang: 'id' }, { filename: templatePath }).includes('wa-float-container'),
+  'Should render floating button by default when whatsapp_floating_enabled is undefined'
+);
+console.log('✓ Test 6 Passed: whatsapp_floating_enabled toggle guard behaves accurately.');
+
 console.log('ALL T-242 TESTS PASSED SUCCESSFULLY! ✅');
 process.exit(0);
 

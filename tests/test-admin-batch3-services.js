@@ -214,7 +214,28 @@ describe('Batch 3 Admin Services Unit Tests (T-363..T-368)', () => {
       );
       assert.equal(saved.company_name, 'PT Euodoo Plastic');
       assert.equal(saved.office_card_visible, '1');
+      assert.equal(saved.whatsapp_floating_enabled, '0');
       assert.equal(cacheCleared, true);
+
+      await settingService.updateSettings(
+        { body: { whatsapp_floating_enabled: '1' } },
+        [],
+        {
+          settingModel: { async updateMany(u) { saved = u; } },
+          clearSettingsCache: () => {}
+        }
+      );
+      assert.equal(saved.whatsapp_floating_enabled, '1');
+
+      await settingService.updateSettings(
+        { body: { whatsapp_floating_enabled: 'true' } },
+        [],
+        {
+          settingModel: { async updateMany(u) { saved = u; } },
+          clearSettingsCache: () => {}
+        }
+      );
+      assert.equal(saved.whatsapp_floating_enabled, '0');
     });
 
     it('2c. settingController.update hides raw DB error messages while showing validation errors', async () => {

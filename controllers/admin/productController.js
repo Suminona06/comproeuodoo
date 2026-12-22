@@ -1,4 +1,4 @@
-import { sendCsvResponse } from '../../utils/csvExporter.js';
+import { streamCsvResponse } from '../../utils/csvExporter.js';
 import { resolveEntitySeoValues } from '../../utils/entitySeoHelper.js';
 import { resolveAdminErrorMessage } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
@@ -14,7 +14,7 @@ import {
 import {
   buildEmptyProductListData,
   getAdminProductList,
-  getProductCsvExportPayload,
+  prepareProductCsvStream,
   getProductCreateFormData,
   getProductSizeTableColumns,
   createAdminProduct,
@@ -146,11 +146,14 @@ export const productController = {
 
   async exportCsv(req, res) {
     try {
-      const { filename, columns, rows } = await getProductCsvExportPayload();
-      sendCsvResponse(res, filename, columns, rows);
+      const { filename, columns, rowStream } = await prepareProductCsvStream();
+      await streamCsvResponse(res, filename, columns, rowStream);
     } catch (err) {
       logger.error('Product export CSV error:', err);
-      productRedirect(res, 'error', 'Gagal mengekspor data produk ke CSV.');
+      if (!res.headersSent) {
+        return productRedirect(res, 'error', 'Gagal mengekspor data produk ke CSV.');
+      }
+      if (!res.destroyed && !res.writableEnded) res.end();
     }
   },
 

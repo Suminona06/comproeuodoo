@@ -1,6 +1,17 @@
 <div class="form-card">
   <div class="form-card-title">4. Layanan WhatsApp &amp; Tombol Melayang (Floating CTA)</div>
 
+  <div class="form-group">
+    <div>
+      <label class="admin-toggle-switch" for="whatsapp_floating_enabled">
+        <input type="checkbox" id="whatsapp_floating_enabled" name="whatsapp_floating_enabled" value="1" <%= (settings.whatsapp_floating_enabled !== '0' && settings.whatsapp_floating_enabled !== 0) ? 'checked' : '' %>>
+        <span class="admin-toggle-slider" aria-hidden="true"></span>
+        <span class="admin-toggle-label">Tampilkan Tombol WhatsApp Melayang</span>
+      </label>
+    </div>
+    <div class="form-hint">Nonaktifkan untuk menyembunyikan tombol WhatsApp melayang di halaman publik tanpa menghapus daftar nomor.</div>
+  </div>
+
   <div class="form-row-2">
     <div class="form-group">
       <label class="form-label" for="whatsapp_number">Nomor WhatsApp Resmi (Konsultasi Sales) *</label>

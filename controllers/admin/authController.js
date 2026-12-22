@@ -11,6 +11,17 @@ import logger from '../../utils/logger.js';
 const LOGIN_TITLE = 'Login Admin - PT Euodoo CMS';
 const CHANGE_PWD_TITLE = 'Ganti Kata Sandi - PT Euodoo CMS';
 
+export const LOGIN_ERROR_MESSAGES = Object.freeze({
+  session_expired: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+  auth_required: 'Silakan masuk terlebih dahulu untuk mengakses halaman tersebut.'
+});
+
+export function resolveLoginQueryError(rawError) {
+  if (typeof rawError !== 'string') return null;
+  if (!Object.hasOwn(LOGIN_ERROR_MESSAGES, rawError)) return null;
+  return LOGIN_ERROR_MESSAGES[rawError];
+}
+
 function renderLoginView(res, { statusCode, error = null } = {}) {
   const target = statusCode ? res.status(statusCode) : res;
   return target.render('admin/login', {
@@ -77,7 +88,7 @@ export const authController = {
     if (req.user) {
       return res.redirect('/admin/dashboard');
     }
-    return renderLoginView(res, { error: req.query.error || null });
+    return renderLoginView(res, { error: resolveLoginQueryError(req.query?.error) });
   },
 
   async login(req, res) {

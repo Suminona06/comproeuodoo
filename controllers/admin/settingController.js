@@ -23,7 +23,7 @@ const TEXT_SETTING_KEYS = [
   'office_name_id', 'office_name_en', 'office_address', 'office_city', 'office_phone', 'office_fax', 'office_email',
   'factory_name_id', 'factory_name_en', 'factory_address', 'factory_city', 'factory_phone', 'factory_fax', 'factory_email',
   'factory_working_hours_id', 'factory_working_hours_en',
-  'whatsapp_default_message', 'whatsapp_button_theme', 'whatsapp_floating_enabled'
+  'whatsapp_default_message', 'whatsapp_button_theme'
 ];
 
 export const settingController = {

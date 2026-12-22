@@ -7,53 +7,26 @@ import storage from '../config/storage.js';
 import { invalidateSitemapCache } from '../utils/sitemapGenerator.js';
 import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 import { deleteOrphanUploadFile } from './bannerService.js';
-import {
-  parseDynamicSizeTable,
-  getProductsWithSizeTable,
-  buildProductCsvExport
-} from './productSizeTableService.js';
-import {
-  createSlug,
-  validateProductFields,
-  parseProductListFilters,
-  resolveGalleryItems,
-  buildProductCreateData,
-  buildProductUpdateData
-} from './productService.js';
+import { parseDynamicSizeTable, getProductsWithSizeTable, buildProductCsvExport, buildProductCsvColumns, registerProductDynamicColumns, mapProductSizeExportRows } from './productSizeTableService.js';
+import { createSlug, validateProductFields, parseProductListFilters, resolveGalleryItems, buildProductCreateData, buildProductUpdateData } from './productService.js';
 
-const NOOP_MEDIA_MODEL = {
-  async isRegisteredByUrl() { return false; },
-  async checkUsage() { return []; }
-};
+export const PRODUCT_CSV_BATCH_SIZE = 200;
+export const PRODUCT_CSV_MAX_ROWS = 10000;
 
-const NOOP_SLUG_REDIRECT_MODEL = {
-  async createRedirect() { return false; },
-  async deleteByEntity() { return true; },
-  async deleteByEntityIds() { return true; }
-};
+const NOOP_MEDIA_MODEL = { isRegisteredByUrl: async () => false, checkUsage: async () => [] };
+const NOOP_SLUG_REDIRECT_MODEL = { createRedirect: async () => false, deleteByEntity: async () => true, deleteByEntityIds: async () => true };
 
 const DEFAULT_DEPS = {
-  productModel,
-  productCategoryModel,
-  slugRedirectModel,
-  mediaModel,
-  processAndSaveWebP,
-  storage,
-  deleteOrphanUploadFile,
-  invalidateSitemapCache,
-  getProductsWithSizeTable,
-  resolveGalleryItems
+  productModel, productCategoryModel, slugRedirectModel, mediaModel,
+  processAndSaveWebP, storage, deleteOrphanUploadFile, invalidateSitemapCache,
+  getProductsWithSizeTable, resolveGalleryItems
 };
 
 function useDeps(deps) {
   if (!deps) return DEFAULT_DEPS;
   const merged = { ...DEFAULT_DEPS, ...deps };
-  if (!deps.mediaModel && deps.productModel) {
-    merged.mediaModel = NOOP_MEDIA_MODEL;
-  }
-  if (!deps.slugRedirectModel && deps.productModel) {
-    merged.slugRedirectModel = NOOP_SLUG_REDIRECT_MODEL;
-  }
+  if (!deps.mediaModel && deps.productModel) merged.mediaModel = NOOP_MEDIA_MODEL;
+  if (!deps.slugRedirectModel && deps.productModel) merged.slugRedirectModel = NOOP_SLUG_REDIRECT_MODEL;
   return merged;
 }
 
@@ -76,22 +49,15 @@ export async function getAdminProductList(rawQuery, deps = {}) {
   const d = useDeps(deps);
   const filters = parseProductListFilters(rawQuery);
   const [totalCount, categories] = await Promise.all([
-    d.productModel.countAll({
-      categoryId: filters.categoryId,
-      status: filters.status,
-      search: filters.search
-    }),
+    d.productModel.countAll({ categoryId: filters.categoryId, status: filters.status, search: filters.search }),
     d.productCategoryModel.findAll({ activeOnly: false })
   ]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / filters.perPage));
   const currentPage = Math.min(filters.parsedPage, totalPages);
   const products = await d.productModel.findAll({
-    categoryId: filters.categoryId,
-    status: filters.status,
-    search: filters.search,
-    limit: filters.perPage,
-    offset: (currentPage - 1) * filters.perPage
+    categoryId: filters.categoryId, status: filters.status, search: filters.search,
+    limit: filters.perPage, offset: (currentPage - 1) * filters.perPage
   });
 
   return {
@@ -105,6 +71,62 @@ export async function getAdminProductList(rawQuery, deps = {}) {
     perPage: filters.perPage,
     totalPages,
     totalCount
+  };
+}
+
+async function collectDynamicColumnsStream(model, batchSize, maxProducts) {
+  const map = new Map();
+  let lastId = 0;
+  let scanned = 0;
+  while (scanned < maxProducts) {
+    const limit = Math.min(batchSize, maxProducts - scanned);
+    const batch = await model.findSizeTableBatch({ lastId, limit });
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    for (const product of batch) registerProductDynamicColumns(map, product);
+    scanned += batch.length;
+    lastId = batch[batch.length - 1].id;
+    if (batch.length < limit) break;
+  }
+  return map;
+}
+
+function expandProductBatchRows(batch, dynamicColumnsMap, maxCount) {
+  const out = [];
+  for (const product of batch) {
+    const rows = mapProductSizeExportRows(product, dynamicColumnsMap);
+    const take = maxCount - out.length;
+    out.push(...(rows.length > take ? rows.slice(0, take) : rows));
+    if (out.length >= maxCount) break;
+  }
+  return out;
+}
+
+async function* createProductRowStream(model, dynamicColumnsMap, batchSize, maxRows) {
+  let lastId = 0;
+  let yielded = 0;
+  while (yielded < maxRows) {
+    const limit = Math.min(batchSize, maxRows - yielded);
+    const batch = await model.findExportBatch({ lastId, limit });
+    if (!Array.isArray(batch) || batch.length === 0) return;
+    const rows = expandProductBatchRows(batch, dynamicColumnsMap, maxRows - yielded);
+    yield* rows;
+    yielded += rows.length;
+    lastId = batch[batch.length - 1].id;
+    if (batch.length < limit) return;
+  }
+}
+
+export async function prepareProductCsvStream(deps = {}) {
+  const d = useDeps(deps);
+  const date = d.date || new Date();
+  const batchSize = d.batchSize || PRODUCT_CSV_BATCH_SIZE;
+  const maxRows = d.maxRows || PRODUCT_CSV_MAX_ROWS;
+  const dynamicColumnsMap = await collectDynamicColumnsStream(d.productModel, batchSize, maxRows);
+  const filename = `katalog-produk-euodoo-${date.toISOString().slice(0, 10)}.csv`;
+  return {
+    filename,
+    columns: buildProductCsvColumns(dynamicColumnsMap),
+    rowStream: createProductRowStream(d.productModel, dynamicColumnsMap, batchSize, maxRows)
   };
 }
 
@@ -308,14 +330,8 @@ export async function bulkDeleteAdminProducts(rawBody, deps = {}) {
 }
 
 export default {
-  buildEmptyProductListData,
-  getAdminProductList,
-  getProductCsvExportPayload,
-  getProductCreateFormData,
-  getProductSizeTableColumns,
-  createAdminProduct,
-  getProductEditFormData,
-  updateAdminProduct,
-  deleteAdminProduct,
-  bulkDeleteAdminProducts
+  PRODUCT_CSV_BATCH_SIZE, PRODUCT_CSV_MAX_ROWS, buildEmptyProductListData,
+  getAdminProductList, prepareProductCsvStream, getProductCsvExportPayload,
+  getProductCreateFormData, getProductSizeTableColumns, createAdminProduct,
+  getProductEditFormData, updateAdminProduct, deleteAdminProduct, bulkDeleteAdminProducts
 };

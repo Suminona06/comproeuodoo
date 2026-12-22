@@ -154,6 +154,7 @@ function applyWhatsAppAndToggleUpdates(updates, body) {
   if (body.whatsapp_numbers_json !== undefined) {
     updates.whatsapp_numbers_json = parseAndValidateWhatsAppNumbers(body.whatsapp_numbers_json);
   }
+  updates.whatsapp_floating_enabled = body.whatsapp_floating_enabled === '1' ? '1' : '0';
   updates.office_card_visible = body.office_card_visible === '1' ? '1' : '0';
   updates.factory_card_visible = body.factory_card_visible === '1' ? '1' : '0';
   if (body.google_maps_embed !== undefined) {

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import jwt from 'jsonwebtoken';
-import app from '../app.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { execute, pool } from '../config/database.js';
-import { getJwtSecret } from '../config/secrets.js';
+import 'dotenv/config';
+
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { execute, pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin } = await import('./helpers/adminSessionHelper.js');
 
 const ENDPOINTS = [
   '/admin/products/bulk-delete',
@@ -16,13 +19,10 @@ const ENDPOINTS = [
 let server;
 let baseUrl;
 let csrfToken;
+let adminSession;
+let editorSession;
 let adminSessionCookie;
 let editorSessionCookie;
-
-function signRoleCookie(role, id, email) {
-  const token = jwt.sign({ id, email, role, name: `Test ${role}` }, getJwtSecret(), { expiresIn: '1h' });
-  return `${APP_CONFIG.SESSION_COOKIE_NAME}=${token}`;
-}
 
 async function postBulk(endpoint, body, { cookie = adminSessionCookie, csrf = csrfToken, includeCsrfHeader = true } = {}) {
   const headers = {
@@ -54,21 +54,20 @@ describe('Admin Bulk Delete HTTP Integration Tests (T-466)', () => {
       });
     });
 
-    const loginRes = await fetch(`${baseUrl}/admin/login`);
-    assert.equal(loginRes.status, 200);
-    const setCookies = loginRes.headers.getSetCookie();
-    const csrfPair = setCookies.find((c) => c.startsWith('_csrf_token='));
-    assert.ok(csrfPair, 'Expected _csrf_token cookie from /admin/login');
-    csrfToken = csrfPair.split(';')[0].replace('_csrf_token=', '');
-
-    adminSessionCookie = signRoleCookie('admin', 9001, 'test-admin@euodoo.local');
-    editorSessionCookie = signRoleCookie('editor', 9002, 'test-editor@euodoo.local');
+    adminSession = await createTempAdminAndLogin(baseUrl, { role: 'admin', emailPrefix: 'bulk-del-admin' });
+    editorSession = await createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'bulk-del-editor' });
+    csrfToken = adminSession.csrfToken;
+    adminSessionCookie = adminSession.sessionCookie;
+    editorSessionCookie = editorSession.sessionCookie;
   });
 
   after(async () => {
+    if (adminSession) await adminSession.cleanup().catch(() => {});
+    if (editorSession) await editorSession.cleanup().catch(() => {});
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
+    await closeSessionStore();
     await pool.end();
   });
 
