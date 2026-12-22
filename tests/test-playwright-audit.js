@@ -1,12 +1,16 @@
 import 'dotenv/config';
 import http from 'http';
 import { chromium } from 'playwright';
-import jwt from 'jsonwebtoken';
 import fs from 'fs';
 import path from 'path';
-import app from '../app.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'euodoo_jwt_secret_dev';
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } = await import('./helpers/adminSessionHelper.js');
+
 const OUTPUT_DIR = path.resolve('tests/screenshots-audit');
 const ARTIFACT_DIR = path.resolve('/home/itpc/.gemini/antigravity/brain/46947dee-f2e1-4c93-92f5-123614646aa7');
 
@@ -20,12 +24,7 @@ async function run() {
   console.log(`Server listening on ${baseUrl}`);
 
   const browser = await chromium.launch({ headless: true });
-  const token = jwt.sign({
-    id: 1,
-    email: 'admin@euodoo.com',
-    name: 'Super Admin',
-    role: 'superadmin'
-  }, JWT_SECRET, { expiresIn: '1h' });
+  let superSession;
 
   const viewports = [
     { width: 1440, height: 900, name: 'desktop-1440' },
@@ -42,69 +41,71 @@ async function run() {
 
   const auditResults = [];
 
-  for (const vp of viewports) {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-    await context.addCookies([{
-      name: 'euodoo_session',
-      value: token,
-      domain: '127.0.0.1',
-      path: '/'
-    }]);
+  try {
+    superSession = await createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'pw-audit-super' });
 
-    const page = await context.newPage();
+    for (const vp of viewports) {
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      await applySessionCookieToPlaywrightContext(context, baseUrl, superSession.sessionCookie);
 
-    for (const pagePath of pages) {
-      await page.goto(`${baseUrl}${pagePath}`, { waitUntil: 'networkidle' });
+      const page = await context.newPage();
 
-      const slug = pagePath.replace(/\//g, '-').replace(/^-/, '');
-      const filename = `${slug}-${vp.name}.png`;
-      const ssPath = path.join(OUTPUT_DIR, filename);
-      await page.screenshot({ path: ssPath, fullPage: vp.width <= 768 });
+      for (const pagePath of pages) {
+        await page.goto(`${baseUrl}${pagePath}`, { waitUntil: 'networkidle' });
 
-      // Copy to artifact dir for direct user viewing
-      const artifactPath = path.join(ARTIFACT_DIR, filename);
-      fs.copyFileSync(ssPath, artifactPath);
+        const slug = pagePath.replace(/\//g, '-').replace(/^-/, '');
+        const filename = `${slug}-${vp.name}.png`;
+        const ssPath = path.join(OUTPUT_DIR, filename);
+        await page.screenshot({ path: ssPath, fullPage: vp.width <= 768 });
 
-      const metrics = await page.evaluate(() => {
-        const card = document.querySelector('.table-card');
-        const wrapper = document.querySelector('.table-scroll-wrapper, .table-scroll-wrapper--mobile-only');
-        const table = document.querySelector('.data-table');
-        const pgn = document.querySelector('.pgn-bar');
+        // Copy to artifact dir for direct user viewing
+        const artifactPath = path.join(ARTIFACT_DIR, filename);
+        fs.copyFileSync(ssPath, artifactPath);
 
-        const cardOverflow = card ? card.scrollWidth > card.clientWidth : false;
-        const wrapperOverflow = wrapper ? wrapper.scrollWidth > wrapper.clientWidth : false;
-        const bodyOverflow = document.body.scrollWidth > document.body.clientWidth;
+        const metrics = await page.evaluate(() => {
+          const card = document.querySelector('.table-card');
+          const wrapper = document.querySelector('.table-scroll-wrapper, .table-scroll-wrapper--mobile-only');
+          const table = document.querySelector('.data-table');
+          const pgn = document.querySelector('.pgn-bar');
 
-        return {
-          cardWidth: card?.offsetWidth || 0,
-          cardScrollWidth: card?.scrollWidth || 0,
-          wrapperWidth: wrapper?.offsetWidth || 0,
-          wrapperScrollWidth: wrapper?.scrollWidth || 0,
-          tableWidth: table?.offsetWidth || 0,
-          pgnWidth: pgn?.offsetWidth || 0,
-          hasCardHorizontalOverflow: cardOverflow,
-          hasWrapperHorizontalOverflow: wrapperOverflow,
-          hasBodyHorizontalOverflow: bodyOverflow,
-          wrapperOverflowX: wrapper ? window.getComputedStyle(wrapper).overflowX : 'n/a',
-          pgnMarginTop: pgn ? window.getComputedStyle(pgn).marginTop : 'n/a',
-          pgnBorderTop: pgn ? window.getComputedStyle(pgn).borderTop : 'n/a'
-        };
-      });
+          const cardOverflow = card ? card.scrollWidth > card.clientWidth : false;
+          const wrapperOverflow = wrapper ? wrapper.scrollWidth > wrapper.clientWidth : false;
+          const bodyOverflow = document.body.scrollWidth > document.body.clientWidth;
 
-      auditResults.push({
-        path: pagePath,
-        viewport: vp.name,
-        width: vp.width,
-        screenshot: filename,
-        ...metrics
-      });
+          return {
+            cardWidth: card?.offsetWidth || 0,
+            cardScrollWidth: card?.scrollWidth || 0,
+            wrapperWidth: wrapper?.offsetWidth || 0,
+            wrapperScrollWidth: wrapper?.scrollWidth || 0,
+            tableWidth: table?.offsetWidth || 0,
+            pgnWidth: pgn?.offsetWidth || 0,
+            hasCardHorizontalOverflow: cardOverflow,
+            hasWrapperHorizontalOverflow: wrapperOverflow,
+            hasBodyHorizontalOverflow: bodyOverflow,
+            wrapperOverflowX: wrapper ? window.getComputedStyle(wrapper).overflowX : 'n/a',
+            pgnMarginTop: pgn ? window.getComputedStyle(pgn).marginTop : 'n/a',
+            pgnBorderTop: pgn ? window.getComputedStyle(pgn).borderTop : 'n/a'
+          };
+        });
+
+        auditResults.push({
+          path: pagePath,
+          viewport: vp.name,
+          width: vp.width,
+          screenshot: filename,
+          ...metrics
+        });
+      }
+
+      await context.close();
     }
-
-    await context.close();
+  } finally {
+    if (superSession) await superSession.cleanup().catch(() => {});
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
+    await pool.end();
   }
-
-  await browser.close();
-  server.close();
 
   console.log('\n=== PLAYWRIGHT TABLE & VIEWPORT AUDIT REPORT ===');
   console.table(auditResults.map(r => ({

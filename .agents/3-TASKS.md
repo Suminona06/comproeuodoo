@@ -12,7 +12,7 @@ Task berikutnya: T-658
 | [T-651](tasks/T-651.md) | Neon Medium | Whitelist Kode `?error=` Halaman `/admin/login` & Redirect `session_expired` | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
 | [T-652](tasks/T-652.md) | Neon Medium | Helper Sesi Admin untuk Test & Migrasi Test Bulk Delete + SEO API dari JWT | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
 | [T-653](tasks/T-653.md) | Helium Medium | Migrasi Test SEO Meta & Visual CSS QA dari JWT ke Sesi MySQL (Batch 1) | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-652 |
-| [T-654](tasks/T-654.md) | Helium Medium | Migrasi Test Regresi, Playwright Audit & Modul 10 dari JWT ke Sesi MySQL (Batch 2) | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-652 |
-| [T-655](tasks/T-655.md) | Helium Medium | Hapus 22 Skrip QA Historis One-Off (`test-t244`..`test-t293`) | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
+| [T-654](tasks/T-654.md) | Helium Medium | Migrasi Test Regresi, Playwright Audit & Modul 10 dari JWT ke Sesi MySQL (Batch 2) | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-652 |
+| [T-655](tasks/T-655.md) | Helium Medium | Hapus 22 Skrip QA Historis One-Off (`test-t244`..`test-t293`) | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
 | [T-656](tasks/T-656.md) | Neon Medium | Hapus Kode JWT Legacy di `authService.js`, `secrets.js`, & Sinkronisasi Unit/Security Tests | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-652, T-653, T-654, T-655 |
 | [T-657](tasks/T-657.md) | Helium Medium | Hapus Dependensi `jsonwebtoken` & Bersihkan Referensi JWT di `.env.example` dan `README.md` | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-656 |

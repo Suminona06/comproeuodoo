@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
-import jwt from 'jsonwebtoken';
+import 'dotenv/config';
 import { chromium } from 'playwright';
-import app from '../app.js';
-import pool, { query, execute } from '../config/database.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { getJwtSecret } from '../config/secrets.js';
-import settingModel from '../models/settingModel.js';
-import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
+
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { default: pool, execute } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } = await import('./helpers/adminSessionHelper.js');
+const { default: settingModel } = await import('../models/settingModel.js');
+const { clearSettingsCache } = await import('../middleware/settingsMiddleware.js');
 
 const VIEWPORTS = [
   { name: '320x640', width: 320, height: 640 },
@@ -44,14 +47,6 @@ function attachMonitors(page, errors) {
   page.on('pageerror', (err) => {
     errors.page.push(err.message);
   });
-}
-
-async function resolveSuperadminPayload() {
-  const rows = await query(
-    "SELECT id, email, full_name AS name, role FROM users WHERE role = 'superadmin' ORDER BY id ASC LIMIT 1"
-  );
-  if (rows.length > 0) return rows[0];
-  return { id: 1, email: 'admin@euodoo.com', name: 'Super Administrator', role: 'superadmin' };
 }
 
 async function snapshotTrackedSettings() {
@@ -227,20 +222,15 @@ async function collectSettingsMultipart(page, overrides = {}) {
 }
 
 async function configureAndVerifyAdminSettings(browser, baseUrl) {
-  const adminUser = await resolveSuperadminPayload();
-  const token = jwt.sign(
-    { id: adminUser.id, email: adminUser.email, name: adminUser.name, role: 'superadmin' },
-    getJwtSecret(),
-    { expiresIn: '1h' }
-  );
-
+  let superSession;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.addCookies([{ name: APP_CONFIG.SESSION_COOKIE_NAME, value: token, domain: '127.0.0.1', path: '/' }]);
   const page = await context.newPage();
   const errors = { console: [], page: [] };
   attachMonitors(page, errors);
 
   try {
+    superSession = await createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'abt-ctc-super' });
+    await applySessionCookieToPlaywrightContext(context, baseUrl, superSession.sessionCookie);
     const res = await page.goto(`${baseUrl}/admin/settings`, { waitUntil: 'domcontentloaded' });
     assert.equal(res.status(), 200, 'Expected 200 on /admin/settings');
     await page.locator('#office_card_icon').waitFor({ state: 'attached' });
@@ -304,6 +294,7 @@ async function configureAndVerifyAdminSettings(browser, baseUrl) {
     assert.deepEqual(errors.console, [], `[admin/settings] Console errors: ${errors.console.join('; ')}`);
     assert.deepEqual(errors.page, [], `[admin/settings] Page errors: ${errors.page.join('; ')}`);
   } finally {
+    if (superSession) await superSession.cleanup().catch(() => {});
     await context.close();
   }
 }
@@ -388,6 +379,7 @@ async function runQaSuite() {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
     await restoreTrackedSettings(initialSnapshot);
+    await closeSessionStore();
     await pool.end();
   }
 }

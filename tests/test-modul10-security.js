@@ -1,5 +1,4 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { roleMiddleware } from '../middleware/roleMiddleware.js';
 import userModel from '../models/userModel.js';
 import { settingsMiddleware, formatWhatsAppNumber } from '../middleware/settingsMiddleware.js';
