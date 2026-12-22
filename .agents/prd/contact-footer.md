@@ -21,7 +21,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
      - **Sematan Google Maps Responsif (`.cf-maps-wrap`):** Iframe peta pabrik (`loading="lazy"`). Jika kedua kartu dinonaktifkan, peta mengisi penuh kolom tanpa celah kosong atau *layout shift*.
 
 ### FR-15: Floating Button WhatsApp & Pengaturan WA Global
-- Tombol mengambang persisten di sudut kanan bawah seluruh halaman publik (`views/partials/whatsapp-btn.ejs`) menuju `https://wa.me/<nomor_terpilih>?text=<pesan>` berbasis SSR *weighted rolling*, salam pembuka dwibahasa, dan fallback otomatis ke nomor tunggal legacy.
+- Tombol mengambang persisten di sudut kanan bawah seluruh halaman publik (`views/partials/whatsapp-btn.ejs`) menuju `https://wa.me/<nomor_terpilih>?text=<pesan>` berbasis SSR *weighted rolling*, salam pembuka dwibahasa, dan fallback otomatis ke nomor tunggal legacy; hanya dirender saat `whatsapp_floating_enabled` aktif (default `'1'`, tidak dirender saat `'0'`) (`[PENDING T-650]`).
 
 ### FR-24: Kendali Visibilitas Kartu Alamat Dual Lokasi di Publik
 - Visibilitas kartu Head Office dan Factory dikendalikan independen via `office_card_visible` & `factory_card_visible`. Pada footer (`views/partials/footer.ejs`), jika keduanya nonaktif, `.ft-offices` tidak dirender ke DOM.

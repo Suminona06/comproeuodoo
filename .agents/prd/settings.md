@@ -25,10 +25,8 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
      - Konfigurasi URL dan toggle aktif/nonaktif independen untuk 4 platform: Facebook (`social_facebook_url`, `social_facebook_visible`), Instagram (`social_instagram_url`, `social_instagram_visible`), LinkedIn (`social_linkedin_url`, `social_linkedin_visible`), dan YouTube (`social_youtube_url`, `social_youtube_visible`).
      - Ikon media sosial di footer hanya tampil jika toggle visibilitas bernilai aktif (`1`).
   4. **Pengaturan Layanan WhatsApp:**
-     - Nomor resmi WhatsApp (`whatsapp_number`), format nomor internasional (`whatsapp_formatted_number`).
-     - Dynamic repeater multi-nomor WhatsApp rolling (`whatsapp_numbers_json`) dengan alokasi bobot persentase total wajib 100%, input nomor telepon, dan label internal admin.
-     - Pesan salam pembuka default (`whatsapp_default_message`, `whatsapp_default_message_en`).
-     - Tema tampilan tombol (`whatsapp_button_theme`).
+     - Toggle switch *"Tampilkan Tombol WhatsApp Melayang"* (`whatsapp_floating_enabled`, default `'1'` aktif) untuk menyembunyikan tombol melayang sementara tanpa menghapus nomor (`[PENDING T-650]`).
+     - Nomor resmi WhatsApp (`whatsapp_number`), format internasional (`whatsapp_formatted_number`), repeater multi-nomor rolling (`whatsapp_numbers_json`, total bobot wajib 100%, label internal), pesan salam (`whatsapp_default_message`, `whatsapp_default_message_en`), dan tema tombol (`whatsapp_button_theme`).
 
 ### FR-23: Manajemen Konten Footer Publik (`/admin/settings`)
 - Kartu konfigurasi **Konten Footer Publik** pada `/admin/settings` (khusus Superadmin) menggunakan antarmuka Bahasa Indonesia baku:
@@ -42,7 +40,7 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 - Validasi server menolak key ikon di luar *whitelist* (termasuk SVG mentah), menghapus tag HTML dari teks badge, serta menolak badge `> 60` karakter. Pengaturan ini khusus memengaruhi halaman `/contact` (tidak mengubah Footer global).
 
 ### FR-43: Pengaturan SEO Halaman (Terpisah di `/admin/seo-settings`)
-- Konfigurasi Meta Title (ID/EN, `<= 70` char, dirender persis apa adanya), Meta Description (ID/EN, `<= 160` char), dan OG Image via Universal Media Picker untuk 6 halaman publik (`Homepage`, `Products`, `About Us`, `Capabilities`, `News`, `Contact`) dikelola pada halaman & menu sidebar khusus **`SEO Settings`** di `/admin/seo-settings` (khusus Superadmin, memakai tabel `settings` tanpa migrasi DDL baru; detail lengkap pada `prd/seo-security.md` & `tech/settings-seo.md`). Halaman `/admin/settings` hanya mengelola kartu 1–6 (branding, kontak, WhatsApp, media sosial, dan footer).
+- Konfigurasi Meta Title (`<= 70`), Meta Description (`<= 160`), dan OG Image untuk halaman publik dikelola pada menu **`SEO Settings`** `/admin/seo-settings` (Superadmin, tabel `settings` tanpa migrasi DDL; detail [prd/settings-seo.md](settings-seo.md) & [tech/settings-seo.md](../tech/settings-seo.md)). Halaman `/admin/settings` mengelola kartu 1–6 (branding, kontak, WhatsApp, medsos, footer).
 
 ---
 
@@ -50,12 +48,13 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 
 | Keputusan | Alasan 1 Kalimat | Tanggal |
 | :--- | :--- | :--- |
-| **Favicon Simbol Logo Persegi 1:1 & Fallback Otomatis** | Memastikan ikon tab browser tampil tajam dan proporsional tanpa terdistorsi oleh teks logo horizontal. | 2026-11-02 |
-| **Pemisahan Berkas Logo Header & Logo Footer** | Menjamin keterbacaan logo di atas bilah navigasi terang maupun di atas permukaan footer hijau gelap. | 2026-10-06 |
-| **Toggle Visibilitas Media Sosial per Akun** | Memungkinkan penyembunyian tautan akun media sosial yang sedang dalam tahap kurasi konten tanpa menghapus URL yang tersimpan. | 2026-10-15 |
-| **Akses Terbatas Khusus Superadmin** | Melindungi integritas legalitas kontak korporat dari modifikasi yang tidak diotorisasi. | 2026-10-05 |
-| **Toggle Switch Kustom Alamat Dual Lokasi** | Mempertahankan konsistensi UX admin yang seirama dengan toggle switch media sosial yang sudah ada. | 2026-10-30 |
-| **Repeater WhatsApp Dinamis & Validasi Total 100%** | Memastikan pembagian beban rotasi kontak terdistribusi secara presisi tanpa risiko persentase parsial atau berlebih. | 2026-10-30 |
-| **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Menjaga pengaturan footer terpusat di `/admin/settings` tanpa mengubah metadata SEO `meta_description_*` dan aman lewat whitelist URL ketat. | 2026-11-13 |
-| **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** | Menjaga *Single Source of Truth* seluruh properti kartu lokasi dalam satu kartu CMS Superadmin dengan validasi whitelist SVG ketat. | 2026-12-05 |
-| **Pemisahan SEO 6 Halaman & OG Image ke `/admin/seo-settings` (FR-43)** | Menghindari halaman `/admin/settings` menjadi terlalu panjang sambil mempertahankan penyimpanan terpusat di tabel `settings` tanpa migrasi DDL baru. | 2026-12-07 |
+| **Favicon Simbol Logo Persegi 1:1 & Fallback Otomatis** | Menjaga ikon tab browser tajam dan proporsional tanpa terdistorsi teks logo. | 2026-11-02 |
+| **Pemisahan Berkas Logo Header & Logo Footer** | Menjamin keterbacaan logo pada bilah navigasi terang maupun footer hijau gelap. | 2026-10-06 |
+| **Toggle Visibilitas Media Sosial per Akun** | Memungkinkan penyembunyian tautan akun medsos sementara tanpa menghapus URL. | 2026-10-15 |
+| **Akses Terbatas Khusus Superadmin** | Melindungi integritas legalitas kontak korporat dari modifikasi tidak sah. | 2026-10-05 |
+| **Toggle Switch Kustom Alamat Dual Lokasi** | Menjaga konsistensi UX admin seirama dengan toggle media sosial. | 2026-10-30 |
+| **Repeater WhatsApp Dinamis & Validasi Total 100%** | Memastikan distribusi bobot rotasi kontak presisi tanpa persentase parsial/berlebih. | 2026-10-30 |
+| **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Memusatkan pengaturan footer tanpa mengganggu SEO global dengan whitelist URL ketat. | 2026-11-13 |
+| **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** | Menjaga *Single Source of Truth* properti kartu lokasi dengan whitelist SVG ketat. | 2026-12-05 |
+| **Pemisahan SEO Halaman ke `/admin/seo-settings` (FR-43)** | Menjaga `/admin/settings` tetap ringkas sambil tetap menyimpan di tabel `settings`. | 2026-12-07 |
+| **Toggle Visibilitas Tombol WhatsApp Melayang (`4a`)** `[PENDING T-650]` | Memungkinkan admin menyembunyikan tombol WA sementara tanpa menghapus nomor rolling. | 2026-12-22 |

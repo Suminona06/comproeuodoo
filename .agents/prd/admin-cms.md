@@ -14,7 +14,8 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 - Akses melalui antarmuka khusus di `/admin/login`.
 - Input kredensial: Email dan Password.
-- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
+- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` (tanpa JWT legacy `[PENDING T-656, T-657]`) dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
+- Parameter `?error=` pada `GET /admin/login` hanya menerima kode whitelist server-side (`session_expired`, `auth_required`) yang dipetakan ke pesan statis; teks bebas diabaikan. Middleware autentikasi mengarahkan sesi/cookie kedaluwarsa ke `/admin/login?error=session_expired` (redirect polos bila belum pernah memiliki cookie sesi) (`[PENDING T-651]`).
 - Proteksi brute-force & anti-enumerasi: batas 5 gagal/15 mnt dengan inkremen SQL atomik (`locked_until`), dummy `bcrypt.compare` bila email tidak terdaftar, serta respons seragam HTTP `401` + pesan generik untuk seluruh kegagalan kredensial/lock; counter reset otomatis setelah `locked_until` kedaluwarsa.
 
 ### FR-02: Logout Admin
@@ -37,24 +38,12 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 ### Dashboard CMS Terpadu (`/admin/dashboard`)
 
-- Menampilkan ringkasan metrik statistik operasional:
-  - Jumlah Inquiry Baru yang belum dibaca.
-  - Total Produk Aktif dalam katalog.
-  - Jumlah Artikel Berita terpublikasi.
-- **Tabel Inquiry RFQ Terbaru:**
-  - Menampilkan tepat **10 data Inquiry RFQ terbaru** (urut tanggal masuk menurun `created_at DESC, id DESC`, dibatasi langsung dengan `LIMIT 10` pada query database, bukan dipotong di view).
-  - Tampil **tanpa komponen paginasi**.
-  - Pada layar desktop (`> 768px`), pembungkus scroll tabel dinonaktifkan (`overflow: visible; max-height: none`), sedangkan pada layar sempit/mobile (`<= 768px`) wrapper scroll horizontal (`overflow-x: auto`) tetap dipertahankan agar tabel tidak merusak tata letak.
-  - Tautan pintas **"Lihat Seluruh Inquiry"** menuju `/admin/inquiries` tetap ditampilkan di toolbar tabel dan berfungsi normal; state kosong tetap tertata rapi.
+- Ringkasan metrik operasional: Inquiry Baru belum dibaca, Total Produk Aktif, dan Jumlah Artikel Berita terpublikasi.
+- **Tabel Inquiry RFQ Terbaru:** Tepat **10 data terbaru** (`ORDER BY created_at DESC, id DESC LIMIT 10` di query DB), tanpa paginasi. Desktop (`> 768px`) tanpa wrapper scroll (`overflow: visible`); mobile (`<= 768px`) tetap `overflow-x: auto`. Menyertakan pintasan **"Lihat Seluruh Inquiry"** (`/admin/inquiries`) dan state kosong rapi.
 
 ### FR-16: Pengelolaan Inquiries / Permintaan Penawaran RFQ
 
-- Tinjauan seluruh formulir masuk di `/admin/inquiries` (dengan alias `/admin/leads`).
-- Filter status data: Semua (`all`), Baru (`baru`), Dibaca (`dibaca`), Ditindaklanjuti (`ditindaklanjuti`), Ditolak (`ditolak`), serta pencarian kata kunci; whitelist status `['baru', 'dibaca', 'ditindaklanjuti', 'ditolak']` ditegakkan seragam pada filter, pembuatan record, pembaruan status, dan ekspor CSV.
-- Modal rincian pratinjau cepat (`#inquiryQuickModal`) dan halaman detail (`/admin/inquiries/:id`) untuk memeriksa spesifikasi kebutuhan produk mitra.
-- Kolom catatan internal admin (`admin_notes`) untuk mencatat tindak lanjut tim sales.
-- Fitur Ekspor Data ke berkas `.csv` melalui `/admin/inquiries/export`.
-- Dilengkapi bar paginasi bersama Varian 1 (`.pgn-*`) tanpa reload halaman penuh (`FR-31`).
+- Tinjauan formulir masuk di `/admin/inquiries` (alias `/admin/leads`), filter status whitelist (`all`, `baru`, `dibaca`, `ditindaklanjuti`, `ditolak`), pencarian kata kunci, modal pratinjau `#inquiryQuickModal`, halaman detail `/admin/inquiries/:id`, catatan internal `admin_notes`, paginasi dinamis `.pgn-*` (`FR-31`), dan ekspor `.csv` `/admin/inquiries/export` secara *streaming* berbatas (`FR-56`, `200` baris/batch, maks `10.000` baris) (`[PENDING T-647]`).
 
 ### FR-23: Manajemen Pengguna (Superadmin Only)
 

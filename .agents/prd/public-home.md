@@ -23,7 +23,7 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 
 ### FR-55: Transisi & Interaksi GSAP Hero Banner Homepage
 - Transisi slide & konten `.hero.hero-slider` memakai **GSAP** self-hosted (`/vendor/gsap/gsap.min.js`) bergaya ***Cinematic Cross-Slide + Subtle Parallax*** (*direction-aware*, 1 timeline *interruptible* tanpa lock `setTimeout`, GPU-composited `transform`/`opacity` dengan `force3D: true` & `clearProps` pasca transisi, stagger `.hero-welcome`, heading, `.hero-body`, `.hero-actions`, pre-decode gambar).
-- Interaktivitas responsif: *touch drag / finger-tracking* 1:1 di mobile (tetap menjaga scroll vertikal `touch-action: pan-y`), klik panah/dot/keyboard di desktop (tanpa mouse-drag), dot aktif menampilkan animasi *progress fill* halus sinkron autoplay `5000ms` (jeda otomatis saat hover di `@media (hover: hover)`, focus, drag, atau tab tidak aktif), sinkronisasi penuh pemutaran video MP4 (`play`/`pause`) & YouTube iframe, target sentuh kontrol mobile `>= 44x44px`, dan mode statis total pada `prefers-reduced-motion: reduce`.
+- Interaktivitas responsif: *touch drag / finger-tracking* 1:1 di mobile (tetap menjaga scroll vertikal `touch-action: pan-y`), klik panah/dot/keyboard di desktop (tanpa mouse-drag), dot aktif menampilkan animasi *progress fill* halus sinkron autoplay `5000ms` dengan counter & perpindahan slide tanpa *double-advance* (`[PENDING T-645]`). Autoplay dijeda HANYA saat drag sentuh aktif, tab tidak aktif (`visibilitychange`), atau navigasi keyboard (`:focus-visible`); hover kursor desktop maupun klik pointer tombol/dot tidak menghentikan autoplay (langsung mereset timer dari `0%`) (`[PENDING T-645]`). Sinkronisasi penuh pemutaran video MP4 (`play`/`pause`) & YouTube iframe, target sentuh kontrol mobile `>= 44x44px`, dan mode statis total pada `prefers-reduced-motion: reduce`.
 
 ### FR-11: Pengelolaan Banner Hero (CMS)
 - CRUD slide banner (judul, subtitle, caption, media upload/URL/YouTube, dual CTA, status aktif, urutan) dengan penjagaan minimal 1 banner aktif & respons error akurat bila ID tidak ditemukan. Validasi URL CTA mengizinkan path relatif (`/products`, `/contact`, `#anchor`), `http(s)://`, `tel:`, `mailto:`; validasi URL YouTube konsisten saat create/edit; hapus file fisik lokal hanya jika bukan YouTube ID dan tidak terdaftar di tabel `media` atau dipakai entitas lain.
@@ -37,13 +37,13 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 
 | Keputusan | Alasan 1 Kalimat | Tanggal |
 | :--- | :--- | :--- |
-| **Penskalaan 2x Logo Merek Desktop & Harmonisasi Spasi** | Meningkatkan brand authority di desktop (2x) dan mobile (~1.5x) dengan gap rapat agar tampilan marquee padat dan seimbang. | 2026-11-02 |
-| **Dual CTA Hero Banner** | Memungkinkan pengunjung memilih langsung antara jelajahi katalog produk atau konsultasi langsung tanpa harus memilih salah satu. | 2026-10-20 |
-| **Marquee Strip Merek Minimalis** | Menghemat ruang vertikal beranda dan menampilkan portofolio merek dagang secara elegan dibanding grid kartu statis. | 2026-10-20 |
-| **Retensi Modal Zoom Preview Merek** | Mempertahankan bukti legalitas resolusi tinggi bagi mitra B2B yang ingin memeriksa detail logo merek terdaftar. | 2026-10-20 |
-| **4 Panel Kategori Primer** | Menggantikan kartu featured produk acak agar calon pembeli B2B dapat langsung memfilter segmen manufaktur yang relevan. | 2026-10-19 |
-| **Why Choose Us menggantikan 3 Pilar** | Memperkuat diferensiasi korporat sebagai pionir aditif plastik ramah lingkungan dengan narasi editorial terarah. | 2026-10-19 |
-| **Pembersihan Rona Biru ke Palet Hijau** | Menyelaraskan seluruh elemen visual beranda dengan identitas merek manufaktur ramah lingkungan di `Design/DESIGN.md`. | 2026-10-17 |
+| **Penskalaan 2x Logo Merek Desktop & Harmonisasi Spasi** | Memperkuat brand authority (2x desktop, ~1.5x mobile) dengan gap rapat seimbang. | 2026-11-02 |
+| **Dual CTA Hero Banner** | Memungkinkan pengunjung memilih jelajah katalog atau konsultasi langsung. | 2026-10-20 |
+| **Marquee Strip Merek Minimalis** | Menghemat ruang vertikal beranda dengan tampilan portofolio merek elegan. | 2026-10-20 |
+| **Retensi Modal Zoom Preview Merek** | Mempertahankan bukti legalitas resolusi tinggi untuk pemeriksaan logo mitra B2B. | 2026-10-20 |
+| **4 Panel Kategori Primer** | Memudahkan pembeli B2B memfilter segmen manufaktur yang relevan secara langsung. | 2026-10-19 |
+| **Why Choose Us menggantikan 3 Pilar** | Memperkuat diferensiasi pionir aditif plastik ramah lingkungan dengan narasi terarah. | 2026-10-19 |
+| **Pembersihan Rona Biru ke Palet Hijau** | Menyelaraskan warna beranda dengan identitas merek di `Design/DESIGN.md`. | 2026-10-17 |
 | **Header Produk Single CTA & Spasi Adaptif** | Menghilangkan duplikasi tombol katalog di header dan merapikan hierarki jarak vertikal judul-deskripsi. | 2026-10-28 |
 | **Why Choose Us Mobile Bersih Tanpa Floating Card & Chip** | Menjaga agar ilustrasi daun botani tampil utuh tanpa tertutup elemen floating card maupun chip label di mobile. | 2026-10-28 |
 | **Transisi Gradasi Halus Latar Seksi Why Choose Us** | Menghilangkan garis batas tegas (hard edge) pada peralihan latar abu-muda dan hijau botani menggunakan token semantik. | 2026-10-28 |
@@ -51,3 +51,4 @@ Modul Beranda adalah etalase digital B2B utama PT Euodoo yang menampilkan identi
 | **Centering Kontrol Slider Hero Banner** | Menempatkan kontrol slider di tengah bawah layar agar bebas tabrakan dengan tombol CTA pada resolusi laptop 14 inci dan desktop. | 2026-10-28 |
 | **Hero 1:1 Viewport, Ambient Pill Blur, & Scroll Cue** | Menyamakan tinggi hero penuh viewport dengan media jernih merata, melindungi teks WCAG AA via ambient pill blur hijau gelap, dan menjaga jarak aman indikator JELAJAHI. | 2026-11-27 |
 | **Hero GSAP Cross-Slide Parallax, Mobile Fixed Height & Progress Dot (`4a, 5a, 6a`)** | Menghilangkan desync/layout jump mobile dan menghadirkan transisi interruptible + finger-tracking mobile + umpan balik progres autoplay GPU-only. | 2026-12-19 |
+| **Hero Autoplay Pause Hanya pada Drag, Tab Hidden & Keyboard `:focus-visible` (`1a`)** `[PENDING T-645]` | Mencegah autoplay tampak macet di desktop (`100svh`) atau pasca klik pointer tombol/dot, sambil menjaga sinkronisasi ketat trackbar-slide. | 2026-12-22 |
