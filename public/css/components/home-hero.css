@@ -317,11 +317,11 @@
   background: var(--hero-dot-fill);
   transform-origin: left center;
   transform: scaleX(0);
+  transition: none;
 }
 
 .hero-dot:focus-visible { outline: 2px solid var(--color-text-inverse); outline-offset: -6px; }
-.hero-dot.is-active .hero-dot-fill { transform: scaleX(1); }
-.hero-slider.is-gsap-ready .hero-dot.is-active .hero-dot-fill { transform: scaleX(0); }
+.hero-slider:not(.is-gsap-ready) .hero-dot.is-active .hero-dot-fill { transform: scaleX(1); }
 
 @media (hover: hover) {
   .hero-cta-btn:hover { transform: translateY(-2px); }

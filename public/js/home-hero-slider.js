@@ -75,7 +75,7 @@
     const list = targets.filter(Boolean);
     if (!list.length) return;
     if (s.gsap) s.gsap.set(list, { clearProps: props });
-    list.forEach((el) => { if (!el.getAttribute('style')) el.removeAttribute('style'); });
+    list.forEach((el) => { if (!el.getAttribute('style')?.trim()) el.removeAttribute('style'); });
   }
 
   function updateAria(s) {
@@ -99,13 +99,14 @@
     if (nextH) s.slider.style.setProperty('--hero-mobile-h', `${nextH}px`);
     else s.slider.style.removeProperty('--hero-mobile-h');
   }
-  function killProgress(s) { if (s.progressTl) { s.progressTl.kill(); s.progressTl = null; } clearTargets(s, s.fills, 'transform'); }
+  function killProgress(s) { if (s.progressTl) { s.progressTl.kill(); s.progressTl = null; } clearTargets(s, s.fills, 'transform,willChange'); }
   function startProgress(s) {
     killProgress(s);
     const fill = s.fills[s.idx];
     if (!canAnimate(s) || s.total <= 1 || !fill) return;
-    s.progressTl = s.gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: AUTOPLAY_SEC, ease: 'none', force3D: true, onComplete: () => goToSlide(s, s.idx + 1, 1) });
-    if (s.pauseReasons.size > 0) s.progressTl.pause();
+    const tl = s.gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: AUTOPLAY_SEC, ease: 'none', force3D: true, onComplete: () => { if (s.progressTl === tl) goToSlide(s, s.idx + 1, 1); } });
+    s.progressTl = tl;
+    if (s.pauseReasons.size > 0) tl.pause();
   }
   function setPause(s, reason, paused) {
     if (paused) s.pauseReasons.add(reason); else s.pauseReasons.delete(reason);
@@ -114,7 +115,7 @@
   }
 
   function killTransition(s) { if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; } clearTargets(s, s.slides.flatMap(getTargets)); }
-  function finishTransition(s, targets) { s.activeTl = null; clearTargets(s, targets); startProgress(s); }
+  function finishTransition(s, tl, targets, restartProgress = false) { if (s.activeTl !== tl) return; s.activeTl = null; clearTargets(s, targets); if (restartProgress) startProgress(s); }
 
   function addMediaAndText(tl, fromSlide, toSlide, dir) {
     const fromMedia = fromSlide.querySelector('.hero-bg');
@@ -146,7 +147,7 @@
     const ease = isDrag ? 'power3.out' : 'power3.inOut';
     const startX = isDrag ? dragX : 0;
     const targets = [...getTargets(fromSlide), ...getTargets(toSlide)];
-    const tl = g.timeline({ onComplete: () => finishTransition(s, targets) });
+    const tl = g.timeline({ onComplete: () => finishTransition(s, tl, targets) });
     g.set([fromSlide, toSlide], { visibility: 'visible', opacity: 1, willChange: 'transform' });
     g.set(fromSlide, { zIndex: 1 });
     g.set(toSlide, { zIndex: 2 });
@@ -160,7 +161,7 @@
     if (dragX !== null || isMobile()) return buildStripTl(s, fromSlide, toSlide, dir, dragX);
     const g = s.gsap;
     const targets = [...getTargets(fromSlide), ...getTargets(toSlide)];
-    const tl = g.timeline({ onComplete: () => finishTransition(s, targets) });
+    const tl = g.timeline({ onComplete: () => finishTransition(s, tl, targets) });
     g.set(fromSlide, { visibility: 'visible', zIndex: 1, willChange: 'transform,opacity' });
     g.set(toSlide, { visibility: 'visible', zIndex: 2, willChange: 'transform,opacity' });
     tl.to(fromSlide, { xPercent: -dir * 8, opacity: 0, duration: 0.56, ease: 'power3.inOut', force3D: true }, 0);
@@ -179,18 +180,20 @@
     promoteNeighbors(s);
     if (!canAnimate(s)) { s.slider.classList.remove('is-gsap-ready'); return; }
     s.slider.classList.add('is-gsap-ready');
+    startProgress(s);
     s.activeTl = buildTl(s, s.slides[fromIdx], s.slides[toIdx], dir, dragX);
   }
 
+  const resumeSameSlide = (s) => { if (!s.progressTl && !s.activeTl) { ++s.token; startProgress(s); } };
+
   function goToSlide(s, rawTarget, explicitDir = 0, dragX = null) {
     const toIdx = wrapIdx(rawTarget, s.total);
-    if (toIdx === s.idx) return;
+    if (toIdx === s.idx) { resumeSameSlide(s); return; }
     const dir = explicitDir || (toIdx > s.idx ? 1 : -1);
     const token = ++s.token;
+    killProgress(s);
     if (!canAnimate(s) || dragX !== null) { startTransition(s, s.idx, toIdx, dir, dragX); return; }
-    preDecode(s.slides[toIdx]).then(() => {
-      if (token === s.token) startTransition(s, s.idx, toIdx, dir, null);
-    });
+    preDecode(s.slides[toIdx]).then(() => { if (token === s.token) startTransition(s, s.idx, toIdx, dir, null); });
   }
 
   const prepareDragSlide = (el, zIndex) => Object.assign(el.style, { visibility: 'visible', opacity: '1', zIndex, willChange: 'transform' });
@@ -217,21 +220,24 @@
   function snapBack(s, drag) {
     const cur = s.slides[s.idx];
     const nbr = drag.nbrIdx >= 0 ? s.slides[drag.nbrIdx] : null;
-    s.activeTl = s.gsap.timeline({ onComplete: () => finishTransition(s, [cur, nbr]) });
-    s.activeTl.to(cur, { x: 0, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
-    if (nbr) s.activeTl.to(nbr, { x: drag.dir * drag.width, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
+    if (!nbr) { clearTargets(s, [cur]); startProgress(s); return; }
+    const tl = s.gsap.timeline({ onComplete: () => finishTransition(s, tl, [cur, nbr], true) });
+    s.activeTl = tl;
+    tl.to(cur, { x: 0, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
+    tl.to(nbr, { x: drag.dir * drag.width, duration: 0.48, ease: 'power3.out', force3D: true }, 0);
   }
+  const lockHorizontalDrag = (s, drag) => { ++s.token; killProgress(s); if (s.activeTl) killTransition(s); drag.locked = 'x'; };
   function resolveDragLock(drag, dx, dy) {
     if (drag.locked || (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX)) return drag.locked;
     return (drag.locked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y');
   }
-  function finishDrag(s, drag) {
+  function finishDrag(s, drag, cancelled = false) {
     if (!drag.active) return;
     drag.active = false;
     if (drag.rafId) { cancelAnimationFrame(drag.rafId); flushDragFrame(s, drag); }
     if (drag.locked !== 'x') { setPause(s, 'drag', false); return; }
     s.pauseReasons.delete('drag');
-    if (didPassSwipe(drag) && drag.nbrIdx >= 0) goToSlide(s, drag.nbrIdx, drag.dir, drag.dx);
+    if (!cancelled && didPassSwipe(drag) && drag.nbrIdx >= 0) goToSlide(s, drag.nbrIdx, drag.dir, drag.dx);
     else snapBack(s, drag);
   }
   function bindTouchDrag(s) {
@@ -246,16 +252,17 @@
     s.slider.addEventListener('touchmove', (e) => {
       if (!drag.active || e.touches.length !== 1) return;
       const x = e.touches[0].clientX;
+      const prevLock = drag.locked;
       if (resolveDragLock(drag, x - drag.x0, e.touches[0].clientY - drag.y0) !== 'x') return;
-      if (s.activeTl) { s.activeTl.kill(); s.activeTl = null; }
+      if (!prevLock) lockHorizontalDrag(s, drag);
       const now = performance.now();
       const dt = now - drag.lastT;
       if (dt > 0) { drag.vx = Math.abs(x - drag.lastX) / dt; drag.lastX = x; drag.lastT = now; }
       drag.dx = x - drag.x0;
       if (!drag.rafId) drag.rafId = requestAnimationFrame(() => flushDragFrame(s, drag));
     }, { passive: true });
-    s.slider.addEventListener('touchend', () => finishDrag(s, drag), { passive: true });
-    s.slider.addEventListener('touchcancel', () => finishDrag(s, drag), { passive: true });
+    s.slider.addEventListener('touchend', () => finishDrag(s, drag, false), { passive: true });
+    s.slider.addEventListener('touchcancel', () => finishDrag(s, drag, true), { passive: true });
   }
 
   function bindEvents(s) {
@@ -266,11 +273,7 @@
       const target = parseInt(dot.getAttribute('data-slide-target'), 10);
       if (!Number.isNaN(target)) goToSlide(s, target);
     }));
-    if (window.matchMedia?.('(hover: hover)').matches) {
-      s.slider.addEventListener('mouseenter', () => setPause(s, 'hover', true));
-      s.slider.addEventListener('mouseleave', () => setPause(s, 'hover', false));
-    }
-    s.slider.addEventListener('focusin', () => setPause(s, 'focus', true));
+    s.slider.addEventListener('focusin', (e) => setPause(s, 'focus', Boolean(e.target?.matches?.(':focus-visible'))));
     s.slider.addEventListener('focusout', (e) => { if (!s.slider.contains(e.relatedTarget)) setPause(s, 'focus', false); });
     document.addEventListener('visibilitychange', () => setPause(s, 'hidden', document.hidden));
     s.slider.addEventListener('keydown', (e) => {
