@@ -16,7 +16,8 @@ const layoutCss = fs.readFileSync(layoutCssPath, 'utf8');
 const componentsCss = readAllPublicComponentsCss();
 
 assert.ok(layoutCss.includes('.ft-offices:has(> :only-child)'), 'layout.css must contain .ft-offices:has(> :only-child)');
-assert.ok(layoutCss.includes('.ft-desc:last-child'), 'layout.css must contain .ft-desc:last-child');
+assert.ok(layoutCss.includes('.ft-company-name'), 'layout.css must contain .ft-company-name');
+assert.ok(!layoutCss.includes('.ft-desc'), 'layout.css must not keep removed .ft-desc styling');
 assert.ok(componentsCss.includes('.cf-maps-wrap:only-child'), 'public/css/components/*.css must contain .cf-maps-wrap:only-child');
 console.log('✓ Test 1 Passed: CSS rules for single child and clean omission exist.');
 
@@ -115,8 +116,13 @@ for (const sc of footerScenarios) {
     }, { filename: footerPath });
 
     const hasContainer = rendered.includes('class="ft-offices"');
+    const hasCompanyName = rendered.includes('class="ft-company-name"');
+    const hasDesc = rendered.includes('class="ft-desc"');
     const hasOfficeCard = rendered.includes(lang === 'en' ? 'Head Office (Jakarta)' : 'Kantor Pusat (Jakarta)');
     const hasFactoryCard = rendered.includes(lang === 'en' ? 'Manufacturing Plant (Bandung)' : 'Pabrik Manufaktur (Bandung)');
+
+    assert.strictEqual(hasCompanyName, true, `Footer [${sc.desc}] [${lang}] must render .ft-company-name`);
+    assert.strictEqual(hasDesc, false, `Footer [${sc.desc}] [${lang}] must NOT render .ft-desc`);
 
     if (sc.office === '1' && sc.factory === '1') {
       assert.strictEqual(hasContainer, true, `Footer [${sc.desc}] [${lang}] should have .ft-offices`);

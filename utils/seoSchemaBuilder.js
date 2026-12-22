@@ -5,7 +5,9 @@ const STATIC_PAGE_SCHEMAS = Object.freeze({
   '/about': { type: 'AboutPage', nameId: 'Tentang Kami', nameEn: 'About Us' },
   '/products': { type: 'CollectionPage', nameId: 'Produk', nameEn: 'Products' },
   '/news': { type: 'CollectionPage', nameId: 'Berita & Artikel', nameEn: 'News & Articles' },
-  '/contact': { type: 'ContactPage', nameId: 'Kontak', nameEn: 'Contact Us' }
+  '/contact': { type: 'ContactPage', nameId: 'Kontak', nameEn: 'Contact Us' },
+  '/terms-and-conditions': { type: 'WebPage', nameId: 'Syarat & Ketentuan', nameEn: 'Terms & Conditions' },
+  '/privacy-policy': { type: 'WebPage', nameId: 'Kebijakan Privasi', nameEn: 'Privacy Policy' }
 });
 
 function cleanBaseUrl(baseUrl) {

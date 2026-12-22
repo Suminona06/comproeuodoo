@@ -148,7 +148,7 @@ function renderRouteHtml(spec, commonLocals) {
   return ejs.renderFile(HEAD_TEMPLATE, commonLocals);
 }
 
-describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity across all 7 public route types', () => {
+describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity across all 9 public route types', () => {
   let prevBaseUrl;
   let origProductFindAll;
   let origPostFindAll;
@@ -169,7 +169,7 @@ describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity 
     invalidateSitemapCache();
   });
 
-  it('aligns canonical, hreflang, and sitemap.xml 100% character-for-character across all 14 public URLs (7 types x ID/EN)', async () => {
+  it('aligns canonical, hreflang, and sitemap.xml 100% character-for-character across all 18 public URLs (9 types x ID/EN)', async () => {
     productModel.findAll = async () => [SAMPLE_PRODUCT];
     postModel.findAll = async () => [SAMPLE_POST];
 
@@ -177,7 +177,7 @@ describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity 
     assert.equal(sitemapXml.includes('?lang='), false);
     assert.equal(sitemapXml.includes('/admin'), false);
     const sitemapByLoc = extractSitemapMap(sitemapXml);
-    assert.equal(sitemapByLoc.size, 14);
+    assert.equal(sitemapByLoc.size, 18);
 
     const routeSpecs = [
       { canonicalPath: '/', pageStyle: 'home', kind: 'static', expectedTypes: ['Organization', 'WebSite'] },
@@ -186,7 +186,9 @@ describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity 
       { canonicalPath: `/products/${SAMPLE_PRODUCT.slug}`, pageStyle: 'product-detail', kind: 'product', expectedTypes: ['Product', 'BreadcrumbList'] },
       { canonicalPath: '/news', pageStyle: 'news', kind: 'static', expectedTypes: ['CollectionPage'] },
       { canonicalPath: `/news/${SAMPLE_POST.slug}`, pageStyle: 'news-detail', kind: 'news', expectedTypes: ['Article', 'BreadcrumbList'] },
-      { canonicalPath: '/contact', pageStyle: 'contact', kind: 'static', expectedTypes: ['ContactPage'] }
+      { canonicalPath: '/contact', pageStyle: 'contact', kind: 'static', expectedTypes: ['ContactPage'] },
+      { canonicalPath: '/terms-and-conditions', pageStyle: 'legal', kind: 'static', expectedTypes: ['WebPage'] },
+      { canonicalPath: '/privacy-policy', pageStyle: 'legal', kind: 'static', expectedTypes: ['WebPage'] }
     ];
 
     for (const spec of routeSpecs) {
@@ -333,5 +335,42 @@ describe('T-563: Multilingual canonical, hreflang, sitemap.xml & JSON-LD parity 
       { '@type': 'ListItem', position: 2, name: 'Products', item: `${BASE_URL}/en/products` },
       { '@type': 'ListItem', position: 3, name: SAMPLE_PRODUCT.name_en, item: `${BASE_URL}/en/products/${SAMPLE_PRODUCT.slug}` }
     ]);
+  });
+
+  it('renders WebPage JSON-LD with inLanguage and isPartOf WebSite for legal pages (ID & EN)', async () => {
+    const legalCases = [
+      { canonicalPath: '/terms-and-conditions', lang: 'id', name: 'Syarat & Ketentuan | PT Euodoo Plastic', inLanguage: 'id-ID', url: `${BASE_URL}/terms-and-conditions`, siteUrl: BASE_URL },
+      { canonicalPath: '/terms-and-conditions', lang: 'en', name: 'Terms & Conditions | PT Euodoo Plastic', inLanguage: 'en-US', url: `${BASE_URL}/en/terms-and-conditions`, siteUrl: `${BASE_URL}/en` },
+      { canonicalPath: '/privacy-policy', lang: 'id', name: 'Kebijakan Privasi | PT Euodoo Plastic', inLanguage: 'id-ID', url: `${BASE_URL}/privacy-policy`, siteUrl: BASE_URL },
+      { canonicalPath: '/privacy-policy', lang: 'en', name: 'Privacy Policy | PT Euodoo Plastic', inLanguage: 'en-US', url: `${BASE_URL}/en/privacy-policy`, siteUrl: `${BASE_URL}/en` }
+    ];
+
+    for (const tc of legalCases) {
+      const originalUrl = tc.lang === 'en' ? `/en${tc.canonicalPath}` : tc.canonicalPath;
+      const seo = runSeoMiddleware(originalUrl, tc.lang, tc.canonicalPath);
+      const html = await ejs.renderFile(HEAD_TEMPLATE, {
+        currentLang: tc.lang,
+        otherLang: tc.lang === 'en' ? 'id' : 'en',
+        canonicalPath: tc.canonicalPath,
+        path: originalUrl,
+        pageStyle: 'legal',
+        seo,
+        settings: TEST_SETTINGS,
+        t: makeTranslator(tc.lang),
+        localePath: makeLocalePath(tc.lang),
+        langSwitchUrls: { id: tc.canonicalPath, en: `/en${tc.canonicalPath}` }
+      });
+
+      const [schema] = extractJsonLdSchemas(html);
+      assert.equal(schema['@type'], 'WebPage');
+      assert.equal(schema.name, tc.name);
+      assert.equal(schema.inLanguage, tc.inLanguage);
+      assert.equal(schema.url, tc.url);
+      assert.deepEqual(schema.isPartOf, {
+        '@type': 'WebSite',
+        name: 'PT Euodoo Plastic',
+        url: tc.siteUrl
+      });
+    }
   });
 });

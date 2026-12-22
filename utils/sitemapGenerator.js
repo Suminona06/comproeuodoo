@@ -13,7 +13,9 @@ const STATIC_ROUTES = [
   { path: '/about', priority: '0.8', changefreq: 'monthly' },
   { path: '/products', priority: '0.9', changefreq: 'weekly' },
   { path: '/news', priority: '0.8', changefreq: 'daily' },
-  { path: '/contact', priority: '0.8', changefreq: 'monthly' }
+  { path: '/contact', priority: '0.8', changefreq: 'monthly' },
+  { path: '/terms-and-conditions', priority: '0.4', changefreq: 'yearly' },
+  { path: '/privacy-policy', priority: '0.4', changefreq: 'yearly' }
 ];
 
 export function invalidateSitemapCache() {

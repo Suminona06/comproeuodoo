@@ -176,8 +176,8 @@ function loadResolvePublicPageKey() {
 }
 
 describe('Public CSS Modular Architecture (T-449)', () => {
-  it('a) all 25 public component CSS files exist and stay within 620 lines', () => {
-    assert.equal(PUBLIC_COMPONENT_CSS_FILES.length, 25);
+  it('a) all 26 public component CSS files exist and stay within 620 lines', () => {
+    assert.equal(PUBLIC_COMPONENT_CSS_FILES.length, 26);
     const actualFiles = fs.readdirSync(PUBLIC_COMPONENTS_DIR).filter((f) => f.endsWith('.css')).sort();
     assert.deepEqual(actualFiles, [...PUBLIC_COMPONENT_CSS_FILES].sort());
     assert.equal(fs.existsSync(path.resolve('public/css/components.css')), false, 'monolith components.css must stay deleted');
@@ -197,7 +197,7 @@ describe('Public CSS Modular Architecture (T-449)', () => {
     }
   });
 
-  it('c) zero duplicate (context, selector) across all 25 component CSS files', () => {
+  it('c) zero duplicate (context, selector) across all 26 component CSS files', () => {
     const seen = new Map();
     const duplicates = [];
     for (const file of PUBLIC_COMPONENT_CSS_FILES) {
@@ -310,6 +310,10 @@ describe('Public CSS Modular Architecture (T-449)', () => {
       ['', '/en/news', 'news'],
       ['', '/en/news/mengenal-teknologi-oxium-plastik-biodegradable', 'news-detail'],
       ['', '/en/contact', 'contact'],
+      ['', '/terms-and-conditions', 'legal'],
+      ['', '/en/terms-and-conditions', 'legal'],
+      ['', '/privacy-policy', 'legal'],
+      ['', '/en/privacy-policy', 'legal'],
       ['', '/en/nonexistent-page', '404'],
       ['', '/entertainment', '404']
     ];
