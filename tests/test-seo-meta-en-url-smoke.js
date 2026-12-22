@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import 'dotenv/config';
-import jwt from 'jsonwebtoken';
 
 process.env.NODE_ENV = 'test';
 
 const { default: app } = await import('../app.js');
 const { default: pool } = await import('../config/database.js');
 const { APP_CONFIG } = await import('../config/constants.js');
-const { getJwtSecret } = await import('../config/secrets.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin } = await import('./helpers/adminSessionHelper.js');
 const { default: productModel } = await import('../models/productModel.js');
 const { default: postModel } = await import('../models/postModel.js');
 
@@ -104,55 +104,54 @@ async function verifyUrlPrecedenceOverCookie(baseUrl) {
 }
 
 async function verifyAdminNoindexAndIsolation(baseUrl) {
-  const superToken = jwt.sign(
-    { id: 1, email: 'admin@euodoo.com', name: 'Super Admin', role: 'superadmin' },
-    getJwtSecret(),
-    { expiresIn: '15m' }
-  );
+  let superSession;
+  let adminSession;
+  try {
+    superSession = await createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'seo-smoke-super' });
+    adminSession = await createTempAdminAndLogin(baseUrl, { role: 'admin', emailPrefix: 'seo-smoke-admin' });
 
-  const adminRoot = await fetchManual(`${baseUrl}/admin`);
-  assert.strictEqual(adminRoot.status, 302, 'GET /admin without session must redirect 302');
-  assert.strictEqual(adminRoot.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+    const adminRoot = await fetchManual(`${baseUrl}/admin`);
+    assert.strictEqual(adminRoot.status, 302, 'GET /admin without session must redirect 302');
+    assert.strictEqual(adminRoot.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
 
-  const adminLogin = await fetchManual(`${baseUrl}/admin/login`);
-  assert.strictEqual(adminLogin.status, 200);
-  assert.strictEqual(adminLogin.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
-  const loginHtml = await adminLogin.text();
-  assert.ok(loginHtml.includes('<meta name="robots" content="noindex, nofollow">'));
+    const adminLogin = await fetchManual(`${baseUrl}/admin/login`);
+    assert.strictEqual(adminLogin.status, 200);
+    assert.strictEqual(adminLogin.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+    const loginHtml = await adminLogin.text();
+    assert.ok(loginHtml.includes('<meta name="robots" content="noindex, nofollow">'));
 
-  const adminSettings = await fetchManual(`${baseUrl}/admin/settings`, {
-    headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}` }
-  });
-  assert.strictEqual(adminSettings.status, 200);
-  assert.strictEqual(adminSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
-  const settingsHtml = await adminSettings.text();
-  assert.ok(settingsHtml.includes('<meta name="robots" content="noindex, nofollow">'));
-  assert.ok(!settingsHtml.includes('seo_meta_home_title_id'), '/admin/settings must no longer render SEO page meta fields');
+    const adminSettings = await fetchManual(`${baseUrl}/admin/settings`, {
+      headers: { Cookie: superSession.sessionCookie }
+    });
+    assert.strictEqual(adminSettings.status, 200);
+    assert.strictEqual(adminSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+    const settingsHtml = await adminSettings.text();
+    assert.ok(settingsHtml.includes('<meta name="robots" content="noindex, nofollow">'));
+    assert.ok(!settingsHtml.includes('seo_meta_home_title_id'), '/admin/settings must no longer render SEO page meta fields');
 
-  const seoSettings = await fetchManual(`${baseUrl}/admin/seo-settings`, {
-    headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}` }
-  });
-  assert.strictEqual(seoSettings.status, 200);
-  assert.strictEqual(seoSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
-  const seoHtml = await seoSettings.text();
-  assert.ok(seoHtml.includes('<meta name="robots" content="noindex, nofollow">'));
-  assert.ok(seoHtml.includes('seo_meta_home_title_id'), '/admin/seo-settings must render SEO page meta fields');
+    const seoSettings = await fetchManual(`${baseUrl}/admin/seo-settings`, {
+      headers: { Cookie: superSession.sessionCookie }
+    });
+    assert.strictEqual(seoSettings.status, 200);
+    assert.strictEqual(seoSettings.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+    const seoHtml = await seoSettings.text();
+    assert.ok(seoHtml.includes('<meta name="robots" content="noindex, nofollow">'));
+    assert.ok(seoHtml.includes('seo_meta_home_title_id'), '/admin/seo-settings must render SEO page meta fields');
 
-  const adminRoleToken = jwt.sign(
-    { id: 2, email: 'admin-role@euodoo.com', name: 'Admin', role: 'admin' },
-    getJwtSecret(),
-    { expiresIn: '15m' }
-  );
-  const seoForbidden = await fetchManual(`${baseUrl}/admin/seo-settings`, {
-    headers: { Cookie: `${APP_CONFIG.SESSION_COOKIE_NAME}=${adminRoleToken}` }
-  });
-  assert.strictEqual(seoForbidden.status, 403, '/admin/seo-settings must reject non-superadmin with 403');
-  assert.strictEqual(seoForbidden.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
+    const seoForbidden = await fetchManual(`${baseUrl}/admin/seo-settings`, {
+      headers: { Cookie: adminSession.sessionCookie }
+    });
+    assert.strictEqual(seoForbidden.status, 403, '/admin/seo-settings must reject non-superadmin with 403');
+    assert.strictEqual(seoForbidden.headers.get('x-robots-tag'), EXPECTED_X_ROBOTS);
 
-  const enAdmin = await fetchManual(`${baseUrl}/en/admin`);
-  assert.strictEqual(enAdmin.status, 404, '/en/admin must not mount admin routes (must return 404)');
-  const enSeoAdmin = await fetchManual(`${baseUrl}/en/admin/seo-settings`);
-  assert.strictEqual(enSeoAdmin.status, 404, '/en/admin/seo-settings must return 404');
+    const enAdmin = await fetchManual(`${baseUrl}/en/admin`);
+    assert.strictEqual(enAdmin.status, 404, '/en/admin must not mount admin routes (must return 404)');
+    const enSeoAdmin = await fetchManual(`${baseUrl}/en/admin/seo-settings`);
+    assert.strictEqual(enSeoAdmin.status, 404, '/en/admin/seo-settings must return 404');
+  } finally {
+    if (superSession) await superSession.cleanup().catch(() => {});
+    if (adminSession) await adminSession.cleanup().catch(() => {});
+  }
 }
 
 async function verifyRobotsAndSitemap(baseUrl, productSlug, postSlug) {
@@ -212,6 +211,7 @@ async function runSmokeTests() {
     console.log('=== ALL T-526 SMOKE TESTS PASSED! ===');
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
     await pool.end();
   }
 }

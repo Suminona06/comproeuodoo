@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import jwt from 'jsonwebtoken';
+import 'dotenv/config';
 import { chromium } from 'playwright';
-import app from '../app.js';
-import pool from '../config/database.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { getJwtSecret } from '../config/secrets.js';
+
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { default: pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } = await import('./helpers/adminSessionHelper.js');
 
 const SCRATCH_DIR = '/home/itpc/.gemini/antigravity/brain/6d7b1d79-4ea1-462e-b0a0-636c6ca9c66a/scratch';
 
@@ -161,6 +164,7 @@ async function runVisualQa() {
   const pageErrors = [];
   const failedCss = [];
   let checkedRoutes = 0;
+  let editorSession;
 
   try {
     // 1. Unauthenticated /admin/login + Editor /admin/403 across 5 viewports
@@ -177,16 +181,8 @@ async function runVisualQa() {
     }
     checkedRoutes += 1;
 
-    const editorToken = jwt.sign(
-      { id: 999, name: 'Editor QA', email: 'editor@euodoo.com', role: 'editor' },
-      getJwtSecret(),
-      { expiresIn: '1h' }
-    );
-    await authContext.addCookies([{
-      name: APP_CONFIG.SESSION_COOKIE_NAME,
-      value: editorToken,
-      url: baseUrl
-    }]);
+    editorSession = await createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'adm-css-editor' });
+    await applySessionCookieToPlaywrightContext(authContext, baseUrl, editorSession.sessionCookie);
 
     expecting403 = true;
     for (const vp of VIEWPORTS) {
@@ -257,8 +253,10 @@ async function runVisualQa() {
 
     console.log(`ALL T-432 VISUAL & FUNCTIONAL QA PASSED (${checkedRoutes} admin routes x 5 viewports + Zoom 125% + 2 public routes)`);
   } finally {
+    if (editorSession) await editorSession.cleanup().catch(() => {});
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
     await pool.end();
   }
 }

@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import 'dotenv/config';
-import jwt from 'jsonwebtoken';
 import { chromium } from 'playwright';
 
 process.env.NODE_ENV = 'test';
 
 const { default: app } = await import('../app.js');
-const { default: pool, query, execute } = await import('../config/database.js');
-const { APP_CONFIG } = await import('../config/constants.js');
-const { getJwtSecret } = await import('../config/secrets.js');
+const { default: pool, execute } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } = await import('./helpers/adminSessionHelper.js');
 const { clearSettingsCache } = await import('../middleware/settingsMiddleware.js');
 const { default: settingModel } = await import('../models/settingModel.js');
 const { default: productModel } = await import('../models/productModel.js');
@@ -52,23 +51,6 @@ function attachPageMonitors(page, state) {
       state.assetErrors.push(`${res.status()} ${url}`);
     }
   });
-}
-
-async function resolveSuperadminPayload() {
-  const rows = await query(
-    "SELECT id, email, full_name AS name, role FROM users WHERE role = 'superadmin' ORDER BY id ASC LIMIT 1"
-  );
-  if (rows.length > 0) return rows[0];
-  return { id: 1, email: 'admin@euodoo.com', name: 'Super Administrator', role: 'superadmin' };
-}
-
-async function addAuthCookie(context, baseUrl, userPayload) {
-  const token = jwt.sign(userPayload, getJwtSecret(), { expiresIn: '1h' });
-  await context.addCookies([{
-    name: APP_CONFIG.SESSION_COOKIE_NAME,
-    value: token,
-    url: baseUrl
-  }]);
 }
 
 function getAllSeoSettingKeys() {
@@ -426,9 +408,9 @@ async function pickOgImageViaMediaPicker(page, slotKey) {
   return pickedUrl;
 }
 
-async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superuser, productSlug, postSlug, state) {
+async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superSession, productSlug, postSlug, state) {
   const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await addAuthCookie(adminContext, baseUrl, superuser);
+  await applySessionCookieToPlaywrightContext(adminContext, baseUrl, superSession.sessionCookie);
   const page = await adminContext.newPage();
   attachPageMonitors(page, state);
 
@@ -451,8 +433,7 @@ async function verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superus
     await assertViewportsNoOverflow(page, '/admin/seo-settings');
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    const superToken = jwt.sign(superuser, getJwtSecret(), { expiresIn: '1h' });
-    await verifyAdminSeoLiveCounterAndValidation(page, baseUrl, `${APP_CONFIG.SESSION_COOKIE_NAME}=${superToken}`);
+    await verifyAdminSeoLiveCounterAndValidation(page, baseUrl, superSession.sessionCookie);
 
     await page.goto(`${baseUrl}/admin/seo-settings`, { waitUntil: 'load' });
     await page.locator('#seo-btn-home').click();
@@ -665,7 +646,7 @@ async function verifyRfqNegativeSecurityChecks(baseUrl) {
   assert.ok((badTurnstile.headers.get('location') || '').includes('/en/contact?error=turnstile'));
 }
 
-async function verifyAdminNoindexInBrowser(browser, baseUrl, superuser, state) {
+async function verifyAdminNoindexInBrowser(browser, baseUrl, superSession, editorSession, state) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   attachPageMonitors(page, state);
@@ -676,7 +657,7 @@ async function verifyAdminNoindexInBrowser(browser, baseUrl, superuser, state) {
     assert.strictEqual(loginRes.headers()['x-robots-tag'], EXPECTED_X_ROBOTS);
     assert.strictEqual(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
 
-    await addAuthCookie(context, baseUrl, superuser);
+    await applySessionCookieToPlaywrightContext(context, baseUrl, superSession.sessionCookie);
     for (const adminPath of ['/admin/dashboard', '/admin/settings', '/admin/seo-settings']) {
       const res = await page.goto(`${baseUrl}${adminPath}`, { waitUntil: 'load' });
       assert.strictEqual(res.status(), 200);
@@ -684,7 +665,7 @@ async function verifyAdminNoindexInBrowser(browser, baseUrl, superuser, state) {
       assert.strictEqual(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
     }
 
-    await addAuthCookie(context, baseUrl, { id: 999, email: 'editor@euodoo.com', name: 'Editor QA', role: 'editor' });
+    await applySessionCookieToPlaywrightContext(context, baseUrl, editorSession.sessionCookie);
     state.allowHttpErrorStatus = 403;
     const forbiddenRes = await page.goto(`${baseUrl}/admin/users`, { waitUntil: 'load' });
     assert.strictEqual(forbiddenRes.status(), 403);
@@ -701,6 +682,8 @@ async function runE2eSuite() {
   const { server, baseUrl } = await startServer();
   const browser = await chromium.launch({ headless: true });
   const seoSnapshot = await snapshotSeoSettings();
+  let superSession;
+  let editorSession;
   const state = {
     consoleErrors: [],
     pageErrors: [],
@@ -709,11 +692,14 @@ async function runE2eSuite() {
   };
 
   try {
-    const [products, posts, superuser] = await Promise.all([
+    const [products, posts, createdSuper, createdEditor] = await Promise.all([
       productModel.findAll({ activeOnly: true, limit: 1, offset: 0 }),
       postModel.findAll({ status: 'published', limit: 1, offset: 0 }),
-      resolveSuperadminPayload()
+      createTempAdminAndLogin(baseUrl, { role: 'superadmin', emailPrefix: 'seo-e2e-super' }),
+      createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'seo-e2e-editor' })
     ]);
+    superSession = createdSuper;
+    editorSession = createdEditor;
     assert.ok(products.length > 0 && products[0].slug, 'Minimal 1 produk aktif dibutuhkan');
     assert.ok(posts.length > 0 && posts[0].slug, 'Minimal 1 berita terbit dibutuhkan');
 
@@ -732,7 +718,7 @@ async function runE2eSuite() {
     await verifyRoutesMultiViewportAndSwitcher(browser, baseUrl, routes, state);
     console.log('  [PASS] 7 public routes x [320, 768, 1024, 1440] x [id, en] SEO, JSON-LD, switcher & 0 overflow');
 
-    await verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superuser, productSlug, postSlug, state);
+    await verifyAdminSettingsSeoCardAndReflection(browser, baseUrl, superSession, productSlug, postSlug, state);
     console.log('  [PASS] /admin/seo-settings (sidebar nav, live counter, >70/>160 rejection, Media Picker OG, 5-page reflection)');
 
     await verifyEnAjaxFilters(browser, baseUrl, state);
@@ -741,7 +727,7 @@ async function runE2eSuite() {
     await verifyEnRfqAndTurnstile(browser, baseUrl, state);
     console.log('  [PASS] RFQ validation, CSRF & Turnstile on /en/contact + DB cleanup');
 
-    await verifyAdminNoindexInBrowser(browser, baseUrl, superuser, state);
+    await verifyAdminNoindexInBrowser(browser, baseUrl, superSession, editorSession, state);
     console.log('  [PASS] /admin/* X-Robots-Tag & meta robots noindex verified in browser');
 
     assert.deepStrictEqual(state.consoleErrors, [], `Console errors found: ${JSON.stringify(state.consoleErrors)}`);
@@ -750,10 +736,13 @@ async function runE2eSuite() {
     console.log('  [PASS] 0 console errors, 0 page errors, 0 CSS/JS 404s');
     console.log('=== ALL T-526 E2E REGRESSION CHECKS PASSED! ===');
   } finally {
+    if (superSession) await superSession.cleanup().catch(() => {});
+    if (editorSession) await editorSession.cleanup().catch(() => {});
     await restoreSeoSettings(seoSnapshot);
     await cleanupTestInquiries();
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
     await pool.end();
   }
 }

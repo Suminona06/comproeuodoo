@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import jwt from 'jsonwebtoken';
+import 'dotenv/config';
 import { chromium } from 'playwright';
-import app from '../app.js';
-import pool from '../config/database.js';
-import { APP_CONFIG } from '../config/constants.js';
-import { getJwtSecret } from '../config/secrets.js';
-import productModel from '../models/productModel.js';
-import postModel from '../models/postModel.js';
+
+process.env.NODE_ENV = 'test';
+
+const { default: app } = await import('../app.js');
+const { default: pool } = await import('../config/database.js');
+const { closeSessionStore } = await import('../config/session.js');
+const { createTempAdminAndLogin, applySessionCookieToPlaywrightContext } = await import('./helpers/adminSessionHelper.js');
+const { default: productModel } = await import('../models/productModel.js');
+const { default: postModel } = await import('../models/postModel.js');
 
 const OUTPUT_DIR = '/tmp/euodoo-public-css-qa';
 
@@ -76,19 +79,6 @@ function attachMonitors(page, consoleErrors, css404, expectedStatus) {
   });
 }
 
-async function addEditorCookie(context, baseUrl) {
-  const editorToken = jwt.sign(
-    { id: 999, name: 'Editor QA', email: 'editor@euodoo.com', role: 'editor' },
-    getJwtSecret(),
-    { expiresIn: '1h' }
-  );
-  await context.addCookies([{
-    name: APP_CONFIG.SESSION_COOKIE_NAME,
-    value: editorToken,
-    url: baseUrl
-  }]);
-}
-
 function installClsObserver(page) {
   return page.addInitScript(() => {
     window.__qaCls = 0;
@@ -124,10 +114,10 @@ function computeUnusedRatio(ruleUsage, styleSheetLengths) {
   return Number((unused / totalChars).toFixed(4));
 }
 
-async function measureRouteCdpMetrics(browser, baseUrl, route) {
+async function measureRouteCdpMetrics(browser, baseUrl, route, editorSessionCookie) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   if (route.needsEditorCookie) {
-    await addEditorCookie(context, baseUrl);
+    await applySessionCookieToPlaywrightContext(context, baseUrl, editorSessionCookie);
   }
   const page = await context.newPage();
   await installClsObserver(page);
@@ -205,7 +195,7 @@ async function auditViewportSet(page, routeKey, lang, screenshotDir) {
   return maxOverflow;
 }
 
-async function auditRouteViewports(browser, baseUrl, route, screenshotDir) {
+async function auditRouteViewports(browser, baseUrl, route, screenshotDir, editorSessionCookie) {
   const langs = route.isPublic ? ['id', 'en'] : ['id'];
   const consoleErrors = [];
   const css404 = [];
@@ -213,7 +203,7 @@ async function auditRouteViewports(browser, baseUrl, route, screenshotDir) {
 
   const context = await browser.newContext();
   if (route.needsEditorCookie) {
-    await addEditorCookie(context, baseUrl);
+    await applySessionCookieToPlaywrightContext(context, baseUrl, editorSessionCookie);
   }
   const page = await context.newPage();
   attachMonitors(page, consoleErrors, css404, route.expectedStatus);
@@ -261,9 +251,11 @@ async function runPublicCssQa() {
 
   const { server, baseUrl } = await startServer();
   const browser = await chromium.launch({ headless: true });
+  let editorSession;
 
   try {
     const routes = await resolveTargetRoutes();
+    editorSession = await createTempAdminAndLogin(baseUrl, { role: 'editor', emailPrefix: 'pub-css-editor' });
     const report = {
       mode,
       generatedAt: new Date().toISOString(),
@@ -272,8 +264,8 @@ async function runPublicCssQa() {
     };
 
     for (const route of routes) {
-      const cdpMetrics = await measureRouteCdpMetrics(browser, baseUrl, route);
-      const vpAudit = await auditRouteViewports(browser, baseUrl, route, screenshotDir);
+      const cdpMetrics = await measureRouteCdpMetrics(browser, baseUrl, route, editorSession.sessionCookie);
+      const vpAudit = await auditRouteViewports(browser, baseUrl, route, screenshotDir, editorSession.sessionCookie);
 
       const allConsoleErrors = [...cdpMetrics.consoleErrors, ...vpAudit.consoleErrors];
       const allCss404 = [...cdpMetrics.css404, ...vpAudit.css404];
@@ -308,8 +300,10 @@ async function runPublicCssQa() {
       compareWithBaseline(path.join(OUTPUT_DIR, 'baseline.json'), report);
     }
   } finally {
+    if (editorSession) await editorSession.cleanup().catch(() => {});
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
+    await closeSessionStore();
     await pool.end();
   }
 }
