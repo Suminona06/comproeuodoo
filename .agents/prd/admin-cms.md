@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-22 | Kode: routes/adminRoutes.js, controllers/admin/, services/, views/admin/
 
 # PRD: Modul Admin & CMS (Admin CMS & Users)
 
@@ -14,8 +14,8 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 - Akses melalui antarmuka khusus di `/admin/login`.
 - Input kredensial: Email dan Password.
-- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` (tanpa JWT legacy `[PENDING T-656, T-657]`) dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
-- Parameter `?error=` pada `GET /admin/login` hanya menerima kode whitelist server-side (`session_expired`, `auth_required`) yang dipetakan ke pesan statis; teks bebas diabaikan. Middleware autentikasi mengarahkan sesi/cookie kedaluwarsa ke `/admin/login?error=session_expired` (redirect polos bila belum pernah memiliki cookie sesi) (`[PENDING T-651]`).
+- Mekanisme sesi stateful server-side berbasis `express-session` + `express-mysql-session` (tanpa JWT legacy) dengan cookie HttpOnly aman, regenerasi ID sesi saat login (`req.session.regenerate`), serta verifikasi eksistensi dan peran akun langsung dari database pada setiap permintaan admin.
+- Parameter `?error=` pada `GET /admin/login` hanya menerima kode whitelist server-side (`session_expired`, `auth_required`) yang dipetakan ke pesan statis; teks bebas diabaikan. Middleware autentikasi mengarahkan sesi/cookie kedaluwarsa ke `/admin/login?error=session_expired` (redirect polos bila belum pernah memiliki cookie sesi).
 - Proteksi brute-force & anti-enumerasi: batas 5 gagal/15 mnt dengan inkremen SQL atomik (`locked_until`), dummy `bcrypt.compare` bila email tidak terdaftar, serta respons seragam HTTP `401` + pesan generik untuk seluruh kegagalan kredensial/lock; counter reset otomatis setelah `locked_until` kedaluwarsa.
 
 ### FR-02: Logout Admin
@@ -43,7 +43,7 @@ Modul Admin CMS mengelola panel kendali konten, manajemen pengguna, kontrol akse
 
 ### FR-16: Pengelolaan Inquiries / Permintaan Penawaran RFQ
 
-- Tinjauan formulir masuk di `/admin/inquiries` (alias `/admin/leads`), filter status whitelist (`all`, `baru`, `dibaca`, `ditindaklanjuti`, `ditolak`), pencarian kata kunci, modal pratinjau `#inquiryQuickModal`, halaman detail `/admin/inquiries/:id`, catatan internal `admin_notes`, paginasi dinamis `.pgn-*` (`FR-31`), dan ekspor `.csv` `/admin/inquiries/export` secara *streaming* berbatas (`FR-56`, `200` baris/batch, maks `10.000` baris) (`[PENDING T-647]`).
+- Tinjauan formulir masuk di `/admin/inquiries` (alias `/admin/leads`), filter status whitelist (`all`, `baru`, `dibaca`, `ditindaklanjuti`, `ditolak`), pencarian kata kunci, modal pratinjau `#inquiryQuickModal`, halaman detail `/admin/inquiries/:id`, catatan internal `admin_notes`, paginasi dinamis `.pgn-*` (`FR-31`), dan ekspor `.csv` `/admin/inquiries/export` secara *streaming* berbatas (`FR-56`, `200` baris/batch, maks `10.000` baris).
 
 ### FR-23: Manajemen Pengguna (Superadmin Only)
 

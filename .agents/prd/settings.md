@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-22 | Kode: controllers/admin/settingController.js, views/admin/settings/, models/settingModel.js
 
 # PRD: Modul Pengaturan Situs (Site Settings)
 
@@ -25,7 +25,7 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
      - Konfigurasi URL dan toggle aktif/nonaktif independen untuk 4 platform: Facebook (`social_facebook_url`, `social_facebook_visible`), Instagram (`social_instagram_url`, `social_instagram_visible`), LinkedIn (`social_linkedin_url`, `social_linkedin_visible`), dan YouTube (`social_youtube_url`, `social_youtube_visible`).
      - Ikon media sosial di footer hanya tampil jika toggle visibilitas bernilai aktif (`1`).
   4. **Pengaturan Layanan WhatsApp:**
-     - Toggle switch *"Tampilkan Tombol WhatsApp Melayang"* (`whatsapp_floating_enabled`, default `'1'` aktif) untuk menyembunyikan tombol melayang sementara tanpa menghapus nomor (`[PENDING T-650]`).
+     - Toggle switch *"Tampilkan Tombol WhatsApp Melayang"* (`whatsapp_floating_enabled`, default `'1'` aktif) untuk menyembunyikan tombol melayang sementara tanpa menghapus nomor.
      - Nomor resmi WhatsApp (`whatsapp_number`), format internasional (`whatsapp_formatted_number`), repeater multi-nomor rolling (`whatsapp_numbers_json`, total bobot wajib 100%, label internal), pesan salam (`whatsapp_default_message`, `whatsapp_default_message_en`), dan tema tombol (`whatsapp_button_theme`).
 
 ### FR-23: Manajemen Konten Footer Publik (`/admin/settings`)
@@ -57,4 +57,4 @@ Modul Pengaturan Situs berfungsi sebagai pusat kendali variabel global aplikasi 
 | **Pemisahan `footer_desc_*` & Repeater 0–4 Menu Footer** | Memusatkan pengaturan footer tanpa mengganggu SEO global dengan whitelist URL ketat. | 2026-11-13 |
 | **Ikon Whitelist & Badge Dual Lokasi di `/admin/settings`** | Menjaga *Single Source of Truth* properti kartu lokasi dengan whitelist SVG ketat. | 2026-12-05 |
 | **Pemisahan SEO Halaman ke `/admin/seo-settings` (FR-43)** | Menjaga `/admin/settings` tetap ringkas sambil tetap menyimpan di tabel `settings`. | 2026-12-07 |
-| **Toggle Visibilitas Tombol WhatsApp Melayang (`4a`)** `[PENDING T-650]` | Memungkinkan admin menyembunyikan tombol WA sementara tanpa menghapus nomor rolling. | 2026-12-22 |
+| **Toggle Visibilitas Tombol WhatsApp Melayang (`4a`)** | Memungkinkan admin menyembunyikan tombol WA sementara tanpa menghapus nomor rolling. | 2026-12-22 |

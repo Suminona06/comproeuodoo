@@ -435,6 +435,8 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
         {
           id: 10,
           slug: 'produk-aktif-dup',
+          status: 'published',
+          is_active: 1,
           name_id: 'Produk Aktif Dup',
           name_en: 'Active Dup Product',
           meta_title_id: sharedTitle,
@@ -447,6 +449,7 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
         {
           id: 20,
           slug: 'artikel-tayang-dup',
+          status: 'published',
           title_id: 'Artikel Tayang Dup',
           title_en: 'Published Dup Post',
           meta_title_id: 'Judul Artikel Unik',
@@ -538,12 +541,11 @@ describe('T-557: SEO Analyzer API, 45 Keys, Entity Persistence & Cannibalization
     });
     assert.equal(httpDup.status, 200);
     assert.equal(httpDup.json.data.hasConflict, true);
-    assert.equal(httpDup.json.data.conflicts.length, 2);
+    assert.equal(httpDup.json.data.conflicts.length, 1);
     const prodConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'product');
     const postConflict = httpDup.json.data.conflicts.find((c) => c.sourceType === 'post');
     assert.equal(prodConflict?.adminEditUrl, `/admin/products/${dupProdId}/edit`);
     assert.equal(prodConflict?.entityStatus, 'published');
-    assert.equal(postConflict?.adminEditUrl, `/admin/posts/${draftPostId}/edit`);
-    assert.equal(postConflict?.entityStatus, 'draft');
+    assert.equal(postConflict, undefined, 'Draft posts must be excluded from cannibalization check (FR-48)');
   });
 });
