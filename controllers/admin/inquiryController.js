@@ -5,9 +5,9 @@ import {
   updateInquiryStatus,
   deleteInquiry,
   bulkDeleteInquiries,
-  getInquiryCsvExportPayload
+  prepareInquiryCsvStream
 } from '../../services/inquiryService.js';
-import { sendCsvResponse } from '../../utils/csvExporter.js';
+import { streamCsvResponse } from '../../utils/csvExporter.js';
 import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
@@ -187,11 +187,14 @@ export const inquiryController = {
 
   async exportCsv(req, res) {
     try {
-      const { filename, columns, inquiries } = await getInquiryCsvExportPayload(req.query);
-      return sendCsvResponse(res, filename, columns, inquiries);
+      const { filename, columns, rowStream } = prepareInquiryCsvStream(req.query);
+      await streamCsvResponse(res, filename, columns, rowStream);
     } catch (err) {
       logger.error('Inquiry export CSV error:', err);
-      return inquiryRedirect(res, 'error', 'Gagal mengekspor data inquiry ke CSV.');
+      if (!res.headersSent) {
+        return inquiryRedirect(res, 'error', 'Gagal mengekspor data inquiry ke CSV.');
+      }
+      if (!res.destroyed && !res.writableEnded) res.end();
     }
   }
 };

@@ -5,7 +5,7 @@ Task berikutnya: T-658
 |---|---|---|---|---|---|
 | [T-645](tasks/T-645.md) | Neon Medium | Perbaikan Sinkronisasi Trackbar, Autoplay & Touch Swipe Hero Banner Slider | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
 | [T-646](tasks/T-646.md) | Neon Medium | Optimasi Query SQL SEO Cannibalization Guard (`FR-48`) | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
-| [T-647](tasks/T-647.md) | Neon Medium | Mesin Streaming CSV & Optimasi Ekspor CSV Inquiry/RFQ (`FR-56`) | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
+| [T-647](tasks/T-647.md) | Neon Medium | Mesin Streaming CSV & Optimasi Ekspor CSV Inquiry/RFQ (`FR-56`) | DONE | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |
 | [T-648](tasks/T-648.md) | Neon Medium | Optimasi Streaming Ekspor CSV Produk Berbatas (`FR-56`) | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-647 |
 | [T-649](tasks/T-649.md) | Helium Medium | Unit Test Streaming CSV Produk & Inquiry + Sinkronisasi Test Eksisting | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | T-647, T-648 |
 | [T-650](tasks/T-650.md) | Neon Medium | Aktivasi Penuh Toggle `whatsapp_floating_enabled` di Settings & Floating WA | PENDING | `2026-12-22_hero-slider-seo-csv-wa-auth-cleanup` | - |

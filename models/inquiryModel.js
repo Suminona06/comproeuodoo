@@ -20,6 +20,26 @@ function normalizeInquiryRow(row) {
   return copy;
 }
 
+function buildInquiryExportWhere(status, lastId) {
+  const conditions = [];
+  const params = [];
+
+  if (status && status !== 'all') {
+    conditions.push('i.status = ?');
+    params.push(status);
+  }
+  const parsedLastId = Number.parseInt(lastId, 10);
+  if (Number.isInteger(parsedLastId) && parsedLastId > 0) {
+    conditions.push('i.id < ?');
+    params.push(parsedLastId);
+  }
+
+  return {
+    whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params
+  };
+}
+
 export const inquiryModel = {
   async findAll(options = {}) {
     const { status, search, limit, offset } = options;
@@ -54,6 +74,27 @@ export const inquiryModel = {
         params.push(parseInt(offset, 10));
       }
     }
+
+    const rows = await query(sql, params);
+    return rows.map(normalizeInquiryRow);
+  },
+
+  async findExportBatch(options = {}) {
+    const { status, lastId, limit = 200 } = options;
+    const { whereClause, params } = buildInquiryExportWhere(status, lastId);
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 1000);
+    params.push(safeLimit);
+
+    const sql = `
+      SELECT i.id, i.created_at, i.name, i.company, i.email, i.phone,
+             i.selected_variants, i.message, i.status, i.admin_notes, i.ip_address,
+             p.name_id AS product_name_id
+      FROM inquiries i
+      LEFT JOIN products p ON i.product_id = p.id
+      ${whereClause}
+      ORDER BY i.id DESC
+      LIMIT ?
+    `;
 
     const rows = await query(sql, params);
     return rows.map(normalizeInquiryRow);
