@@ -14,7 +14,8 @@ const EPHEMERAL_JWT_SECRET = crypto.randomBytes(32).toString('hex');
 const EPHEMERAL_COOKIE_SECRET = crypto.randomBytes(32).toString('hex');
 
 function assertStrongProdSecret(name, value) {
-  const isInvalid = !value || value.length < MIN_SECRET_LENGTH || DISALLOWED_SECRETS.has(value);
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  const isInvalid = !trimmed || trimmed.length < MIN_SECRET_LENGTH || DISALLOWED_SECRETS.has(trimmed);
   if (isInvalid) {
     throw new Error(`[Security] ${name} wajib disetel (minimal ${MIN_SECRET_LENGTH} karakter unik) saat NODE_ENV=production.`);
   }
@@ -28,6 +29,9 @@ export function validateProductionSecrets(env = process.env) {
   if (env.NODE_ENV !== 'production') return;
   assertStrongProdSecret('JWT_SECRET', env.JWT_SECRET);
   assertStrongProdSecret('COOKIE_SECRET', env.COOKIE_SECRET);
+  if (env.SESSION_SECRET !== undefined && env.SESSION_SECRET !== '') {
+    assertStrongProdSecret('SESSION_SECRET', env.SESSION_SECRET);
+  }
 }
 
 /**
@@ -46,4 +50,13 @@ export function getJwtSecret() {
 export function getCookieSecret() {
   validateProductionSecrets();
   return process.env.COOKIE_SECRET || EPHEMERAL_COOKIE_SECRET;
+}
+
+/**
+ * Resolve session signing secret (optional; falls back to COOKIE_SECRET when empty).
+ * @returns {string}
+ */
+export function getSessionSecret() {
+  validateProductionSecrets();
+  return process.env.SESSION_SECRET || getCookieSecret();
 }
