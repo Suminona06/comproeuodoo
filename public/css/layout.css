@@ -634,6 +634,12 @@ body.menu-scroll-locked {
   margin-bottom: 36px;
 }
 
+.ft-brand:visited,
+.ft-brand:active,
+.ft-brand:hover {
+  color: var(--color-text-inverse);
+}
+
 .ft-brand:focus-visible {
   outline: 2px solid var(--color-text-inverse);
   outline-offset: 4px;
@@ -720,17 +726,22 @@ body.menu-scroll-locked {
 .ft-phone-val {
   color: var(--color-text-inverse);
   font-weight: 500;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
   justify-self: start;
   overflow-wrap: anywhere;
   padding: 2px 0;
-  transition: opacity var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
+  transition: color var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1)),
+              text-decoration-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ft-office-card a:visited,
 .ft-phone-val:visited,
 .ft-office-card a:active,
-.ft-phone-val:active {
+.ft-phone-val:active,
+.ft-office-card a:hover,
+.ft-phone-val:hover {
   color: var(--color-text-inverse);
 }
 
@@ -739,6 +750,7 @@ body.menu-scroll-locked {
   .ft-phone-val:hover {
     color: var(--color-text-inverse);
     text-decoration: underline;
+    text-decoration-color: var(--color-text-inverse);
     text-underline-offset: 4px;
   }
 }
@@ -785,15 +797,30 @@ body.menu-scroll-locked {
 }
 
 .ft-nav-link:visited,
-.ft-nav-link:active {
+.ft-nav-link:active,
+.ft-nav-link:hover {
   color: var(--color-text-inverse);
 }
 
 .ft-nav-text {
+  position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
+}
+
+.ft-nav-text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: var(--color-text-inverse);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ft-nav-arrow {
@@ -801,15 +828,21 @@ body.menu-scroll-locked {
   height: 20px;
   color: var(--color-text-inverse);
   flex-shrink: 0;
-  transition: transform var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (hover: hover) {
-  .ft-nav-link:hover .ft-nav-text {
-    text-decoration: underline;
+  .ft-nav-link:hover {
+    color: var(--color-text-inverse);
+  }
+
+  .ft-nav-link:hover .ft-nav-text::after {
+    transform: scaleX(1);
+    opacity: 1;
   }
 
   .ft-nav-link:hover .ft-nav-arrow {
+    color: var(--color-text-inverse);
     transform: translateX(4px);
   }
 }
@@ -821,8 +854,14 @@ body.menu-scroll-locked {
   border-radius: var(--r-sm, 4px);
 }
 
+.ft-nav-link:focus-visible .ft-nav-text::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ft-nav-link,
+  .ft-nav-text::after,
   .ft-nav-arrow,
   .ft-nav-link:hover,
   .ft-nav-link:hover .ft-nav-arrow {
@@ -934,26 +973,30 @@ body.menu-scroll-locked {
   min-height: 44px;
   padding: 8px 0;
   color: var(--color-on-primary-container);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
-  transition: color var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1));
+  transition: color var(--ease, 250ms cubic-bezier(0.4, 0, 0.2, 1)),
+              text-decoration-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ft-legal-link:visited {
   color: var(--color-on-primary-container);
 }
 
-.ft-legal-link:active {
+.ft-legal-link:active,
+.ft-legal-link:hover {
   color: var(--color-text-inverse);
 }
 
 @media (hover: hover) {
   .ft-legal-link:hover {
     color: var(--color-text-inverse);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: var(--color-text-inverse);
   }
 }
 
