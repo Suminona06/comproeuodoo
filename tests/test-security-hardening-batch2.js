@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import bcrypt from 'bcryptjs';
-import * as cheerio from 'cheerio';
+import { DomUtils, ElementType, parseDocument } from 'htmlparser2';
 import express from 'express';
 
 process.env.NODE_ENV = 'test';
@@ -597,13 +597,17 @@ describe('Security Hardening Batch 2 Integrated Suite (T-607)', () => {
       const offenders = [];
       for (const filePath of viewFiles) {
         const html = fs.readFileSync(filePath, 'utf8');
-        const $ = cheerio.load(html);
-        $('a[target="_blank"]').each((_idx, el) => {
-          const relTokens = String($(el).attr('rel') || '').toLowerCase().split(/\s+/).filter(Boolean);
+        const doc = parseDocument(html);
+        const anchors = DomUtils.findAll(
+          (el) => el.type === ElementType.Tag && String(el.name || '').toLowerCase() === 'a' && el.attribs?.target === '_blank',
+          doc.children
+        );
+        for (const el of anchors) {
+          const relTokens = String(el.attribs?.rel || '').toLowerCase().split(/\s+/).filter(Boolean);
           if (!relTokens.includes('noopener') || !relTokens.includes('noreferrer')) {
-            offenders.push(`${path.relative(ROOT_DIR, filePath)}: ${$.html(el)}`);
+            offenders.push(`${path.relative(ROOT_DIR, filePath)}: ${DomUtils.getOuterHTML(el)}`);
           }
-        });
+        }
       }
       assert.deepEqual(offenders, [], `Found <a target="_blank"> without rel="noopener noreferrer": ${offenders.join('; ')}`);
     });
