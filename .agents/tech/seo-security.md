@@ -1,8 +1,8 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-17 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-23 | Kode: controllers/public/seoController.js, middleware/seoMiddleware.js, utils/localeUrl.js, utils/pageSeoMeta.js, utils/sitemapGenerator.js, utils/turnstileVerifier.js
 
 # Tech Spec: Modul SEO & Keamanan (SEO & Security)
 
-*Rincian kontrak builder JSON-LD 7 tipe rute publik (`utils/seoSchemaBuilder.js`) berada pada [tech/seo-structured-data.md](seo-structured-data.md), dan rincian CSP Helmet serta arsitektur split CSRF berada pada [tech/security-csp-csrf.md](security-csp-csrf.md).*
+*Rincian kontrak builder JSON-LD 9 tipe rute publik (`utils/seoSchemaBuilder.js`) berada pada [tech/seo-structured-data.md](seo-structured-data.md), dan rincian CSP Helmet serta arsitektur split CSRF berada pada [tech/security-csp-csrf.md](security-csp-csrf.md).*
 
 ## 1. Arsitektur & Komponen
 Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform melalui middleware injeksi metadata otomatis, generator sitemap/robots dinamis, serta lapisan pengaman Helmet, CSRF, dan Turnstile.
@@ -34,14 +34,14 @@ Modul ini mengelola visibilitas mesin pencari dan integritas keamanan platform m
    - `ogImage`: custom `og_image` halaman/entitas (path lokal dikonversi ke URL absolut `${baseUrl}${path}`) -> gambar utama/galeri/cover entitas -> fallback `${baseUrl}/images/hero-factory-precision.webp`.
    - `canonicalUrl` & `alternateUrls`: dibangun berbasis path bersih oleh `buildAlternateUrls(baseUrl, canonicalPath)` (`id` & `xDefault` tanpa prefix, `en` berprefix `/en`, 0 `?lang=`). `publicProductService.js` & `news-detail.ejs` menyertakan prefix `/en` pada `canonicalUrl` saat `currentLang === 'en'`.
    - `robots`: default `'index, follow'`; otomatis `'noindex, nofollow'` pada `/admin` dan `/admin/*` (dan `'noindex, follow'` pada katalog terfilter).
-   - `jsonld`: diinjeksi dari `utils/seoSchemaBuilder.js` (seluruh 7 halaman statis `[PENDING T-661]` + detail produk/berita; dilewati pada `/admin*`; detail [tech/seo-structured-data.md](seo-structured-data.md)).
-   - `resolvePublicPageKey()` pada `views/partials/head.ejs` men-strip prefix `/en` sebelum memetakan `PUBLIC_PAGE_STYLES` (termasuk 2 rute legal -> `'legal'` `[PENDING T-660]`).
+   - `jsonld`: diinjeksi dari `utils/seoSchemaBuilder.js` (seluruh 7 halaman statis + detail produk/berita; dilewati pada `/admin*`; detail [tech/seo-structured-data.md](seo-structured-data.md)).
+   - `resolvePublicPageKey()` pada `views/partials/head.ejs` men-strip prefix `/en` sebelum memetakan `PUBLIC_PAGE_STYLES` (termasuk 2 rute legal -> `'legal'`).
 
 ---
 
 ## 4. Generator Sitemap & Robots
 1. **`sitemap.xml` (`utils/sitemapGenerator.js`):**
-   - Mengambil 7 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`, `/terms-and-conditions`, `/privacy-policy` `[PENDING T-661]`), `products (published & is_active = 1)`, dan `posts (published)` non-`noindex` tanpa `/admin` dan `/capabilities`. Endpoint tetap aktif walau tautan UI `Sitemap` dihapus dari footer (`FR-57`).
+   - Mengambil 7 rute statis publik (`/`, `/about`, `/products`, `/news`, `/contact`, `/terms-and-conditions`, `/privacy-policy`), `products (published & is_active = 1)`, dan `posts (published)` non-`noindex` tanpa `/admin` dan `/capabilities`. Endpoint tetap aktif walau tautan UI `Sitemap` dihapus dari footer (`FR-57`).
    - Menerbitkan pasangan 2 blok `<url>` per rute (ID tanpa prefix & EN berprefix `/en/...`), masing-masing dilengkapi 3 `xhtml:link` alternate timbal balik (`id`, `en`, `x-default`) tanpa `?lang=`.
    - Normalisasi `<loc>` Beranda ID pada `renderBilingualUrlPair` wajib 100% identik dengan `buildAlternateUrls` & `<link rel="canonical">` HTML.
 2. **`robots.txt` & `sitemap.xml` (`controllers/public/seoController.js`):**
