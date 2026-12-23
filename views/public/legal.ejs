@@ -1,0 +1,104 @@
+<%- include('../partials/header', { pageStyle: 'legal' }) %>
+<%- include('../partials/navbar') %>
+
+<%
+  const lang = typeof currentLang !== 'undefined' ? currentLang : 'id';
+  const toLocalePath = typeof localePath === 'function'
+    ? localePath
+    : (u) => (lang === 'en' && typeof u === 'string' && u.startsWith('/') && !/^\/en(\/|$)/i.test(u) ? `/en${u === '/' ? '' : u}` : u);
+  const doc = typeof legal !== 'undefined' && legal ? legal : {};
+  const sections = Array.isArray(doc.sections) ? doc.sections : [];
+  const contactInfo = doc.contactInfo || {};
+  const siblingLink = doc.siblingLink || {};
+%>
+
+<main id="main-content">
+  <section class="page-hero">
+    <div class="container">
+      <div class="page-hero-inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="<%= toLocalePath('/') %>"><%= t('legal.breadcrumb_home') %></a>
+          <span class="separator" aria-hidden="true">&rsaquo;</span>
+          <span class="current"><%= doc.title %></span>
+        </nav>
+
+        <div class="page-hero-content legal-hero-content">
+          <h1 class="page-hero-title"><%= doc.title %></h1>
+          <p class="page-hero-desc"><%= doc.heroDesc %></p>
+          <p class="legal-effective-date">
+            <span class="legal-effective-label"><%= t('legal.last_updated_label') %></span>
+            <time><%= doc.effectiveDate %></time>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="legal-section">
+    <div class="container">
+      <div class="legal-layout">
+        <aside class="legal-toc" aria-labelledby="legal-toc-heading">
+          <h2 class="legal-toc-title" id="legal-toc-heading"><%= t('legal.toc_heading') %></h2>
+          <ol class="legal-toc-list">
+            <% sections.forEach((section) => { %>
+              <li class="legal-toc-item">
+                <a href="#<%= section.id %>" class="legal-toc-link">
+                  <span class="legal-toc-num"><%= section.index %>.</span>
+                  <span class="legal-toc-text"><%= section.title %></span>
+                </a>
+              </li>
+            <% }); %>
+          </ol>
+        </aside>
+
+        <article class="legal-article">
+          <% sections.forEach((section) => { %>
+            <section class="legal-clause" id="<%= section.id %>" aria-labelledby="<%= section.id %>-heading">
+              <h2 class="legal-clause-title" id="<%= section.id %>-heading">
+                <span class="legal-clause-num"><%= section.index %>.</span>
+                <%= section.title %>
+              </h2>
+              <% section.paragraphs.forEach((para) => { %>
+                <p class="legal-clause-text"><%= para %></p>
+              <% }); %>
+            </section>
+          <% }); %>
+
+          <aside class="legal-contact-card" aria-labelledby="legal-contact-heading">
+            <h2 class="legal-contact-title" id="legal-contact-heading"><%= t('legal.contact_box_title') %></h2>
+            <p class="legal-contact-desc"><%= t('legal.contact_box_desc') %></p>
+            <dl class="legal-contact-list">
+              <div class="legal-contact-row">
+                <dt class="legal-contact-dt"><%= t('legal.address_label') %></dt>
+                <dd class="legal-contact-dd"><%= contactInfo.factoryAddress %></dd>
+              </div>
+              <div class="legal-contact-row">
+                <dt class="legal-contact-dt"><%= t('legal.email_label') %></dt>
+                <dd class="legal-contact-dd">
+                  <a href="<%= contactInfo.emailHref %>" class="legal-contact-link"><%= contactInfo.email %></a>
+                </dd>
+              </div>
+              <div class="legal-contact-row">
+                <dt class="legal-contact-dt"><%= t('legal.phone_label') %></dt>
+                <dd class="legal-contact-dd">
+                  <a href="<%= contactInfo.phoneHref %>" class="legal-contact-link"><%= contactInfo.phone %></a>
+                </dd>
+              </div>
+            </dl>
+            <a href="<%= toLocalePath('/contact') %>" class="btn btn-primary legal-contact-cta"><%= t('legal.contact_cta') %></a>
+          </aside>
+
+          <nav class="legal-cross-nav" aria-label="<%= t('legal.cross_link_label') %>">
+            <span class="legal-cross-label"><%= t('legal.cross_link_label') %></span>
+            <a href="<%= toLocalePath(siblingLink.path) %>" class="legal-cross-link">
+              <span class="legal-cross-title"><%= siblingLink.title %></span>
+              <span class="legal-cross-desc"><%= siblingLink.description %></span>
+            </a>
+          </nav>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer', { hideGlobalCta: true }) %>

@@ -17,7 +17,8 @@ const dbConfig = {
   port: parseInt(process.env.DB_PORT || '3306', 10),
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'euodoo_db'
+  database: process.env.DB_NAME || 'euodoo_db',
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
 };
 
 const IDEMPOTENT_ERROR_CODES = new Set([
@@ -112,7 +113,8 @@ async function runMigrations() {
       host: dbConfig.host,
       port: dbConfig.port,
       user: dbConfig.user,
-      password: dbConfig.password
+      password: dbConfig.password,
+      allowPublicKeyRetrieval: dbConfig.allowPublicKeyRetrieval
     });
 
     await initialConnection.query(
@@ -133,7 +135,8 @@ async function runMigrations() {
       user: dbConfig.user,
       password: dbConfig.password,
       database: dbConfig.database,
-      multipleStatements: true
+      multipleStatements: true,
+      allowPublicKeyRetrieval: dbConfig.allowPublicKeyRetrieval
     });
 
     await dbConnection.query(`

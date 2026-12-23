@@ -7,7 +7,6 @@
 - [3-TASKS.md](3-TASKS.md): Daftar ringkas task aktif dan nomor task berikutnya (detail di `tasks/T-xxx.md`).
 - [1-PRD.md](1-PRD.md): Entry point visi, persona, NFR, dan batasan produk.
 - [2-TECH-SPEC.md](2-TECH-SPEC.md): Entry point arsitektur stack, standar database, dan token desain.
-
 ## 2. Modul Spesifikasi Fungsional & Teknis (Kondisi Aktif)
 | Modul | Status | Verifikasi | Spesifikasi PRD | Spesifikasi Teknis | Path Kode Utama |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -29,6 +28,7 @@
 | **News Detail** | ACTIVE | 2026-12-17 | [prd/news-detail.md](prd/news-detail.md) | [tech/news-detail.md](tech/news-detail.md) | `views/public/news-detail.ejs`, `public/js/news-detail.js`, `controllers/public/postController.js`, `services/publicPostService.js` |
 | **Contact, Footer & WA** | ACTIVE | 2026-12-22 | [prd/contact-footer.md](prd/contact-footer.md) | [tech/contact-footer.md](tech/contact-footer.md) | `views/public/contact.ejs`, `views/partials/contact/*.ejs`, `public/js/contact.js`, `controllers/public/contactController.js`, `services/publicContactService.js`, `utils/contactIcons.js` |
 | **Public Footer** | ACTIVE | 2026-12-09 | [prd/footer.md](prd/footer.md) | [tech/footer.md](tech/footer.md) | `views/partials/footer.ejs`, `public/css/layout.css` |
+| **Public Legal Pages** | ACTIVE | 2026-12-22 | [prd/public-legal.md](prd/public-legal.md) | [tech/public-legal.md](tech/public-legal.md) | `routes/publicRoutes.js`, `controllers/public/pageController.js`, `services/publicLegalService.js`, `views/public/legal.ejs`, `public/css/components/legal-page.css` |
 | **Public UI — Modular CSS Architecture** | ACTIVE | 2026-12-17 | - | [tech/public-ui-css.md](tech/public-ui-css.md) | `public/css/components/*.css`, `public/css/tokens.css`, `views/partials/head.ejs` |
 | **Admin CMS & Users** | ACTIVE | 2026-12-22 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-cms.md](tech/admin-cms.md) | `controllers/admin/` |
 | **Admin Auth & Storage Security** | ACTIVE | 2026-12-22 | [prd/admin-cms.md](prd/admin-cms.md) | [tech/admin-auth-security.md](tech/admin-auth-security.md) | `config/session.js`, `models/sessionModel.js`, `middleware/authMiddleware.js`, `services/authService.js`, `config/storage.js` |
@@ -55,5 +55,4 @@
 | **CI/CD & Seed Snapshot** | ACTIVE | 2026-12-22 | - | [tech/ci-cd-seeding.md](tech/ci-cd-seeding.md) | `database/migrate.js`, `database/seeds/`, `.github/workflows/ci.yml` |
 
 ## 3. Direktori Pendukung
-- `changes/`: Proposal perubahan berjalan di root repo (dipindah ke `.agents/archive/` saat close); `tasks/`: File detail task aktif (`T-xxx.md`).
-- `archive/`: Dokumen historis, arsip task per proposal (`archive/tasks/`), legacy (`archive/legacy/`), dan indeks lama read-only [archive/tasks-index-full.md](archive/tasks-index-full.md).
+- `changes/` (proposal aktif di root repo, dipindah ke `archive/` saat close), `tasks/` (file detail `T-xxx.md`), dan `archive/` (arsip historis, `archive/tasks/`, `archive/legacy/`, serta indeks lama read-only [archive/tasks-index-full.md](archive/tasks-index-full.md)).

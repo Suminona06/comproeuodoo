@@ -21,7 +21,8 @@ function getDbConfig() {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'euodoo_db',
-    dateStrings: true
+    dateStrings: true,
+    allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
   };
 }
 

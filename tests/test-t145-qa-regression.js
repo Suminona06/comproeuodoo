@@ -48,15 +48,15 @@ async function runTest() {
   assert(cssContent.includes('@media (max-width: 360px)'), 'Must include 360px ultra-compact breakpoint');
 
   // Check 1024px tablet reflow: .ft-main stacks to 1 column
-  assert(cssContent.includes('.ft-main {\n    grid-template-columns: 1fr;\n    gap: 40px;\n  }'), '.ft-main must stack to 1 column on tablet');
+  assert(cssContent.includes('.ft-main {\n    grid-template-columns: 1fr;\n    gap: 36px;'), '.ft-main must stack to 1 column on tablet');
 
-  // Check 640px mobile reflow: .ft-offices stacks to 1 column, .ft-top and .ft-bottom align flex-start
-  assert(cssContent.includes('.ft-offices {\n    grid-template-columns: 1fr;\n  }'), '.ft-offices must stack to 1 column on <=640px');
+  // Check 640px mobile reflow: .ft-offices stacks to 1 column
+  assert(cssContent.includes('.ft-offices {\n    grid-template-columns: 1fr;\n    gap: 24px;\n  }'), '.ft-offices must stack to 1 column on <=640px');
 
-  // Check 480px & 320px mobile tap targets & word-wrapping
-  assert(cssContent.includes('.social-btn {\n    width: 44px;\n    height: 44px;\n  }'), '.social-btn tap target must expand to 44px on mobile');
+  // Check 44px tap targets across all viewports & 320px anti-overflow wrapping
+  assert(cssContent.includes('.social-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 44px;\n  height: 44px;\n  min-width: 44px;\n  min-height: 44px;'), '.social-btn tap target must be 44px across all viewports');
   assert(cssContent.includes('.ft-office-card {\n    word-break: break-word;\n    overflow-wrap: break-word;\n  }'), '.ft-office-card must have word-break for ultra-narrow 320px screens');
-  assert(cssContent.includes('.ft-legal-link {\n    display: inline-block;\n    padding: 6px 0;\n  }'), '.ft-legal-link must have vertical touch padding on mobile');
+  assert(cssContent.includes('.ft-legal-link {\n  display: inline-flex;\n  align-items: center;\n  min-height: 44px;'), '.ft-legal-link must enforce 44px touch target');
 
   console.log('  1a. Responsive grid reflows (1024px, 640px): PASSED');
   console.log('  1b. Mobile tap targets (44px) & anti-overflow wrapping (320px): PASSED');
@@ -112,14 +112,14 @@ async function runTest() {
   console.log('  2b. Footer CSS 100% strictly scoped and isolated: PASSED');
 
   // =========================================================================
-  // 3. UJI DWIBAHASA ID / EN PADA FOOTER DI SELURUH RUTE PUBLIK
+  // 3. UJI DWIBAHASA ID / EN & TAUTAN LEGAL PADA FOOTER DI SELURUH RUTE PUBLIK
   // =========================================================================
-  console.log('\n[TEST 3] Verifying Bilingual ID/EN Footer Across Public Routes...');
+  console.log('\n[TEST 3] Verifying Bilingual ID/EN Footer & Legal Links Across Public Routes...');
   const routes = ['/', '/about', '/products', '/news', '/contact'];
 
   for (const route of routes) {
     // Indonesian
-    const resId = await makeRequest({ path: `${route}${route.includes('?') ? '&' : '?'}lang=id` });
+    const resId = await makeRequest({ path: route });
     assert.strictEqual(resId.statusCode, 200, `Route ${route} in ID must return 200`);
     assert(resId.data.includes('Hubungi Kami'), `${route} (ID) must render 'Hubungi Kami' button`);
     if (resId.data.includes('ft-offices')) {
@@ -129,20 +129,34 @@ async function runTest() {
     assert(resId.data.includes('Hak cipta dilindungi undang-undang.'), `${route} (ID) must render Indonesian copyright`);
     assert(resId.data.includes('Syarat &amp; Ketentuan') || resId.data.includes('Syarat & Ketentuan'), `${route} (ID) must render 'Syarat & Ketentuan'`);
     assert(resId.data.includes('Kebijakan Privasi'), `${route} (ID) must render 'Kebijakan Privasi'`);
+    assert(resId.data.includes('href="/terms-and-conditions"'), `${route} (ID) must link Terms to /terms-and-conditions`);
+    assert(resId.data.includes('href="/privacy-policy"'), `${route} (ID) must link Privacy to /privacy-policy`);
+    const footerHtmlId = resId.data.slice(resId.data.indexOf('<footer class="site-footer">'));
+    assert(!footerHtmlId.includes('/sitemap.xml') && !footerHtmlId.includes('Peta Situs') && !footerHtmlId.includes('Sitemap'), `${route} (ID) footer must NOT render Sitemap UI link`);
 
-    // English
-    const resEn = await makeRequest({ path: `${route}${route.includes('?') ? '&' : '?'}lang=en` });
-    assert.strictEqual(resEn.statusCode, 200, `Route ${route} in EN must return 200`);
-    assert(resEn.data.includes('Contact Us'), `${route} (EN) must render 'Contact Us' button`);
+    // English (clean /en prefix)
+    const enRoute = route === '/' ? '/en' : `/en${route}`;
+    const resEn = await makeRequest({ path: enRoute });
+    assert.strictEqual(resEn.statusCode, 200, `Route ${enRoute} in EN must return 200`);
+    assert(resEn.data.includes('Contact Us'), `${enRoute} (EN) must render 'Contact Us' button`);
     if (resEn.data.includes('ft-offices')) {
-      assert(resEn.data.includes('ft-office-card') && resEn.data.includes('ft-office-label'), `${route} (EN) must render active location card`);
-      assert(resEn.data.includes('Phone:'), `${route} (EN) must render 'Phone:' label`);
+      assert(resEn.data.includes('ft-office-card') && resEn.data.includes('ft-office-label'), `${enRoute} (EN) must render active location card`);
+      assert(resEn.data.includes('Phone:'), `${enRoute} (EN) must render 'Phone:' label`);
     }
-    assert(resEn.data.includes('All rights reserved.'), `${route} (EN) must render English copyright`);
-    assert(resEn.data.includes('Terms &amp; Conditions') || resEn.data.includes('Terms & Conditions'), `${route} (EN) must render 'Terms & Conditions'`);
-    assert(resEn.data.includes('Privacy Policy'), `${route} (EN) must render 'Privacy Policy'`);
+    assert(resEn.data.includes('All rights reserved.'), `${enRoute} (EN) must render English copyright`);
+    assert(resEn.data.includes('Terms &amp; Conditions') || resEn.data.includes('Terms & Conditions'), `${enRoute} (EN) must render 'Terms & Conditions'`);
+    assert(resEn.data.includes('Privacy Policy'), `${enRoute} (EN) must render 'Privacy Policy'`);
+    assert(resEn.data.includes('href="/en/terms-and-conditions"'), `${enRoute} (EN) must link Terms to /en/terms-and-conditions`);
+    assert(resEn.data.includes('href="/en/privacy-policy"'), `${enRoute} (EN) must link Privacy to /en/privacy-policy`);
+    const footerHtmlEn = resEn.data.slice(resEn.data.indexOf('<footer class="site-footer">'));
+    assert(!footerHtmlEn.includes('/sitemap.xml') && !footerHtmlEn.includes('Peta Situs') && !footerHtmlEn.includes('Sitemap'), `${enRoute} (EN) footer must NOT render Sitemap UI link`);
   }
-  console.log('  3a. Bilingual ID/EN footer validated on all public routes: PASSED');
+
+  for (const legalPath of ['/terms-and-conditions', '/privacy-policy', '/en/terms-and-conditions', '/en/privacy-policy']) {
+    const resLegal = await makeRequest({ path: legalPath });
+    assert.strictEqual(resLegal.statusCode, 200, `Legal page ${legalPath} must return HTTP 200`);
+  }
+  console.log('  3a. Bilingual ID/EN footer, legal links (HTTP 200), and zero Sitemap UI link: PASSED');
 
   // =========================================================================
   // 4. UJI REGRESI CMS ADMIN PENGATURAN SITUS & KONTAK

@@ -218,30 +218,65 @@ async function assertCleanPageViewport(browser, url, viewport, authCookies = nul
 }
 
 async function checkPublicViewportMetrics(browser, baseUrl, routePath, lang, viewport) {
-  const url = `${baseUrl}${routePath}?lang=${lang}`;
+  const localizedPath = lang === 'en' ? `/en${routePath === '/' ? '' : routePath}` : routePath;
+  const url = `${baseUrl}${localizedPath}`;
   const { context, page } = await assertCleanPageViewport(browser, url, viewport);
   try {
     const boxes = await page.evaluate(() => {
       const footer = document.querySelector('.site-footer');
-      const desc = document.querySelector('.ft-desc');
+      const getCol = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).color : null;
+      };
       const navLinks = Array.from(document.querySelectorAll('.ft-nav-link'));
+      const socialBtns = Array.from(document.querySelectorAll('.social-btn'));
+      const legalLinks = Array.from(document.querySelectorAll('.ft-legal-link'));
       const shareBtns = Array.from(document.querySelectorAll('.nwd-share-btn'));
       return {
         footerBg: footer ? getComputedStyle(footer).backgroundColor : null,
-        descColor: desc ? getComputedStyle(desc).color : null,
-        navColor: navLinks[0] ? getComputedStyle(navLinks[0]).color : null,
+        hasDesc: Boolean(document.querySelector('.ft-desc')),
+        companyColor: getCol('.ft-company-name'),
+        officeLabelColor: getCol('.ft-office-label'),
+        officeAddrColor: getCol('.ft-office-addr'),
+        navColor: getCol('.ft-nav-link'),
+        bottomColor: getCol('.ft-bottom'),
+        legalColor: getCol('.ft-legal-link'),
+        legalHrefs: legalLinks.map((a) => a.getAttribute('href')),
+        hasSitemapLink: Boolean(footer && footer.querySelector('a[href*="sitemap"]')),
         navRects: navLinks.map((el) => el.getBoundingClientRect()),
+        socialRects: socialBtns.map((el) => el.getBoundingClientRect()),
+        legalRects: legalLinks.map((el) => el.getBoundingClientRect()),
         shareRects: shareBtns.map((el) => el.getBoundingClientRect())
       };
     });
 
-    assert.ok(boxes.footerBg && boxes.descColor, `Footer missing on ${url}`);
-    assert.ok(contrastRatio(boxes.descColor, boxes.footerBg) >= 4.5, `.ft-desc contrast must be >= 4.5 on ${url}`);
-    if (boxes.navColor) {
-      assert.ok(contrastRatio(boxes.navColor, boxes.footerBg) >= 4.5, `.ft-nav-link contrast must be >= 4.5 on ${url}`);
+    assert.ok(boxes.footerBg && boxes.companyColor, `Footer missing on ${url}`);
+    assert.equal(boxes.hasDesc, false, `.ft-desc must NOT render in public footer on ${url}`);
+    assert.equal(boxes.hasSitemapLink, false, `Footer must NOT render sitemap link on ${url}`);
+    const prefix = lang === 'en' ? '/en' : '';
+    assert.deepEqual(boxes.legalHrefs, [`${prefix}/terms-and-conditions`, `${prefix}/privacy-policy`], `Legal links mismatch on ${url}`);
+
+    const contrastTargets = [
+      ['.ft-company-name', boxes.companyColor],
+      ['.ft-office-label', boxes.officeLabelColor],
+      ['.ft-office-addr', boxes.officeAddrColor],
+      ['.ft-nav-link', boxes.navColor],
+      ['.ft-bottom', boxes.bottomColor],
+      ['.ft-legal-link', boxes.legalColor]
+    ];
+    for (const [selector, color] of contrastTargets) {
+      if (color) {
+        assert.ok(contrastRatio(color, boxes.footerBg) >= 4.5, `${selector} contrast must be >= 4.5 on ${url}`);
+      }
     }
     for (const rect of boxes.navRects) {
       assert.ok(rect.height >= 44 && rect.width >= 44, `.ft-nav-link touch target < 44px on ${url} (${viewport.width}px)`);
+    }
+    for (const rect of boxes.socialRects) {
+      assert.ok(rect.height >= 44 && rect.width >= 44, `.social-btn touch target < 44px on ${url} (${viewport.width}px)`);
+    }
+    for (const rect of boxes.legalRects) {
+      assert.ok(rect.height >= 44 && rect.width >= 44, `.ft-legal-link touch target < 44px on ${url} (${viewport.width}px)`);
     }
     for (const rect of boxes.shareRects) {
       assert.ok(rect.height >= 44 && rect.width >= 44, `.nwd-share-btn touch target < 44px on ${url} (${viewport.width}px)`);
@@ -385,20 +420,18 @@ describe('Regression T-327: Footer Dinamis, CMS Settings & Toast Salin Tautan Ne
       await updateFooterSettingsViaDbAndCache(customDescId, customDescEn, []);
       const p0 = await createMonitoredPage(browser, { width: 1440, height: 900 });
       try {
-        await p0.page.goto(`${baseUrl}/?lang=id`, { waitUntil: 'load' });
-        const zeroState = await p0.page.evaluate(() => {
-          const ftMain = document.querySelector('.ft-main');
-          const cols = ftMain ? getComputedStyle(ftMain).gridTemplateColumns.trim().split(/\s+/).length : 0;
-          return {
-            hasNav: Boolean(document.querySelector('.ft-nav')),
-            cols,
-            descText: document.querySelector('.ft-desc')?.textContent?.trim() || '',
-            metaDesc: document.querySelector('meta[name="description"]')?.getAttribute('content') || ''
-          };
-        });
+        await p0.page.goto(`${baseUrl}/`, { waitUntil: 'load' });
+        const zeroState = await p0.page.evaluate(() => ({
+          hasNav: Boolean(document.querySelector('.ft-nav')),
+          hasContactCta: Boolean(document.querySelector('.ft-col-actions .ft-contact-cta')),
+          hasDesc: Boolean(document.querySelector('.ft-desc')),
+          companyText: document.querySelector('.ft-company-name')?.textContent?.trim() || '',
+          metaDesc: document.querySelector('meta[name="description"]')?.getAttribute('content') || ''
+        }));
         assert.equal(zeroState.hasNav, false, '0 menu items must omit .ft-nav');
-        assert.equal(zeroState.cols, 1, '0 menu items must collapse .ft-main to single column');
-        assert.equal(zeroState.descText, customDescId, 'ID footer must reflect footer_desc_id');
+        assert.equal(zeroState.hasContactCta, true, '0 menu items must retain Contact Us pill in .ft-col-actions');
+        assert.equal(zeroState.hasDesc, false, '.ft-desc must NOT render in public footer (Decision 1b)');
+        assert.ok(zeroState.companyText.length > 0, '.ft-company-name must render in public footer');
         assert.equal(zeroState.metaDesc, metaDescId, 'meta_description_id must stay isolated from footer_desc_id');
       } finally {
         await p0.context.close();
@@ -407,14 +440,14 @@ describe('Regression T-327: Footer Dinamis, CMS Settings & Toast Salin Tautan Ne
       await updateFooterSettingsViaDbAndCache(customDescId, customDescEn, twoItems);
       const p2 = await createMonitoredPage(browser, { width: 1440, height: 900 });
       try {
-        await p2.page.goto(`${baseUrl}/?lang=en`, { waitUntil: 'load' });
+        await p2.page.goto(`${baseUrl}/en`, { waitUntil: 'load' });
         const twoState = await p2.page.evaluate(() => ({
           labels: Array.from(document.querySelectorAll('.ft-nav-link .ft-nav-text')).map((el) => el.textContent.trim()),
-          descText: document.querySelector('.ft-desc')?.textContent?.trim() || '',
+          hasDesc: Boolean(document.querySelector('.ft-desc')),
           metaDesc: document.querySelector('meta[name="description"]')?.getAttribute('content') || ''
         }));
         assert.deepEqual(twoState.labels, ['Our Products', 'Certifications']);
-        assert.equal(twoState.descText, customDescEn, 'EN footer must reflect footer_desc_en');
+        assert.equal(twoState.hasDesc, false, '.ft-desc must NOT render in EN public footer (Decision 1b)');
         assert.equal(twoState.metaDesc, metaDescEn, 'meta_description_en must stay isolated from footer_desc_en');
       } finally {
         await p2.context.close();
@@ -609,6 +642,36 @@ describe('Regression T-327: Footer Dinamis, CMS Settings & Toast Salin Tautan Ne
       assert.equal(errSetup.state.consoleErrors.length, 0);
     } finally {
       await errSetup.context.close();
+    }
+  });
+
+  it('6. Legal pages /terms-and-conditions & /privacy-policy (ID/EN) pass 320px-1440px, 0 errors & exclude Jakarta office address', async () => {
+    const officeAddress = fullSnapshotRows.find((r) => r.setting_key === 'office_address')?.setting_value?.trim() || '';
+    const legalRoutes = [
+      '/terms-and-conditions',
+      '/privacy-policy',
+      '/en/terms-and-conditions',
+      '/en/privacy-policy'
+    ];
+
+    for (const legalRoute of legalRoutes) {
+      for (const viewport of VIEWPORTS) {
+        const url = `${baseUrl}${legalRoute}`;
+        const { context, page } = await assertCleanPageViewport(browser, url, viewport);
+        try {
+          if (viewport.width === 1440) {
+            const mainText = await page.$eval('main#main-content', (el) => el.textContent || '');
+            assert.ok(mainText.length > 200, `Legal page ${legalRoute} must render substantial content`);
+            assert.ok(!/karindra|palmerah|jakarta\s+pusat/i.test(mainText), `${legalRoute} main content must NOT include Jakarta office address`);
+            if (officeAddress) {
+              assert.ok(!mainText.includes(officeAddress), `${legalRoute} main content must NOT include office_address from settings`);
+            }
+            assert.ok(/bandung/i.test(mainText), `${legalRoute} main content must reference Bandung factory`);
+          }
+        } finally {
+          await context.close();
+        }
+      }
     }
   });
 });

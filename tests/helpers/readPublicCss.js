@@ -31,7 +31,8 @@ export const PUBLIC_COMPONENT_CSS_FILES = [
   'news-listing.css',
   'news-detail.css',
   'contact-page.css',
-  'contact-variants.css'
+  'contact-variants.css',
+  'legal-page.css'
 ];
 
 export function readPublicTokensCss() {

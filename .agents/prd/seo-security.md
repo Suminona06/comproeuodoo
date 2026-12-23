@@ -23,9 +23,9 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 - `/robots.txt`: mengizinkan rute publik, mempertahankan `Disallow: /admin` & `Disallow: /admin/*`, serta merujuk sitemap berbasis `resolveBaseUrl`.
 
 ### FR-44: URL Multi-Bahasa Prefix `/en/...` & Hreflang Path Bersih
-- ID memakai URL tanpa prefix; EN memakai prefix `/en/...` (`/en`, `/en/products`, `/en/products/:slug`, `/en/about`, `/en/news`, `/en/news/:slug`, `/en/contact`).
+- ID memakai URL tanpa prefix; EN memakai prefix `/en/...` (`/en`, `/en/products`, `/en/products/:slug`, `/en/about`, `/en/news`, `/en/news/:slug`, `/en/contact`, `/en/terms-and-conditions`, `/en/privacy-policy` `[PENDING T-659]`).
 - URL selalu menang atas cookie (`/` selalu ID, `/en` selalu EN); `GET`/`HEAD` `?lang=en|id` redirect **301** ke path bersih target; `/lang/:code` redirect **302** ke padanan path bahasa target (anti-open-redirect).
-- `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD seluruh 7 tipe rute publik, `/sitemap.xml`, switcher ID/EN, seluruh tautan internal publik, filter AJAX produk/berita, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
+- `<html lang>`, `canonical`, `hreflang` (`id`, `en`, `x-default`), `og:url`, JSON-LD seluruh 9 tipe rute publik `[PENDING T-661]`, `/sitemap.xml`, switcher ID/EN, tautan internal publik, filter AJAX, form RFQ (CSRF + Turnstile utuh), dan redirect 301 slug berita konsisten mempertahankan bahasa aktif. `/admin/*` tetap tanpa `/en` dan `noindex` (`FR-35`).
 
 ### FR-35: Proteksi Noindex Total Area Admin (`/admin`, `/admin/login`, `/admin/*`)
 - Seluruh rute dan respons `/admin`, `/admin/login`, dan `/admin/*` (halaman login, dashboard, modul CMS, halaman 401/403/429/404/500, penolakan CSRF HTML/JSON pada `/admin/*`, JSON API admin, serta ekspor CSV) wajib mengirim HTTP header `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
@@ -33,12 +33,12 @@ Modul SEO & Keamanan menjamin keterindeksan optimal situs pada mesin pencari int
 - Middleware SEO otomatis menetapkan `res.locals.seo.robots = 'noindex, nofollow'` untuk seluruh path `/admin` dan `/admin/*` tanpa menyuntikkan skema JSON-LD publik.
 - Aturan `Disallow: /admin` dan `Disallow: /admin/*` pada `/robots.txt` tetap dipertahankan, `/sitemap.xml` bebas rute `/admin`, dan seluruh template publik tidak memuat tautan `/admin`.
 
-### JSON-LD Structured Data (7 Tipe Rute Publik ID & EN)
-- Menginjeksi skema data terstruktur Schema.org berbasis JSON-LD dinamis pada `<head>` tanpa mengubah layout maupun DOM visual halaman publik:
-  - **Beranda (`/` & `/en`):** Skema `Organization` & `WebSite` dwibahasa (`inLanguage`, `url`, `description` sadar bahasa).
-  - **Halaman Statis lain (ID & EN):** `AboutPage` (`/about`), `CollectionPage` (`/products`, `/news`), dan `ContactPage` (`/contact`).
-  - **Detail Produk (`/products/:slug` & `/en/products/:slug`):** Skema `Product` (nama, deskripsi, merek dinamis dari `settings`, gambar, kategori) + `BreadcrumbList` dinamis.
-  - **Detail Berita (`/news/:slug` & `/en/news/:slug`):** Skema `Article` (judul, tanggal publikasi/modifikasi, `mainEntityOfPage`, `author.name`, `publisher.name`, dan `publisher.logo.url` dinamis dari `settings` tanpa path hardcode `/images/logo.png`) + `BreadcrumbList` dinamis.
+### JSON-LD Structured Data (9 Tipe Rute Publik ID & EN) `[PENDING T-661]`
+- Menginjeksi skema Schema.org berbasis JSON-LD dinamis pada `<head>` tanpa mengubah layout visual:
+  - **Beranda (`/` & `/en`):** `Organization` & `WebSite` dwibahasa (`inLanguage`, `url`, `description` sadar bahasa).
+  - **Halaman Statis lain (ID & EN):** `AboutPage` (`/about`), `CollectionPage` (`/products`, `/news`), `ContactPage` (`/contact`), serta `WebPage` + `BreadcrumbList` (`/terms-and-conditions`, `/privacy-policy` `[PENDING T-661]`).
+  - **Detail Produk (`/products/:slug` & `/en/products/:slug`):** `Product` (nama, deskripsi, merek dinamis `settings`, gambar, kategori) + `BreadcrumbList`.
+  - **Detail Berita (`/news/:slug` & `/en/news/:slug`):** `Article` (judul, tanggal, `mainEntityOfPage`, `author`, `publisher` & logo dinamis `settings`) + `BreadcrumbList`.
 
 ### Proteksi Keamanan Aplikasi
 - **Cross-Site Request Forgery (CSRF):** Validasi token CSRF konstan-waktu (`timingSafeEqual`) pada seluruh permintaan metode mutasi (`POST`, `PUT`, `DELETE`) melalui field body `_csrf` atau header `X-CSRF-Token` tanpa dukungan parameter query string `?_csrf=`.

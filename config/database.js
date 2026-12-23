@@ -4,19 +4,31 @@ import logger from '../utils/logger.js';
 
 dotenv.config();
 
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'euodoo_db',
-  waitForConnections: true,
-  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '10', 10),
-  queueLimit: 0,
-  charset: 'utf8mb4',
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 10000
-};
+/**
+ * Build mysql2 connection pool configuration from environment variables.
+ * `allowPublicKeyRetrieval` stays disabled by default and must only be opted in
+ * explicitly for local non-TLS MySQL 8+ development.
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {import('mysql2/promise').PoolOptions}
+ */
+export function buildDbConfig(env = process.env) {
+  return {
+    host: env.DB_HOST || 'localhost',
+    port: parseInt(env.DB_PORT || '3306', 10),
+    user: env.DB_USER || 'root',
+    password: env.DB_PASSWORD || '',
+    database: env.DB_NAME || 'euodoo_db',
+    waitForConnections: true,
+    connectionLimit: parseInt(env.DB_CONNECTION_LIMIT || '10', 10),
+    queueLimit: 0,
+    charset: 'utf8mb4',
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true'
+  };
+}
+
+const dbConfig = buildDbConfig(process.env);
 
 export const pool = mysql.createPool(dbConfig);
 
