@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { after, before, describe, it } from 'node:test';
 import bcrypt from 'bcryptjs';
-import * as cheerio from 'cheerio';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import ejs from 'ejs';
 import sharp from 'sharp';
 
@@ -737,8 +737,9 @@ describe('Security Hardening Unit & Integration Suite (T-574)', () => {
       });
 
       assert.equal(html.includes('<img src=x'), false, 'Rendered HTML must not contain unescaped <img>');
-      const $ = cheerio.load(html);
-      const rawAttr = $('#dynamicSizeEditor').attr('data-initial');
+      const doc = parseDocument(html);
+      const editorEl = DomUtils.getElementById('dynamicSizeEditor', doc.children, true);
+      const rawAttr = editorEl?.attribs?.['data-initial'];
       assert.ok(rawAttr, 'Missing data-initial attribute on #dynamicSizeEditor');
       assert.deepEqual(JSON.parse(rawAttr), payloadTable);
     });

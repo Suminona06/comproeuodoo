@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ejs from 'ejs';
-import * as cheerio from 'cheerio';
+import { DomUtils, ElementType, parseDocument } from 'htmlparser2';
 import { APP_CONFIG } from '../config/constants.js';
 import settingModel from '../models/settingModel.js';
 import { getHomePageData, buildHomeFallbackData, resolveHomePageTitle } from './homeService.js';
@@ -23,8 +23,8 @@ export const SEO_CONTENT_CACHE_MAX_ENTRIES = 10;
 export const MAX_RAW_HTML_BYTES = 200 * 1024;
 export const ALLOWED_STATIC_SLOTS = new Set(['home', 'products', 'about', 'news', 'contact']);
 
-const NOISE_SELECTOR = 'header, nav, footer, script, style, noscript';
-const BLOCK_SELECTOR = 'p, div, section, article, main, aside, h1, h2, h3, h4, h5, h6, li, ul, ol, tr, td, th, dt, dd, blockquote, figcaption, br, hr';
+const NOISE_TAGS = new Set(['header', 'nav', 'footer', 'script', 'style', 'noscript']);
+const BLOCK_TAGS = new Set(['p', 'div', 'section', 'article', 'main', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'ul', 'ol', 'tr', 'td', 'th', 'dt', 'dd', 'blockquote', 'figcaption', 'br', 'hr']);
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const DEFAULT_SITE_HOSTS = ['euodoo.co.id', 'www.euodoo.co.id'];
 const EXCLUDED_HREF_RE = /^(?:#|mailto:|tel:|javascript:|data:)/i;
@@ -118,24 +118,103 @@ function createTranslator(lang, locales) {
   };
 }
 
-function selectParseScope($, scopeMode) {
-  if (scopeMode === 'fragment') return $('body').length ? $('body') : $.root();
-  const mainEl = $('main').first();
-  if (mainEl.length) return mainEl;
-  return $('body').length ? $('body') : $.root();
+function getTagName(node) {
+  if (!node) return '';
+  if (node.type === ElementType.Tag || node.type === ElementType.Script || node.type === ElementType.Style) {
+    return String(node.name || '').toLowerCase();
+  }
+  return '';
 }
 
-function extractFirstParagraph($, $scope) {
-  for (const el of $scope.find('p').toArray()) {
-    const text = normalizeText($(el).text());
+function pushChildren(stack, node) {
+  const children = node?.children;
+  if (!children?.length) return;
+  for (let i = children.length - 1; i >= 0; i -= 1) stack.push(children[i]);
+}
+
+function findFirstElement(root, tagName) {
+  const stack = [];
+  pushChildren(stack, root);
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (getTagName(node) === tagName) return node;
+    pushChildren(stack, node);
+  }
+  return null;
+}
+
+function collectElements(root, tagSet) {
+  const matches = [];
+  const stack = [];
+  pushChildren(stack, root);
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (tagSet.has(getTagName(node))) matches.push(node);
+    pushChildren(stack, node);
+  }
+  return matches;
+}
+
+function removeNoiseElements(scope) {
+  const stack = [scope];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node?.children?.length) continue;
+    node.children = node.children.filter((child) => !NOISE_TAGS.has(getTagName(child)));
+    pushChildren(stack, node);
+  }
+}
+
+function appendBlockNode(stack, parts, node, blockSeparator) {
+  const isBlock = Boolean(blockSeparator) && BLOCK_TAGS.has(getTagName(node));
+  if (isBlock) parts.push(blockSeparator);
+  if (isBlock && node?.children?.length) stack.push(blockSeparator);
+  pushChildren(stack, node);
+}
+
+function extractNodeText(root, blockSeparator = '') {
+  const parts = [];
+  const stack = [];
+  pushChildren(stack, root);
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (typeof node === 'string') {
+      parts.push(node);
+      continue;
+    }
+    if (node?.type === ElementType.Text) {
+      parts.push(node.data || '');
+      continue;
+    }
+    appendBlockNode(stack, parts, node, blockSeparator);
+  }
+  return parts.join('');
+}
+
+function selectParseScope(doc, scopeMode) {
+  const bodyEl = findFirstElement(doc, 'body');
+  if (scopeMode === 'fragment') return bodyEl || doc;
+  const mainEl = findFirstElement(doc, 'main');
+  return mainEl || bodyEl || doc;
+}
+
+function extractTextsByTags(scope, tagSet) {
+  return collectElements(scope, tagSet)
+    .map((el) => normalizeText(extractNodeText(el)))
+    .filter(Boolean);
+}
+
+function extractFirstParagraph(scope) {
+  for (const el of collectElements(scope, new Set(['p']))) {
+    const text = normalizeText(extractNodeText(el));
     if (text) return text;
   }
   return '';
 }
 
-function extractImages($, $scope) {
-  return $scope.find('img').toArray()
-    .map((el) => ({ src: normalizeText($(el).attr('src')), alt: normalizeText($(el).attr('alt')) }))
+function extractImages(scope) {
+  return collectElements(scope, new Set(['img']))
+    .map((el) => ({ src: normalizeText(el.attribs?.src), alt: normalizeText(el.attribs?.alt) }))
     .filter((img) => Boolean(img.src));
 }
 
@@ -173,42 +252,37 @@ function classifyLinkHref(href, siteHosts) {
   return siteHosts.has(hostname) ? 'internal' : 'external';
 }
 
-function extractFallbackParagraphs($, $scope, bodyText) {
-  const $clone = $scope.clone();
-  $clone.find(BLOCK_SELECTOR).before('\n').after('\n');
-  const blocks = $clone.text().split(/\r?\n+/).map((part) => normalizeText(part)).filter(Boolean);
+function extractFallbackParagraphs(scope, bodyText) {
+  const blocks = extractNodeText(scope, '\n').split(/\r?\n+/).map((part) => normalizeText(part)).filter(Boolean);
   if (blocks.length > 0) return blocks;
   return bodyText ? [bodyText] : [];
 }
 
-function extractParagraphs($, $scope, bodyText = '') {
-  const paragraphs = $scope.find('p').toArray()
-    .map((el) => normalizeText($(el).text()))
-    .filter(Boolean);
+function extractParagraphs(scope, bodyText = '') {
+  const paragraphs = extractTextsByTags(scope, new Set(['p']));
   if (paragraphs.length > 0) return paragraphs;
   if (!bodyText) return [];
-  return extractFallbackParagraphs($, $scope, bodyText);
+  return extractFallbackParagraphs(scope, bodyText);
 }
 
-function extractLinks($, $scope, siteHosts) {
+function extractLinks(scope, siteHosts) {
   const hosts = siteHosts instanceof Set ? siteHosts : resolveSiteHosts(siteHosts);
   const internal = [];
   const external = [];
-  for (const el of $scope.find('a[href]').toArray()) {
-    const href = normalizeText($(el).attr('href'));
+  for (const el of collectElements(scope, new Set(['a']))) {
+    if (!el.attribs || !Object.prototype.hasOwnProperty.call(el.attribs, 'href')) continue;
+    const href = normalizeText(el.attribs.href);
     const kind = classifyLinkHref(href, hosts);
     if (!kind) continue;
-    const item = { href, text: normalizeText($(el).text()) };
+    const item = { href, text: normalizeText(extractNodeText(el)) };
     if (kind === 'internal') internal.push(item);
     else external.push(item);
   }
   return { internal, external, internalCount: internal.length, externalCount: external.length };
 }
 
-function extractBodyText($, $scope) {
-  const $clone = $scope.clone();
-  $clone.find(BLOCK_SELECTOR).after(' ');
-  return normalizeText($clone.text());
+function extractBodyText(scope) {
+  return normalizeText(extractNodeText(scope, ' '));
 }
 
 /**
@@ -218,25 +292,24 @@ export function parseHtmlForSeo(rawHtml, options = {}) {
   if (typeof rawHtml !== 'string' || !rawHtml.trim()) {
     return { htmlContent: '', cleanHtml: '', h1: [], h2h3: [], firstParagraph: '', paragraphs: [], links: createEmptyLinks(), bodyText: '', wordCount: 0, images: [] };
   }
-  const $ = cheerio.load(rawHtml);
-  const $scope = selectParseScope($, options.scope === 'fragment' ? 'fragment' : 'main');
-  $scope.find(NOISE_SELECTOR).remove();
+  const doc = parseDocument(rawHtml);
+  const scope = selectParseScope(doc, options.scope === 'fragment' ? 'fragment' : 'main');
+  removeNoiseElements(scope);
 
-  const cleanHtml = ($scope.html() || '').trim();
-  const bodyText = extractBodyText($, $scope);
-  const extractTexts = (sel) => $scope.find(sel).toArray().map((el) => normalizeText($(el).text())).filter(Boolean);
+  const cleanHtml = (DomUtils.getInnerHTML(scope) || '').trim();
+  const bodyText = extractBodyText(scope);
 
   return {
     htmlContent: cleanHtml,
     cleanHtml,
-    h1: extractTexts('h1'),
-    h2h3: extractTexts('h2, h3'),
-    firstParagraph: extractFirstParagraph($, $scope),
-    paragraphs: extractParagraphs($, $scope, bodyText),
-    links: extractLinks($, $scope, options.siteHosts),
+    h1: extractTextsByTags(scope, new Set(['h1'])),
+    h2h3: extractTextsByTags(scope, new Set(['h2', 'h3'])),
+    firstParagraph: extractFirstParagraph(scope),
+    paragraphs: extractParagraphs(scope, bodyText),
+    links: extractLinks(scope, options.siteHosts),
     bodyText,
     wordCount: countWords(bodyText),
-    images: extractImages($, $scope)
+    images: extractImages(scope)
   };
 }
 
