@@ -28,6 +28,7 @@
   gap: 10px;
   margin-bottom: 1rem;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .adm-picker-search-wrap {
@@ -48,20 +49,95 @@
   color: var(--color-text-muted-on-soft);
 }
 
+#mediaPickerTabLibrary:not(.adm-d-none) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+#mediaPickerTabUpload:not(.adm-d-none) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@keyframes adm-picker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .adm-picker-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 184px;
+  padding: 1rem 1.35rem;
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text-slate-dark);
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
-  padding: 3rem 0;
-  color: var(--color-text-muted-on-soft);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.adm-picker-loading.is-visible {
+  opacity: 1;
+  visibility: visible;
 }
 
 .adm-picker-spinner {
-  margin: 0 auto 0.75rem;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--border-main);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  margin: 0;
+}
+
+.adm-picker-loading.is-visible .adm-picker-spinner {
+  animation: adm-picker-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-picker-loading {
+    transition: none;
+  }
+
+  .adm-picker-loading.is-visible .adm-picker-spinner {
+    animation: none;
+  }
 }
 
 .adm-picker-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 3.5rem 1rem;
-  color: var(--color-text-muted-on-soft);
+  padding: 2rem 1rem;
+  color: var(--text-slate-dark);
 }
 
 .adm-picker-empty-icon {
@@ -88,6 +164,7 @@
   margin-top: 1.25rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-main);
+  flex-shrink: 0;
 }
 
 .adm-picker-page-info {

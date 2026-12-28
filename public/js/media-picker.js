@@ -14,6 +14,9 @@
   let selectedMedia = null;
   let isMultiple = false;
   let selectedMediaList = [];
+  let activeAbortController = null;
+  let mediaRequestSeq = 0;
+  let searchTimeout = null;
 
   const modal = document.getElementById('universalMediaPickerModal');
   if (!modal) return;
@@ -102,7 +105,33 @@
     modal.setAttribute('aria-hidden', 'false');
   }
 
+  function setLibraryLoadingState(isLoading) {
+    if (loading) {
+      loading.classList.remove('adm-d-none');
+      loading.classList.toggle('is-visible', isLoading);
+      loading.setAttribute('aria-hidden', isLoading ? 'false' : 'true');
+    }
+    if (grid) {
+      grid.classList.toggle('is-loading', isLoading);
+      grid.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    }
+    if (tabLibrary) {
+      tabLibrary.classList.toggle('is-loading', isLoading);
+    }
+  }
+
+  function abortActiveMediaRequest() {
+    mediaRequestSeq += 1;
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
+    }
+    setLibraryLoadingState(false);
+  }
+
   function closeModal() {
+    clearTimeout(searchTimeout);
+    abortActiveMediaRequest();
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
     resetPickerUploadUi();
@@ -116,6 +145,10 @@
 
   function switchTab(tabName) {
     const isUpload = tabName === 'upload';
+    if (isUpload) {
+      clearTimeout(searchTimeout);
+      abortActiveMediaRequest();
+    }
     tabLibrary.classList.toggle('adm-d-none', isUpload);
     tabUpload.classList.toggle('adm-d-none', !isUpload);
     tabs.forEach(t => {
@@ -128,11 +161,16 @@
   }
 
   async function loadMedia() {
-    if (!grid) return;
+    if (!grid) return false;
     const en = isEnglish();
-    grid.replaceChildren();
-    loading.classList.remove('adm-d-none');
+    abortActiveMediaRequest();
+    const requestSeq = mediaRequestSeq;
+    const controller = new AbortController();
+    activeAbortController = controller;
+
     empty.classList.add('adm-d-none');
+    grid.classList.remove('adm-d-none');
+    setLibraryLoadingState(true);
 
     try {
       const params = new URLSearchParams({
@@ -145,23 +183,31 @@
 
       const res = await fetch(`/admin/api/media?${params.toString()}`, {
         cache: 'no-store',
+        signal: controller.signal,
         headers: {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache'
         }
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
 
-      loading.classList.add('adm-d-none');
+      if (requestSeq !== mediaRequestSeq) return false;
+      activeAbortController = null;
+      setLibraryLoadingState(false);
 
       if (!data.success || !data.data || data.data.length === 0) {
+        grid.replaceChildren();
+        grid.classList.add('adm-d-none');
         empty.classList.remove('adm-d-none');
         pageInfo.textContent = en ? 'Page 1 of 1' : 'Halaman 1 dari 1';
         prevBtn.disabled = true;
         nextBtn.disabled = true;
-        return;
+        return false;
       }
 
+      empty.classList.add('adm-d-none');
+      grid.classList.remove('adm-d-none');
       renderGrid(data.data);
 
       const p = data.pagination || { page: 1, totalPages: 1 };
@@ -170,13 +216,19 @@
         : `Halaman ${p.page} dari ${p.totalPages || 1} (${p.total || data.data.length} media)`;
       prevBtn.disabled = p.page <= 1;
       nextBtn.disabled = p.page >= p.totalPages;
+      return true;
     } catch (err) {
-      loading.classList.add('adm-d-none');
+      if (err.name === 'AbortError' || requestSeq !== mediaRequestSeq) return false;
+      activeAbortController = null;
+      setLibraryLoadingState(false);
+      grid.replaceChildren();
+      grid.classList.add('adm-d-none');
       empty.classList.remove('adm-d-none');
       if (window.adminToast) {
         const msg = en ? `Failed to load media list: ${err.message}` : `Gagal memuat daftar media: ${err.message}`;
         window.adminToast('error', msg);
       }
+      return false;
     }
   }
 
@@ -216,7 +268,7 @@
   }
 
   function renderGrid(items) {
-    grid.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     items.forEach(item => {
       const displayName = item.filename || item.original_name || 'Media';
       const card = document.createElement('div');
@@ -265,8 +317,9 @@
         }
       });
 
-      grid.appendChild(card);
+      fragment.appendChild(card);
     });
+    grid.replaceChildren(fragment);
   }
 
   function selectCard(card, item) {
@@ -448,12 +501,11 @@
     currentSearchQuery = '';
     if (searchInput) searchInput.value = '';
 
-    loadMedia().then(() => {
-      if (!isMultiple) {
-        const lastItem = uploadedItems[uploadedItems.length - 1];
-        const uploadedCard = grid.querySelector(`.media-picker-card[data-id="${lastItem.id}"]`);
-        selectCard(uploadedCard || null, lastItem);
-      }
+    loadMedia().then((loaded) => {
+      if (!loaded || isMultiple) return;
+      const lastItem = uploadedItems[uploadedItems.length - 1];
+      const uploadedCard = grid.querySelector(`.media-picker-card[data-id="${lastItem.id}"]`);
+      selectCard(uploadedCard || null, lastItem);
     });
   }
 
@@ -526,7 +578,6 @@
   });
 
   // Search input debounce
-  let searchTimeout = null;
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       clearTimeout(searchTimeout);
@@ -604,6 +655,12 @@
   if (confirmBtn) confirmBtn.addEventListener('click', confirmSelection);
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) {
+      closeModal();
+    }
+  });
 
   // Global triggers for buttons with data-open-media-picker
   document.addEventListener('click', (e) => {
