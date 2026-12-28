@@ -48,7 +48,14 @@
   background: var(--color-leaf-soft);
   opacity: 0.72;
   transform: scale(1);
+}
+
+.sec-why-us.is-wcu-gsap-ready .wcu-eyebrow-ring {
   will-change: transform, opacity;
+}
+
+.sec-why-us.is-wcu-gsap-ready .wcu-kicker-svg {
+  will-change: transform;
 }
 
 .sec-why-us .wcu-eyebrow-core {
