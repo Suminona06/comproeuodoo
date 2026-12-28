@@ -26,7 +26,7 @@
   pointer-events: none;
 }
 
-/* Scoped bright-green photo overlay & thin navbar top scrim */
+/* Scoped bright-green full-bleed photo overlay, seamless readability scrim & thin navbar top scrim */
 .page-hero.page-hero--has-bg .page-hero-scrim {
   position: absolute;
   inset: 0;
@@ -34,6 +34,7 @@
   z-index: 1;
   background:
     var(--page-hero-top-scrim) top left / 100% 112px no-repeat,
+    var(--page-hero-text-scrim),
     var(--page-hero-overlay);
 }
 
@@ -42,21 +43,10 @@
   z-index: 2;
 }
 
-/* Localized contrast scrim behind hero text & breadcrumbs (photo heroes only) */
 .page-hero-inner {
   position: relative;
   z-index: 1;
-  width: fit-content;
   max-width: 840px;
-}
-
-.page-hero.page-hero--has-bg .page-hero-inner::before {
-  content: '';
-  position: absolute;
-  inset: -36px -56px;
-  background: var(--page-hero-text-scrim);
-  z-index: -1;
-  pointer-events: none;
 }
 
 .page-hero-title {
@@ -147,9 +137,6 @@
   .page-hero-inner {
     width: 100%;
     max-width: 100%;
-  }
-  .page-hero.page-hero--has-bg .page-hero-inner::before {
-    inset: -24px -20px;
   }
   .page-hero-title {
     font-size: 1.95rem;

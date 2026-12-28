@@ -336,11 +336,9 @@ async function verifyPublicHeroOverlay(page, baseUrl) {
       assert.strictEqual(hero.imgLoaded, true, `[${route}] hero image must load cleanly (naturalWidth > 0)`);
       assert.strictEqual(hero.hasScrim, true, `[${route}] .page-hero-scrim must exist`);
       const linearCount = (hero.scrimBgImage.match(/linear-gradient\(/g) || []).length;
-      assert.ok(linearCount >= 2, `[${route}] .page-hero-scrim must render top scrim + overlay gradients, got ${hero.scrimBgImage}`);
+      assert.ok(linearCount >= 3, `[${route}] .page-hero-scrim must render top scrim + readability scrim + bright-green overlay gradients, got ${hero.scrimBgImage}`);
       assert.strictEqual(hero.hasInner, true, `[${route}] .page-hero-inner must exist`);
-      assert.notStrictEqual(hero.beforeContent, 'none', `[${route} @ ${vp.name}] .page-hero-inner::before must be active`);
-      assert.ok(hero.beforeBgImage.includes('radial-gradient'), `[${route} @ ${vp.name}] .page-hero-inner::before must render radial contrast scrim`);
-      assert.strictEqual(hero.beforeFilter, 'none', `[${route} @ ${vp.name}] .page-hero-inner::before must not use heavy blur filter`);
+      assert.strictEqual(hero.beforeContent, 'none', `[${route} @ ${vp.name}] .page-hero-inner::before must not render boxed backdrop`);
       assert.notStrictEqual(hero.titleShadow, 'none', `[${route} @ ${vp.name}] .page-hero-title must apply text-shadow`);
       assert.notStrictEqual(hero.descShadow, 'none', `[${route} @ ${vp.name}] .page-hero-desc must apply text-shadow`);
     }

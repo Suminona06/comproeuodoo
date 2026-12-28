@@ -35,9 +35,9 @@ for (const token of pageHeroTokens) {
 
 assert.ok(pageHeroCss.includes('.page-hero.page-hero--has-bg .page-hero-scrim'), 'page-hero.css must scope .page-hero-scrim under .page-hero.page-hero--has-bg');
 assert.ok(pageHeroCss.includes('var(--page-hero-top-scrim)'), 'page-hero.css must use var(--page-hero-top-scrim)');
+assert.ok(pageHeroCss.includes('var(--page-hero-text-scrim)'), 'page-hero.css must use var(--page-hero-text-scrim) inside .page-hero-scrim');
 assert.ok(pageHeroCss.includes('var(--page-hero-overlay)'), 'page-hero.css must use var(--page-hero-overlay)');
-assert.ok(pageHeroCss.includes('.page-hero.page-hero--has-bg .page-hero-inner::before'), 'page-hero.css must scope .page-hero-inner::before under .page-hero.page-hero--has-bg');
-assert.ok(pageHeroCss.includes('var(--page-hero-text-scrim)'), 'page-hero.css must use var(--page-hero-text-scrim)');
+assert.ok(!pageHeroCss.includes('.page-hero-inner::before'), 'page-hero.css must not render a boxed .page-hero-inner::before backdrop');
 assert.ok(pageHeroCss.includes('var(--page-hero-heading-shadow)'), 'page-hero.css must use var(--page-hero-heading-shadow) on .page-hero-title');
 assert.ok(pageHeroCss.includes('var(--page-hero-body-shadow)'), 'page-hero.css must use var(--page-hero-body-shadow) on .page-hero-desc & breadcrumbs');
 assert.ok(!pageHeroCss.includes('--hero-ambient-green'), 'page-hero.css must not use --hero-ambient-green');
