@@ -1,8 +1,8 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/mediaController.js, services/mediaService.js, middleware/uploadMiddleware.js, models/mediaModel.js, utils/seedAssetsSync.js
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-28 | Kode: controllers/admin/mediaController.js, services/mediaService.js, middleware/uploadMiddleware.js, models/mediaModel.js, utils/seedAssetsSync.js
 
 # Tech Spec: Modul Media Library (Media & Storage)
 
-Dokumen ini adalah pasangan [prd/media-library.md](../prd/media-library.md), dipisahkan dengan sub-modul picker di [tech/media-picker.md](media-picker.md) dan sub-modul async/bulk di [tech/media-library-async-bulk.md](media-library-async-bulk.md) [PENDING T-665..T-669].
+Dokumen ini adalah pasangan [prd/media-library.md](../prd/media-library.md), dipisahkan dengan sub-modul picker di [tech/media-picker.md](media-picker.md) dan sub-modul async/bulk di [tech/media-library-async-bulk.md](media-library-async-bulk.md).
 
 ## 1. Arsitektur & Pipa Pemrosesan Berkas
 Modul Media Library mengelola alur unggah berkas, kompresi gambar otomatis ke format WebP menggunakan library Sharp, pembuatan thumbnail, integrasi YouTube, serta antarmuka pemilih berkas terpadu (Universal Media Picker) mengikuti pola `Route -> Controller -> Service -> Model`:
@@ -75,4 +75,4 @@ Jika ditemukan referensi aktif, sistem mengembalikan daftar lokasi keterkaitan d
 
 ## 6. Antarmuka Picker, Multi-Upload & Async/Bulk Media Library
 - Kontrak Universal Media Picker (`public/js/media-picker.js`, `views/partials/media-picker-modal.ejs`) dirinci di [tech/media-picker.md](media-picker.md).
-- Kontrak async tab/paginasi `25`, batch `check-usage`, bulk delete, `media-grid.ejs`, & `page-media.css` dirinci di [tech/media-library-async-bulk.md](media-library-async-bulk.md) [PENDING T-665..T-669].
+- Kontrak async tab/paginasi `25`, batch `check-usage`, bulk delete, `media-grid.ejs`, & `page-media.css` dirinci di [tech/media-library-async-bulk.md](media-library-async-bulk.md).

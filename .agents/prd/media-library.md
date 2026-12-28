@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-28 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
 
 # PRD: Modul Media Library (Media & Storage)
 
@@ -15,9 +15,9 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 - Sistem menyediakan antarmuka galeri berkas di `/admin/media` dengan fungsi:
   1. Pengunggahan berkas gambar (JPEG, PNG, WebP, GIF, SVG) dan video (MP4, WebM) dengan batas ukuran maksimal 30 MB.
   2. Penambahan media video YouTube melalui input URL atau video ID.
-  3. Pencarian berkas berdasarkan nama dan filter tipe berkas (semua, gambar, video, dokumen, youtube) secara asinkron tanpa reload halaman (`FR-59`) [PENDING T-665, T-667, T-668].
+  3. Pencarian berkas berdasarkan nama dan filter tipe berkas (semua, gambar, video, dokumen, youtube) secara asinkron tanpa reload halaman (`FR-59`).
   4. Penyalinan tautan publik URL berkas dalam satu klik.
-  5. Penghapusan berkas media tunggal maupun massal (`FR-60`, khusus Superadmin dan Admin) [PENDING T-665, T-668].
+  5. Penghapusan berkas media tunggal maupun massal (`FR-60`, khusus Superadmin dan Admin).
 
 ### Pipa Pemrosesan Gambar Otomatis (Sharp WebP Pipeline)
 
@@ -56,12 +56,12 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 - Menampilkan progres per berkas (`"x dari N"`, `aria-live="polite"`) dan status sukses/gagal tiap item; kegagalan 1 berkas tidak membatalkan berkas lain dan diakhiri ringkasan berhasil/gagal.
 - Seleksi pasca-unggah di Picker: **Single-Select** otomatis memilih berkas sukses terakhir di footer (tetap menunggu klik konfirmasi); **Multi-Select** otomatis menambahkan seluruh berkas baru ke `selectedMediaList`. Seluruh kontrol mematuhi token desain, WCAG AA, `:focus-visible`, target sentuh `>= 44px`, dan dwibahasa ID/EN.
 
-### FR-59: Tab, Pencarian & Paginasi Asinkron Media Library (Default 25) [PENDING T-665, T-667, T-668]
+### FR-59: Tab, Pencarian & Paginasi Asinkron Media Library (Default 25)
 
 - Perpindahan 5 tab (`Semua`, `Gambar`, `Video`, `Dokumen`, `YouTube`), pencarian, `per_page`, dan navigasi halaman di `/admin/media` berjalan asinkron tanpa reload memakai `views/partials/pagination.ejs` (opsi `10/25/50/100`, default `25`) + `window.EuPagination`.
 - Tersinkron penuh ke URL (`?type=...&search=...&page=...&per_page=25`) via `history.pushState`/`popstate`, fallback tautan SSR tetap bekerja tanpa JS, counter tab (`countsByType`) selalu tersinkron pasca-aksi, dan halaman mundur otomatis bila halaman ujung kosong.
 
-### FR-60: Bulk Delete Media Library & Pre-Check Penggunaan Batch [PENDING T-665..T-669]
+### FR-60: Bulk Delete Media Library & Pre-Check Penggunaan Batch
 
 - Berlaku seragam di seluruh 5 tab `/admin/media` (RBAC `superadmin`/`admin`): centang manual per kartu + pilih cepat di toolbar (`Pilih 5`, `Pilih 10`, `Pilih Semua di Halaman`), otomatis reset saat tab/pencarian/halaman berubah.
 - *Pre-check* batch (`POST /admin/api/media/check-usage-batch`) sebelum `POST /admin/media/bulk-delete`: bila ada media aktif dipakai, dialog konfirmasi menampilkan ringkasan berkas & lokasinya beserta pilihan **Hapus yang Tidak Terpakai Saja** (*skip* item aktif) atau **Paksa Hapus Semua** (`force=true`).
