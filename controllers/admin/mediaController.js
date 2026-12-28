@@ -13,8 +13,58 @@ import { cleanupTempFile } from '../../middleware/uploadMiddleware.js';
 import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
 import logger from '../../utils/logger.js';
 
-const wantsJson = (req) =>
-  Boolean(req.xhr || req.headers?.accept?.includes('application/json') || req.query?.format === 'json');
+const wantsJson = (req) => Boolean(
+  req.xhr
+  || req.headers?.accept?.includes('application/json')
+  || req.headers?.['x-requested-with'] === 'fetch'
+  || req.query?.format === 'json'
+);
+
+function renderAsyncAppView(app, view, locals) {
+  return new Promise((resolve, reject) => {
+    app.render(view, locals, (err, html) => (err ? reject(err) : resolve(html)));
+  });
+}
+
+async function renderIndexJsonResponse(req, res, data) {
+  const renderLocals = {
+    ...res.locals,
+    mediaList: data.mediaList,
+    countsByType: data.countsByType,
+    currentType: data.currentType,
+    searchQuery: data.searchQuery,
+    currentPage: data.currentPage,
+    perPage: data.perPage,
+    totalPages: data.totalPages,
+    totalCount: data.totalCount,
+    user: req.user,
+    id: 'mediaPaginationBar',
+    pagination: {
+      page: data.currentPage,
+      perPage: data.perPage,
+      totalRows: data.totalCount,
+      totalPages: data.totalPages,
+      baseUrl: '/admin/media',
+      queryParams: { type: data.currentType, search: data.searchQuery }
+    }
+  };
+  const [gridHtml, paginationHtml] = await Promise.all([
+    renderAsyncAppView(req.app, 'admin/media/partials/media-grid', renderLocals),
+    renderAsyncAppView(req.app, 'partials/pagination', renderLocals)
+  ]);
+  return res.json({
+    success: true,
+    gridHtml,
+    paginationHtml,
+    countsByType: data.countsByType,
+    currentType: data.currentType,
+    searchQuery: data.searchQuery,
+    currentPage: data.currentPage,
+    perPage: data.perPage,
+    totalPages: data.totalPages,
+    totalCount: data.totalCount
+  });
+}
 
 const mediaRedirect = (res, type, message) =>
   res.redirect(`/admin/media?${type}=${encodeURIComponent(message)}`);
@@ -79,10 +129,14 @@ export const mediaController = {
   async index(req, res) {
     try {
       const data = await getMediaLibraryViewData(req.query);
+      if (wantsJson(req)) return await renderIndexJsonResponse(req, res, data);
       const messages = { error: req.query.error || null, success: req.query.success || null };
       return renderMediaIndex(res, { ...data, ...messages }, req.user);
     } catch (err) {
       logger.error('Media controller index error:', err);
+      if (wantsJson(req)) {
+        return res.status(500).json({ success: false, message: 'Gagal memuat media library.' });
+      }
       return renderMediaIndex(res, buildEmptyMediaLibraryViewData(), req.user, 500);
     }
   },

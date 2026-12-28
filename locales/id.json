@@ -505,12 +505,28 @@
     "confirm_inquiries": "Anda akan menghapus {count} pesan inquiry/RFQ terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
     "confirm_banners": "Anda akan menghapus {count} banner hero terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
     "confirm_brands": "Anda akan menghapus {count} merek terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
+    "confirm_media": "Anda akan menghapus {count} berkas media terpilih secara permanen. Tindakan ini tidak dapat dibatalkan.",
+    "select_first_5": "Pilih 5",
+    "select_first_10": "Pilih 10",
+    "select_all_page": "Pilih Semua di Halaman",
+    "clear_selection": "Batalkan Pilihan",
+    "selected_counter": "{count} dipilih",
+    "usage_warn_title": "Media Sedang Digunakan",
+    "usage_warn_intro": "{count} berkas media terpilih masih aktif dipakai pada konten berikut:",
+    "usage_warn_footer": "Pilih cara menghapus yang diinginkan. Menghapus paksa dapat membuat tautan gambar atau dokumen menjadi rusak.",
+    "btn_delete_unused_only": "Hapus yang Tidak Terpakai Saja ({count})",
+    "btn_force_delete_all": "Paksa Hapus Semua",
     "confirm_related_products": "{count} produk terkait akan tetap ada dengan status tanpa kategori.",
     "confirm_related_posts": "{count} artikel terkait akan tetap ada dengan status tanpa kategori.",
     "success_deleted": "{count} data berhasil dihapus.",
+    "success_deleted_with_skipped": "{deleted} media berhasil dihapus, {skipped} media dilewati karena masih digunakan.",
+    "error_all_in_use_skipped": "Tidak ada media yang dihapus karena seluruh berkas terpilih masih digunakan.",
     "error_empty": "Pilih minimal 1 data terlebih dahulu.",
     "error_failed": "Gagal menghapus data terpilih.",
     "error_min_active_banner": "Minimal harus tersisa 1 banner aktif di sistem."
+  },
+  "admin_media": {
+    "error_load_media": "Gagal memuat daftar media. Silakan coba lagi."
   },
   "admin_seo_analyzer": {
     "card_title": "Analisis Konten SEO",
