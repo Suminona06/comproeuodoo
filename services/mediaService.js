@@ -6,8 +6,11 @@ import {
 } from '../middleware/uploadMiddleware.js';
 import storage from '../config/storage.js';
 import { extractYouTubeId } from '../utils/youtube.js';
+import { parseBulkIds } from '../utils/bulkIdsHelper.js';
 
-const MEDIA_LIBRARY_LIMIT = 40;
+export const MEDIA_DEFAULT_PER_PAGE = 25;
+export const ALLOWED_MEDIA_TYPES = new Set(['all', 'image', 'video', 'document', 'youtube']);
+export const ALLOWED_PER_PAGE = new Set([10, 25, 50, 100]);
 const EMPTY_MEDIA_COUNTS = { all: 0, image: 0, video: 0, document: 0, youtube: 0 };
 
 const ALLOWED_IMAGE_MIMES = new Set([
@@ -51,16 +54,61 @@ async function findBlockingUsages(media, force) {
   return await mediaModel.checkUsage(media.file_url, media.id);
 }
 
-export async function getMediaLibraryViewData(rawQuery) {
+function normalizeListFilters(rawQuery) {
   const query = rawQuery || {};
-  const type = query.type || 'all';
-  const search = query.search || '';
-  const currentPage = parsePositiveInt(query.page, 1);
-  const offset = (currentPage - 1) * MEDIA_LIBRARY_LIMIT;
+  const rawType = typeof query.type === 'string' ? query.type.trim().toLowerCase() : 'all';
+  const type = ALLOWED_MEDIA_TYPES.has(rawType) ? rawType : 'all';
+  const search = typeof query.search === 'string' ? query.search.trim() : '';
+  const rawPerPage = parseInt(query.per_page, 10);
+  const perPage = ALLOWED_PER_PAGE.has(rawPerPage) ? rawPerPage : MEDIA_DEFAULT_PER_PAGE;
+  const page = parsePositiveInt(query.page, 1);
+  return { type, search, page, perPage };
+}
+
+function partitionUsageResults(items, usageMap) {
+  const inUseItems = [];
+  const safeIds = [];
+  for (const item of items) {
+    const usages = usageMap.get(item.id) || [];
+    if (usages.length > 0) {
+      inUseItems.push({ id: item.id, filename: item.filename, file_url: item.file_url, usages });
+    } else {
+      safeIds.push(item.id);
+    }
+  }
+  return { inUseItems, safeIds };
+}
+
+function resolveBulkDeleteTargets(existingItems, inUseItems, safeIds, flags) {
+  if (inUseItems.length > 0 && !flags.force && !flags.skipInUse) {
+    return { conflict: true, targetItems: [], targetIds: [] };
+  }
+  if (flags.skipInUse && !flags.force) {
+    const safeSet = new Set(safeIds);
+    return {
+      conflict: false,
+      targetItems: existingItems.filter((item) => safeSet.has(item.id)),
+      targetIds: safeIds
+    };
+  }
+  return { conflict: false, targetItems: existingItems, targetIds: existingItems.map((item) => item.id) };
+}
+
+async function cleanupNonYoutubeFiles(items) {
+  const urls = new Set();
+  for (const item of items) {
+    if (item.media_type !== 'youtube' && item.file_url) urls.add(item.file_url);
+  }
+  await Promise.all([...urls].map((url) => storage.delete(url)));
+}
+
+export async function getMediaLibraryViewData(rawQuery) {
+  const filters = normalizeListFilters(rawQuery);
+  const offset = (filters.page - 1) * filters.perPage;
 
   const [mediaList, totalCount, countsByType] = await Promise.all([
-    mediaModel.findAll({ mediaType: type, search, limit: MEDIA_LIBRARY_LIMIT, offset }),
-    mediaModel.count({ mediaType: type, search }),
+    mediaModel.findAll({ mediaType: filters.type, search: filters.search, limit: filters.perPage, offset }),
+    mediaModel.count({ mediaType: filters.type, search: filters.search }),
     mediaModel.countByType()
   ]);
 
@@ -68,10 +116,12 @@ export async function getMediaLibraryViewData(rawQuery) {
     mediaList,
     totalCount,
     countsByType,
-    currentType: type,
-    searchQuery: search,
-    currentPage,
-    totalPages: Math.ceil(totalCount / MEDIA_LIBRARY_LIMIT) || 1
+    currentType: filters.type,
+    searchQuery: filters.search,
+    currentPage: filters.page,
+    perPage: filters.perPage,
+    totalPages: Math.ceil(totalCount / filters.perPage) || 1,
+    filters
   };
 }
 
@@ -83,7 +133,9 @@ export function buildEmptyMediaLibraryViewData(errorMsg) {
     currentType: 'all',
     searchQuery: '',
     currentPage: 1,
+    perPage: MEDIA_DEFAULT_PER_PAGE,
     totalPages: 1,
+    filters: { type: 'all', search: '', page: 1, perPage: MEDIA_DEFAULT_PER_PAGE },
     error: errorMsg || 'Gagal memuat media library.'
   };
 }
@@ -170,12 +222,69 @@ export async function deleteMediaItem(id, options) {
   return { status: 'deleted', usages: [] };
 }
 
+export async function checkMediaUsageBatch(rawBody) {
+  const parsed = parseBulkIds(rawBody);
+  if (parsed.status !== 'ok') return { status: 'validation_error', message: parsed.error };
+
+  const existingItems = await mediaModel.findByIds(parsed.ids);
+  if (existingItems.length === 0) {
+    return { status: 'ok', totalRequested: parsed.ids.length, foundCount: 0, inUseCount: 0, safeCount: 0, inUseItems: [], safeIds: [] };
+  }
+  const usageMap = await mediaModel.checkUsageBatch(existingItems);
+  const { inUseItems, safeIds } = partitionUsageResults(existingItems, usageMap);
+  return {
+    status: 'ok',
+    totalRequested: parsed.ids.length,
+    foundCount: existingItems.length,
+    inUseCount: inUseItems.length,
+    safeCount: safeIds.length,
+    inUseItems,
+    safeIds
+  };
+}
+
+async function executeBulkDeletePlan(plan, requestedIds, inUseItems) {
+  const targetIdSet = new Set(plan.targetIds);
+  const skippedIds = requestedIds.filter((id) => !targetIdSet.has(id));
+  if (plan.targetIds.length === 0) {
+    const countsByType = await mediaModel.countByType();
+    return { status: 'ok', deletedCount: 0, requestedCount: requestedIds.length, skippedIds, inUseItems, countsByType, message: 'Tidak ada media yang dihapus karena seluruh item masih digunakan.' };
+  }
+  await cleanupNonYoutubeFiles(plan.targetItems);
+  const deletedCount = await mediaModel.deleteMany(plan.targetIds);
+  const countsByType = await mediaModel.countByType();
+  return { status: 'ok', deletedCount, requestedCount: requestedIds.length, skippedIds, inUseItems, countsByType, message: `${deletedCount} media berhasil dihapus.` };
+}
+
+export async function bulkDeleteMediaItems(rawBody, options = {}) {
+  const parsed = parseBulkIds(rawBody);
+  if (parsed.status !== 'ok') return { status: 'validation_error', message: parsed.error };
+
+  const existingItems = await mediaModel.findByIds(parsed.ids);
+  if (!Array.isArray(existingItems) || existingItems.length === 0) {
+    return { status: 'not_found', message: 'Media yang dipilih tidak ditemukan.' };
+  }
+  const usageMap = await mediaModel.checkUsageBatch(existingItems);
+  const { inUseItems, safeIds } = partitionUsageResults(existingItems, usageMap);
+  const flags = { force: Boolean(options?.force), skipInUse: Boolean(options?.skipInUse) };
+  const plan = resolveBulkDeleteTargets(existingItems, inUseItems, safeIds, flags);
+  if (plan.conflict) {
+    return { status: 'in_use', inUseItems, safeCount: safeIds.length, message: `${inUseItems.length} media sedang aktif digunakan pada konten lain.` };
+  }
+  return await executeBulkDeletePlan(plan, parsed.ids, inUseItems);
+}
+
 export default {
+  MEDIA_DEFAULT_PER_PAGE,
+  ALLOWED_MEDIA_TYPES,
+  ALLOWED_PER_PAGE,
   getMediaLibraryViewData,
   buildEmptyMediaLibraryViewData,
   getMediaPickerList,
   uploadAndCreateMedia,
   registerYoutubeMedia,
   checkMediaUsage,
-  deleteMediaItem
+  checkMediaUsageBatch,
+  deleteMediaItem,
+  bulkDeleteMediaItems
 };

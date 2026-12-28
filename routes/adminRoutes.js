@@ -40,6 +40,7 @@ const MULTIPART_EXACT_PATHS = new Set([
 const NON_MULTIPART_PREFIX_COLLISIONS = new Set([
   '/brands/section-title',
   '/brands/bulk-delete',
+  '/media/bulk-delete',
   '/products/bulk-delete',
   '/posts/bulk-delete',
   '/banners/bulk-delete'
@@ -112,8 +113,10 @@ router.get('/media/api', requireAuth, roleMiddleware(['superadmin', 'admin', 'ed
 router.get('/api/media', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiList);
 router.post('/api/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), verifyCsrfToken, mediaController.apiUpload);
 router.post('/api/media/check-usage', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiCheckUsage);
+router.post('/api/media/check-usage-batch', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.apiCheckUsageBatch);
 router.post('/media/upload', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), uploadLargeMedia.single('file'), verifyCsrfToken, mediaController.upload);
 router.post('/media/youtube', requireAuth, roleMiddleware(['superadmin', 'admin', 'editor']), mediaController.addYoutube);
+router.post('/media/bulk-delete', requireAuth, roleMiddleware(['superadmin', 'admin']), mediaController.bulkDestroy);
 router.post('/media/:id/delete', requireAuth, roleMiddleware(['superadmin', 'admin']), mediaController.destroy);
 router.delete('/api/media/:id', requireAuth, roleMiddleware(['superadmin', 'admin']), mediaController.destroy);
 

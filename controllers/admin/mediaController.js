@@ -5,7 +5,9 @@ import {
   uploadAndCreateMedia,
   registerYoutubeMedia,
   checkMediaUsage,
-  deleteMediaItem
+  checkMediaUsageBatch,
+  deleteMediaItem,
+  bulkDeleteMediaItems
 } from '../../services/mediaService.js';
 import { cleanupTempFile } from '../../middleware/uploadMiddleware.js';
 import { resolveAdminErrorMessage, resolveAdminErrorStatus } from '../../utils/adminError.js';
@@ -42,6 +44,35 @@ function respondDestroyResult(res, isJson, result) {
   return isJson
     ? res.json({ success: true, message: 'Media berhasil dihapus.' })
     : mediaRedirect(res, 'success', 'Media berhasil dihapus.');
+}
+
+const isTruthyFlag = (value) => value === true || value === 'true';
+
+function respondBulkDestroyResult(res, result) {
+  if (result.status === 'validation_error') {
+    return res.status(400).json({ success: false, message: result.message });
+  }
+  if (result.status === 'not_found') {
+    return res.status(404).json({ success: false, message: result.message });
+  }
+  if (result.status === 'in_use') {
+    return res.status(409).json({
+      success: false,
+      inUse: true,
+      inUseItems: result.inUseItems,
+      safeCount: result.safeCount,
+      message: result.message
+    });
+  }
+  return res.json({
+    success: true,
+    deletedCount: result.deletedCount,
+    requestedCount: result.requestedCount,
+    skippedIds: result.skippedIds,
+    inUseItems: result.inUseItems,
+    countsByType: result.countsByType,
+    message: result.message
+  });
 }
 
 export const mediaController = {
@@ -151,6 +182,36 @@ export const mediaController = {
       return res
         .status(resolveAdminErrorStatus(err))
         .json({ success: false, message: resolveAdminErrorMessage(err, 'Gagal memeriksa penggunaan media.') });
+    }
+  },
+
+  async apiCheckUsageBatch(req, res) {
+    try {
+      const result = await checkMediaUsageBatch(req.body);
+      if (result.status === 'validation_error') {
+        return res.status(400).json({ success: false, message: result.message });
+      }
+      const { status: _status, ...payload } = result;
+      return res.json({ success: true, ...payload });
+    } catch (err) {
+      logger.error('mediaController.apiCheckUsageBatch error:', err);
+      return res
+        .status(resolveAdminErrorStatus(err))
+        .json({ success: false, message: resolveAdminErrorMessage(err, 'Gagal memeriksa penggunaan media.') });
+    }
+  },
+
+  async bulkDestroy(req, res) {
+    try {
+      const force = isTruthyFlag(req.body?.force);
+      const skipInUse = isTruthyFlag(req.body?.skipInUse);
+      const result = await bulkDeleteMediaItems(req.body, { force, skipInUse });
+      return respondBulkDestroyResult(res, result);
+    } catch (err) {
+      logger.error('mediaController.bulkDestroy error:', err);
+      return res
+        .status(resolveAdminErrorStatus(err))
+        .json({ success: false, message: resolveAdminErrorMessage(err, 'Gagal menghapus media terpilih.') });
     }
   }
 };
