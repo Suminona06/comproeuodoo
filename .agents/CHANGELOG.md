@@ -102,3 +102,4 @@
 - 2026-12-22 | Sinkronisasi autoplay & trackbar hero slider, optimasi query SQL SEO cannibalization & streaming CSV berbatas (FR-56), aktivasi toggle whatsapp_floating_enabled, whitelist ?error= login admin, dan penghapusan total JWT legacy | T-645..T-657
 - 2026-12-23 | Redesign footer publik 2 kolom tanpa kotak berstandar WCAG AA, hapus tautan UI Sitemap, & tambah halaman dwibahasa Terms & Conditions serta Privacy Policy (FR-57, FR-58) | T-658..T-663
 - 2026-12-28 | Stabilitas tab modal Media Picker, async tab/paginasi 25 & bulk delete Media Library (FR-59, FR-60), ekstraksi page-media.css, serta polish hover GPU-only & overlay hijau kategori beranda | T-664..T-670
+- 2026-12-28 | Overlay hero sub-halaman hijau cerah ringan (--page-hero-*), penataan gap desktop & headline WCU, serta animasi GSAP GPU-only bullet ring & hover ikon daun WCU | T-671..T-675
