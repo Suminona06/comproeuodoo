@@ -2,15 +2,17 @@
   <span id="pilar" class="sec-pillars" aria-hidden="true"></span>
   <div class="container">
     <div class="wcu-card reveal">
-      <% if (whyChooseUs.eyebrow || whyChooseUs.titleHtml) { %>
-        <div class="wcu-header">
-          <% if (whyChooseUs.eyebrow) { %><div class="wcu-eyebrow"><%= whyChooseUs.eyebrow %></div><% } %>
-          <% if (whyChooseUs.titleHtml) { %><h2 class="wcu-title"><%- whyChooseUs.titleHtml %></h2><% } %>
-        </div>
-      <% } %>
-
       <div class="wcu-layout">
         <div class="wcu-copy">
+          <% if (whyChooseUs.eyebrow || whyChooseUs.titleHtml) { %>
+            <div class="wcu-header">
+              <% if (whyChooseUs.eyebrow) { %>
+                <div class="wcu-eyebrow"><span class="wcu-eyebrow-dot" aria-hidden="true"><span class="wcu-eyebrow-ring"></span><span class="wcu-eyebrow-core"></span></span><%= whyChooseUs.eyebrow %></div>
+              <% } %>
+              <% if (whyChooseUs.titleHtml) { %><h2 class="wcu-title"><%- whyChooseUs.titleHtml %></h2><% } %>
+            </div>
+          <% } %>
+
           <% if (whyChooseUs.chipLabel) { %>
             <div class="wcu-kicker">
               <span class="wcu-kicker-icon" aria-hidden="true">

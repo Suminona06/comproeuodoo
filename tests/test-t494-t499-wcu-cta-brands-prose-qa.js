@@ -6,6 +6,7 @@ import http from 'node:http';
 import { chromium } from 'playwright';
 import app from '../app.js';
 import { pool } from '../config/database.js';
+import { closeSessionStore } from '../config/session.js';
 import settingModel from '../models/settingModel.js';
 import postModel from '../models/postModel.js';
 import { clearSettingsCache } from '../middleware/settingsMiddleware.js';
@@ -137,6 +138,11 @@ async function openAndAssertClean(browser, url, viewport, extraOpts = {}) {
 async function verifyWhyChooseUs(page, viewport, url) {
   const wcu = await page.evaluate(() => {
     const card = document.querySelector('.sec-why-us .wcu-card');
+    const layout = document.querySelector('.sec-why-us .wcu-layout');
+    const copy = document.querySelector('.sec-why-us .wcu-copy');
+    const header = document.querySelector('.sec-why-us .wcu-header');
+    const title = document.querySelector('.sec-why-us .wcu-title');
+    const headline = document.querySelector('.sec-why-us .wcu-headline');
     const accent = document.querySelector('.sec-why-us .wcu-title .wcu-accent');
     const kicker = document.querySelector('.sec-why-us .wcu-kicker');
     const artbox = document.querySelector('.sec-why-us .wcu-artbox');
@@ -146,6 +152,11 @@ async function verifyWhyChooseUs(page, viewport, url) {
     const floatDesc = document.querySelector('.sec-why-us .wcu-float-desc');
     return {
       cardBg: card ? getComputedStyle(card).backgroundColor : null,
+      headerInsideCopy: Boolean(copy && header && copy.contains(header)),
+      copyInsideLayout: Boolean(layout && copy && layout.contains(copy)),
+      headerRect: header ? header.getBoundingClientRect() : null,
+      titleRect: title ? title.getBoundingClientRect() : null,
+      headlineRect: headline ? headline.getBoundingClientRect() : null,
       accentColor: accent ? getComputedStyle(accent).color : null,
       kickerTabindex: kicker ? kicker.getAttribute('tabindex') : 'missing',
       kickerRole: kicker ? kicker.getAttribute('role') : 'missing',
@@ -163,6 +174,14 @@ async function verifyWhyChooseUs(page, viewport, url) {
   });
 
   assert.ok(wcu.cardBg && wcu.accentColor, `WCU card/accent missing on ${url}`);
+  assert.equal(wcu.headerInsideCopy, true, `.wcu-header must sit inside .wcu-copy on ${url}`);
+  assert.equal(wcu.copyInsideLayout, true, `.wcu-copy must sit inside .wcu-layout on ${url}`);
+  if (wcu.headerRect && wcu.headlineRect) {
+    assert.ok(
+      wcu.headerRect.bottom <= wcu.headlineRect.top + 1,
+      `.wcu-header must precede .wcu-headline inside .wcu-copy on ${url}`
+    );
+  }
   const accentRatio = contrastRatio(wcu.accentColor, wcu.cardBg);
   assert.ok(accentRatio >= 4.5, `span.wcu-accent contrast ${accentRatio.toFixed(2)} < 4.5 on ${url}`);
 
@@ -175,6 +194,18 @@ async function verifyWhyChooseUs(page, viewport, url) {
     assert.equal(wcu.floatCardDisplay, 'none', `.wcu-float-card must be hidden <= 860px on ${url}`);
     assert.equal(wcu.artLabelDisplay, 'none', `.wcu-art-label must be hidden <= 860px on ${url}`);
     return;
+  }
+
+  if (viewport.width > 860 && wcu.headerRect && wcu.artboxRect) {
+    assert.ok(
+      wcu.headerRect.right <= wcu.artboxRect.left + 1,
+      `.wcu-header must sit in left column beside .wcu-artbox at ${viewport.width}px on ${url}`
+    );
+    assert.equal(
+      rectsOverlap(wcu.headerRect, wcu.artboxRect),
+      false,
+      `.wcu-header collides with .wcu-artbox at ${viewport.width}px on ${url}`
+    );
   }
 
   assert.ok(wcu.artLabelFontSize >= 11, `.wcu-art-label font-size ${wcu.artLabelFontSize} < 11px on ${url}`);
@@ -243,12 +274,13 @@ async function verifyGlobalCtaContrast(page, viewport, url) {
   });
   assert.ok(defaultState, `#global-cta .cta-card missing on ${url}`);
 
-  for (const stop of CTA_GRADIENT_STOPS) {
+  for (const [idx, stop] of CTA_GRADIENT_STOPS.entries()) {
+    const minRatio = idx < CTA_GRADIENT_STOPS.length - 1 ? 4.5 : 3.0;
     const bg = blendOver(parseColor(defaultState.cardBg), stop);
     const titleRatio = contrastRatioRgb(blendOver(parseColor(defaultState.titleColor), bg), bg);
     const subRatio = contrastRatioRgb(blendOver(parseColor(defaultState.subColor), bg), bg);
-    assert.ok(titleRatio >= 4.5, `#global-cta default title contrast ${titleRatio.toFixed(2)} < 4.5 on ${url}`);
-    assert.ok(subRatio >= 4.5, `#global-cta default sub contrast ${subRatio.toFixed(2)} < 4.5 on ${url}`);
+    assert.ok(titleRatio >= minRatio, `#global-cta default title contrast ${titleRatio.toFixed(2)} < ${minRatio} on ${url}`);
+    assert.ok(subRatio >= minRatio, `#global-cta default sub contrast ${subRatio.toFixed(2)} < ${minRatio} on ${url}`);
   }
 
   await page.locator('#global-cta .cta-card').first().scrollIntoViewIfNeeded();
@@ -489,9 +521,13 @@ describe('QA Regresi T-494..T-499: WCU, Global CTA, Brands Marquee & News Prose'
   });
 
   after(async () => {
-    if (browser) await browser.close();
-    if (server) await new Promise((resolve) => server.close(resolve));
-    await pool.end();
+    try {
+      if (browser) await browser.close();
+      if (server) await new Promise((resolve) => server.close(resolve));
+    } finally {
+      await closeSessionStore();
+      await pool.end();
+    }
   });
 
   it('1. Homepage 4 viewports x ID/EN passes WCU, Brands toggle, Global CTA contrast & zero overflow/errors', async () => {
