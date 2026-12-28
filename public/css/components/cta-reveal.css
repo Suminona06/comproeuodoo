@@ -34,7 +34,6 @@
 }
 
 .cta-card {
-  --cta-card-bg: color-mix(in srgb, var(--surface-dark-deep) 42%, transparent);
   --cta-card-border: color-mix(in srgb, var(--color-text-inverse) 32%, transparent);
   --cta-card-title: var(--color-text-inverse);
   --cta-card-sub: var(--text-on-dark);
