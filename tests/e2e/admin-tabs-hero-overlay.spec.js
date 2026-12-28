@@ -281,6 +281,11 @@ async function verifyHeroBannersTabs(page, baseUrl) {
   assert.strictEqual(await page.locator('#title_id_products').inputValue(), testTitle);
 }
 
+const LEGAL_HERO_ROUTES = [
+  '/privacy-policy',
+  '/en/privacy-policy'
+];
+
 async function verifyPublicHeroOverlay(page, baseUrl) {
   for (const route of PUBLIC_HERO_ROUTES) {
     const res = await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
@@ -301,10 +306,13 @@ async function verifyPublicHeroOverlay(page, baseUrl) {
         const img = document.querySelector('.page-hero-bg-img');
         const scrim = document.querySelector('.page-hero-scrim');
         const inner = document.querySelector('.page-hero-inner');
+        const title = document.querySelector('.page-hero-title');
+        const desc = document.querySelector('.page-hero-desc');
         const scrimStyle = scrim ? getComputedStyle(scrim) : null;
         const innerBefore = inner ? getComputedStyle(inner, '::before') : null;
         return {
           hasSection: Boolean(section),
+          hasBgClass: Boolean(section && section.classList.contains('page-hero--has-bg')),
           scrimLevelCount: document.querySelectorAll('[data-scrim-level]').length,
           inlineStyleCount: document.querySelectorAll('.page-hero[style], .page-hero [style]').length,
           hasImg: Boolean(img),
@@ -313,23 +321,52 @@ async function verifyPublicHeroOverlay(page, baseUrl) {
           scrimBgImage: scrimStyle?.backgroundImage || '',
           hasInner: Boolean(inner),
           beforeContent: innerBefore?.content || '',
+          beforeBgImage: innerBefore?.backgroundImage || '',
           beforeFilter: innerBefore?.filter || '',
-          beforeOpacity: Number.parseFloat(innerBefore?.opacity || '0')
+          titleShadow: title ? getComputedStyle(title).textShadow : '',
+          descShadow: desc ? getComputedStyle(desc).textShadow : ''
         };
       });
 
       assert.strictEqual(hero.hasSection, true, `[${route}] .page-hero must exist`);
+      assert.strictEqual(hero.hasBgClass, true, `[${route}] .page-hero must have .page-hero--has-bg`);
       assert.strictEqual(hero.scrimLevelCount, 0, `[${route}] must have 0 [data-scrim-level]`);
       assert.strictEqual(hero.inlineStyleCount, 0, `[${route}] .page-hero must have 0 inline styles`);
       assert.strictEqual(hero.hasImg, true, `[${route}] <img class="page-hero-bg-img"> must exist`);
       assert.strictEqual(hero.imgLoaded, true, `[${route}] hero image must load cleanly (naturalWidth > 0)`);
       assert.strictEqual(hero.hasScrim, true, `[${route}] .page-hero-scrim must exist`);
-      assert.ok(hero.scrimBgImage.includes('linear-gradient'), `[${route}] .page-hero-scrim must render top scrim gradient`);
+      const linearCount = (hero.scrimBgImage.match(/linear-gradient\(/g) || []).length;
+      assert.ok(linearCount >= 2, `[${route}] .page-hero-scrim must render top scrim + overlay gradients, got ${hero.scrimBgImage}`);
       assert.strictEqual(hero.hasInner, true, `[${route}] .page-hero-inner must exist`);
       assert.notStrictEqual(hero.beforeContent, 'none', `[${route} @ ${vp.name}] .page-hero-inner::before must be active`);
-      assert.ok(hero.beforeFilter.includes('blur('), `[${route} @ ${vp.name}] .page-hero-inner::before must have blur filter`);
-      assert.ok(hero.beforeOpacity > 0.5, `[${route} @ ${vp.name}] .page-hero-inner::before opacity must be active`);
+      assert.ok(hero.beforeBgImage.includes('radial-gradient'), `[${route} @ ${vp.name}] .page-hero-inner::before must render radial contrast scrim`);
+      assert.strictEqual(hero.beforeFilter, 'none', `[${route} @ ${vp.name}] .page-hero-inner::before must not use heavy blur filter`);
+      assert.notStrictEqual(hero.titleShadow, 'none', `[${route} @ ${vp.name}] .page-hero-title must apply text-shadow`);
+      assert.notStrictEqual(hero.descShadow, 'none', `[${route} @ ${vp.name}] .page-hero-desc must apply text-shadow`);
     }
+  }
+
+  for (const route of LEGAL_HERO_ROUTES) {
+    const res = await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
+    assert.strictEqual(res.status(), 200, `${route} must return HTTP 200`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const legalHero = await page.evaluate(() => {
+      const section = document.querySelector('.page-hero');
+      const inner = document.querySelector('.page-hero-inner');
+      const innerBefore = inner ? getComputedStyle(inner, '::before') : null;
+      return {
+        hasSection: Boolean(section),
+        hasBgClass: Boolean(section && section.classList.contains('page-hero--has-bg')),
+        scrimCount: document.querySelectorAll('.page-hero-scrim').length,
+        beforeContent: innerBefore?.content || '',
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      };
+    });
+    assert.strictEqual(legalHero.hasSection, true, `[${route}] .page-hero must exist`);
+    assert.strictEqual(legalHero.hasBgClass, false, `[${route}] legal .page-hero must not have .page-hero--has-bg`);
+    assert.strictEqual(legalHero.scrimCount, 0, `[${route}] legal .page-hero must not render .page-hero-scrim`);
+    assert.strictEqual(legalHero.beforeContent, 'none', `[${route}] legal .page-hero-inner::before must not render glow`);
+    assert.ok(legalHero.overflow <= 0, `[${route}] Horizontal overflow: ${legalHero.overflow}px`);
   }
 }
 
