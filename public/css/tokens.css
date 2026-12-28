@@ -134,10 +134,12 @@
 
   /* Homepage Category Panel (.hcat-*) Overlay, Contrast & Motion Tokens */
   --hcat-scrim-idle:
-    linear-gradient(to top, rgba(0, 87, 63, 0.80) 0%, rgba(0, 87, 63, 0.72) 20%, rgba(0, 87, 63, 0.62) 32%, rgba(0, 87, 63, 0.16) 48%, rgba(0, 87, 63, 0) 64%),
-    linear-gradient(to top, rgba(0, 117, 90, 0.76) 0%, rgba(0, 144, 110, 0.48) 32%, rgba(0, 144, 110, 0.16) 58%, rgba(0, 144, 110, 0) 84%);
-  --hcat-scrim-hover: linear-gradient(to top, rgba(0, 87, 63, 0.54) 0%, rgba(0, 117, 90, 0.44) 36%, rgba(0, 144, 110, 0.24) 68%, rgba(0, 144, 110, 0.08) 100%);
-  --hcat-text-shadow: 0 2px 10px rgba(0, 87, 63, 0.45), 0 1px 3px rgba(7, 31, 23, 0.35);
+    linear-gradient(to top, rgba(10, 22, 18, 0.72) 0%, rgba(10, 22, 18, 0.56) 18%, rgba(10, 22, 18, 0.22) 28%, rgba(10, 22, 18, 0) 38%),
+    linear-gradient(to top, rgba(0, 148, 118, 0.14) 0%, rgba(124, 190, 56, 0.08) 24%, rgba(124, 190, 56, 0) 46%);
+  --hcat-scrim-hover:
+    linear-gradient(to top, rgba(7, 31, 23, 0.24) 0%, rgba(7, 31, 23, 0.18) 20%, rgba(7, 31, 23, 0.04) 34%, rgba(7, 31, 23, 0) 46%),
+    linear-gradient(to top, rgba(0, 148, 118, 0.36) 0%, rgba(0, 144, 110, 0.24) 30%, rgba(124, 190, 56, 0.16) 56%, rgba(124, 190, 56, 0) 88%);
+  --hcat-text-shadow: 0 2px 10px rgba(7, 31, 23, 0.55), 0 1px 3px rgba(0, 0, 0, 0.45);
   --hcat-arrow-idle: var(--color-leaf-soft);
   --hcat-motion-dur: 380ms;
   --hcat-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
