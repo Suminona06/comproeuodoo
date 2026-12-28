@@ -112,6 +112,8 @@
     padding: 0.65rem;
   }
   .media-picker-modal .admin-modal-box {
+    height: calc(100vh - 16px) !important;
+    height: calc(100dvh - 16px) !important;
     max-height: calc(100vh - 16px) !important;
     max-height: calc(100dvh - 16px) !important;
   }
@@ -123,7 +125,7 @@
   }
   .media-picker-body {
     padding: 0.75rem 1.25rem !important;
-    min-height: 100px !important;
+    min-height: 0 !important;
   }
   .media-picker-footer {
     padding: 0.65rem 1.25rem !important;
@@ -166,6 +168,8 @@
     padding: 0.45rem 0.75rem !important;
   }
   .media-picker-modal .admin-modal-box {
+    height: calc(100vh - 8px) !important;
+    height: calc(100dvh - 8px) !important;
     max-height: calc(100vh - 8px) !important;
     max-height: calc(100dvh - 8px) !important;
     border-radius: var(--r-md) !important;
@@ -175,7 +179,14 @@
   }
   .media-picker-body {
     padding: 0.5rem 1rem !important;
-    min-height: 70px !important;
+    min-height: 0 !important;
+  }
+  .adm-picker-search-bar {
+    margin-bottom: 0.65rem !important;
+  }
+  .adm-picker-pagination {
+    margin-top: 0.65rem !important;
+    padding-top: 0.5rem !important;
   }
   .media-picker-footer {
     padding: 0.5rem 1rem !important;

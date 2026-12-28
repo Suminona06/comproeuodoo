@@ -22,6 +22,7 @@ const EXPECTED_CSS_FILES = [
   'page-catalog.css',
   'page-product-editors.css',
   'page-content-cms.css',
+  'page-media.css',
   'page-org-contact.css',
   'page-home.css',
   'page-about.css',
@@ -113,7 +114,7 @@ function collectCssRefsFromTemplate(filePath) {
 }
 
 describe('Admin CSS Modular Architecture (T-430)', () => {
-  it('a) all 22 admin CSS files exist and stay within 620 lines', () => {
+  it('a) all 23 admin CSS files exist and stay within 620 lines', () => {
     const actualFiles = fs.readdirSync(ADMIN_CSS_DIR).filter((f) => f.endsWith('.css')).sort();
     assert.deepEqual(actualFiles, [...EXPECTED_CSS_FILES].sort());
     assert.equal(fs.existsSync(path.resolve('public/css/admin.css')), false, 'monolith admin.css must stay deleted');

@@ -1,4 +1,4 @@
-Status: ACTIVE | Terakhir diverifikasi: 2026-12-18 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
+Status: ACTIVE | Terakhir diverifikasi: 2026-12-28 | Kode: controllers/admin/mediaController.js, views/admin/media/, views/partials/media-picker-modal.ejs
 
 # PRD: Modul Media Library (Media & Storage)
 
@@ -15,9 +15,9 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 - Sistem menyediakan antarmuka galeri berkas di `/admin/media` dengan fungsi:
   1. Pengunggahan berkas gambar (JPEG, PNG, WebP, GIF, SVG) dan video (MP4, WebM) dengan batas ukuran maksimal 30 MB.
   2. Penambahan media video YouTube melalui input URL atau video ID.
-  3. Pencarian berkas berdasarkan nama dan filter tipe berkas (semua, gambar, video, youtube).
+  3. Pencarian berkas berdasarkan nama dan filter tipe berkas (semua, gambar, video, dokumen, youtube) secara asinkron tanpa reload halaman (`FR-59`).
   4. Penyalinan tautan publik URL berkas dalam satu klik.
-  5. Penghapusan berkas media (khusus Superadmin dan Admin).
+  5. Penghapusan berkas media tunggal maupun massal (`FR-60`, khusus Superadmin dan Admin).
 
 ### Pipa Pemrosesan Gambar Otomatis (Sharp WebP Pipeline)
 
@@ -52,13 +52,20 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 
 ### FR-28: Unggah Banyak Berkas Sekaligus (`Multi-Upload`) dengan Progres & Ringkasan
 
-- Tab **Upload** pada Universal Media Picker Modal dan modal unggah di halaman `/admin/media` mendukung pemilihan banyak berkas sekaligus melalui dialog file (`multiple`) maupun _drag & drop_, tanpa batas jumlah berkas per sesi unggahan.
-- Setiap berkas dikirim secara berurutan ke pipa validasi & optimasi yang sama (`uploadAndCreateMedia`: batas 30 MB per berkas, blokir SVG, transformasi Sharp WebP untuk gambar raster).
-- Antarmuka menampilkan progres per berkas (`"x dari N"`) dengan wilayah `aria-live="polite"` dan status sukses/gagal masing-masing item; berkas yang gagal tidak membatalkan berkas lain dan diakhiri ringkasan jumlah berhasil/gagal.
-- Perilaku seleksi pasca-unggah pada Universal Media Picker:
-  1. **Mode Single-Select:** Berkas sukses **terakhir** otomatis terpilih di pratinjau footer, dan admin tetap mengklik tombol konfirmasi (`Gunakan Media Ini`) sebelum modal tertutup.
-  2. **Mode Multi-Select:** Seluruh berkas baru yang berhasil diunggah otomatis tercentang dan ditambahkan ke daftar pilihan yang sudah ada pada `selectedMediaList`.
-- Seluruh kontrol baru mematuhi token desain, kontras WCAG AA, focus ring `:focus-visible`, target sentuh minimal `44px`, serta label dwibahasa ID dan EN.
+- Tab **Upload** Universal Media Picker dan modal unggah `/admin/media` mendukung pemilihan banyak berkas sekaligus (`multiple` / *drag & drop*) tanpa batas jumlah per sesi, dikirim berurutan melalui `uploadAndCreateMedia` (batas 30 MB/berkas, blokir SVG, transformasi Sharp WebP).
+- Menampilkan progres per berkas (`"x dari N"`, `aria-live="polite"`) dan status sukses/gagal tiap item; kegagalan 1 berkas tidak membatalkan berkas lain dan diakhiri ringkasan berhasil/gagal.
+- Seleksi pasca-unggah di Picker: **Single-Select** otomatis memilih berkas sukses terakhir di footer (tetap menunggu klik konfirmasi); **Multi-Select** otomatis menambahkan seluruh berkas baru ke `selectedMediaList`. Seluruh kontrol mematuhi token desain, WCAG AA, `:focus-visible`, target sentuh `>= 44px`, dan dwibahasa ID/EN.
+
+### FR-59: Tab, Pencarian & Paginasi Asinkron Media Library (Default 25)
+
+- Perpindahan 5 tab (`Semua`, `Gambar`, `Video`, `Dokumen`, `YouTube`), pencarian, `per_page`, dan navigasi halaman di `/admin/media` berjalan asinkron tanpa reload memakai `views/partials/pagination.ejs` (opsi `10/25/50/100`, default `25`) + `window.EuPagination`.
+- Tersinkron penuh ke URL (`?type=...&search=...&page=...&per_page=25`) via `history.pushState`/`popstate`, fallback tautan SSR tetap bekerja tanpa JS, counter tab (`countsByType`) selalu tersinkron pasca-aksi, dan halaman mundur otomatis bila halaman ujung kosong.
+
+### FR-60: Bulk Delete Media Library & Pre-Check Penggunaan Batch
+
+- Berlaku seragam di seluruh 5 tab `/admin/media` (RBAC `superadmin`/`admin`): centang manual per kartu + pilih cepat di toolbar (`Pilih 5`, `Pilih 10`, `Pilih Semua di Halaman`), otomatis reset saat tab/pencarian/halaman berubah.
+- *Pre-check* batch (`POST /admin/api/media/check-usage-batch`) sebelum `POST /admin/media/bulk-delete`: bila ada media aktif dipakai, dialog konfirmasi menampilkan ringkasan berkas & lokasinya beserta pilihan **Hapus yang Tidak Terpakai Saja** (*skip* item aktif) atau **Paksa Hapus Semua** (`force=true`).
+- Berkas fisik non-YouTube dibersihkan dari storage aktif; seluruh label dwibahasa ID/EN dengan target sentuh `>= 44px`.
 
 ---
 
@@ -66,6 +73,8 @@ Modul Media Library mengelola penyimpanan, optimasi, dan penggunaan aset visual 
 
 | Keputusan                                             | Alasan 1 Kalimat                                                                                             | Tanggal    |
 | :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- | :--------- |
+| **Paginasi 25 + Pilih Cepat 5/10/Semua di Semua Tab (1a, 3a, 5a)** | Menjaga konsistensi `pagination.ejs` & pola async `/admin/products` dengan sinkronisasi URL penuh tanpa memecah logika per tab. | 2026-12-26 |
+| **Pre-Check Batch Usage dengan Opsi Skip vs Force (2a)** | Melindungi publik dari broken image sambil tetap praktis membersihkan banyak aset media sekaligus. | 2026-12-26 |
 | **Mode Multi-Select Universal Picker**                | Mengizinkan kurasi galeri multi-foto produk yang efisien dalam satu dialog tanpa perulangan buka modal.      | 2026-10-23 |
 | **Kompresi Otomatis ke Format WebP**                  | Menghasilkan ukuran berkas gambar 30-50% lebih ringan tanpa mengorbankan ketajaman detail produk manufaktur. | 2026-10-05 |
 | **Universal Media Picker Modal**                      | Mengurangi duplikasi upload berkas yang sama dan mempermudah alur kerja editor konten.                       | 2026-10-09 |

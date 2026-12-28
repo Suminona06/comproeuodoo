@@ -505,12 +505,28 @@
     "confirm_inquiries": "You are about to permanently delete {count} selected inquiries/RFQs. This action cannot be undone.",
     "confirm_banners": "You are about to permanently delete {count} selected hero banners. This action cannot be undone.",
     "confirm_brands": "You are about to permanently delete {count} selected brands. This action cannot be undone.",
+    "confirm_media": "You are about to permanently delete {count} selected media files. This action cannot be undone.",
+    "select_first_5": "Select 5",
+    "select_first_10": "Select 10",
+    "select_all_page": "Select All on Page",
+    "clear_selection": "Clear Selection",
+    "selected_counter": "{count} selected",
+    "usage_warn_title": "Media Currently in Use",
+    "usage_warn_intro": "{count} selected media files are still actively used in the following content:",
+    "usage_warn_footer": "Choose how to proceed. Force deleting may leave broken image or document links.",
+    "btn_delete_unused_only": "Delete Unused Only ({count})",
+    "btn_force_delete_all": "Force Delete All",
     "confirm_related_products": "{count} related products will remain as uncategorized.",
     "confirm_related_posts": "{count} related articles will remain as uncategorized.",
     "success_deleted": "{count} items deleted successfully.",
+    "success_deleted_with_skipped": "{deleted} media deleted, {skipped} skipped because they are still in use.",
+    "error_all_in_use_skipped": "No media files were deleted because all selected items are still in use.",
     "error_empty": "Please select at least 1 item first.",
     "error_failed": "Failed to delete selected items.",
     "error_min_active_banner": "At least 1 active banner must remain in the system."
+  },
+  "admin_media": {
+    "error_load_media": "Failed to load media list. Please try again."
   },
   "admin_seo_analyzer": {
     "card_title": "SEO Content Analysis",

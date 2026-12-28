@@ -7,9 +7,11 @@
 
   const ROW_CHECKBOX_SEL = '[data-bulk-id]';
   const SELECT_ALL_SEL = '[data-bulk-select-all]';
+  const SELECT_N_SEL = '[data-bulk-select-n]';
   const DELETE_BTN_SEL = '[data-bulk-delete-btn]';
   const BTN_LABEL_SEL = '[data-bulk-btn-label]';
   const refreshHandlers = new Map();
+  const beforeDeleteHooks = new Map();
 
   function registerRefreshHandler(tableName, fn) {
     if (typeof tableName === 'string' && tableName && typeof fn === 'function') {
@@ -17,14 +19,26 @@
     }
   }
 
-  function isRowVisible(row) {
-    if (!row || row.hidden || row.style.display === 'none') return false;
-    return !row.querySelector('td[colspan]');
+  function registerBeforeDeleteHook(tableName, fn) {
+    if (typeof tableName === 'string' && tableName && typeof fn === 'function') {
+      beforeDeleteHooks.set(tableName, fn);
+    }
+  }
+
+  function getItemElement(cb, container) {
+    const itemSel = container ? container.getAttribute('data-bulk-item-selector') : '';
+    return cb.closest(itemSel || 'tr');
+  }
+
+  function isItemVisible(item) {
+    if (!item || item.hidden || item.style.display === 'none') return false;
+    if (item.tagName === 'TR' && item.querySelector('td[colspan]')) return false;
+    return true;
   }
 
   function getVisibleCheckboxes(container) {
     const checkboxes = Array.from(container.querySelectorAll(ROW_CHECKBOX_SEL));
-    return checkboxes.filter((cb) => isRowVisible(cb.closest('tr')));
+    return checkboxes.filter((cb) => isItemVisible(getItemElement(cb, container)));
   }
 
   function getSelectedItems(container) {
@@ -37,10 +51,10 @@
 
   function updateRowClasses(container) {
     container.querySelectorAll(ROW_CHECKBOX_SEL).forEach((cb) => {
-      const row = cb.closest('tr');
-      if (!row) return;
-      const visible = isRowVisible(row);
-      row.classList.toggle('is-bulk-selected', Boolean(visible && cb.checked));
+      const item = getItemElement(cb, container);
+      if (!item) return;
+      const visible = isItemVisible(item);
+      item.classList.toggle('is-bulk-selected', Boolean(visible && cb.checked));
     });
   }
 
@@ -52,6 +66,20 @@
     selectAll.disabled = totalVisible === 0;
     selectAll.checked = totalVisible > 0 && selectedCount === totalVisible;
     selectAll.indeterminate = selectedCount > 0 && selectedCount < totalVisible;
+  }
+
+  function syncQuickSelectButtons(container, visibleCheckboxes, selectedCount) {
+    container.querySelectorAll(SELECT_N_SEL).forEach((btn) => {
+      const n = parseInt(btn.getAttribute('data-bulk-select-n') || '', 10);
+      const totalVisible = visibleCheckboxes.length;
+      btn.disabled = totalVisible === 0;
+      const expected = Number.isInteger(n) && n > 0 ? Math.min(n, totalVisible) : 0;
+      const isMatch = expected > 0
+        && selectedCount === expected
+        && visibleCheckboxes.slice(0, expected).every((cb) => cb.checked);
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
   }
 
   function updateDeleteButton(container, selectedCount) {
@@ -73,6 +101,7 @@
 
     updateRowClasses(container);
     updateHeaderCheckbox(container, visibleCheckboxes, selectedCount);
+    syncQuickSelectButtons(container, visibleCheckboxes, selectedCount);
     updateDeleteButton(container, selectedCount);
   }
 
@@ -154,14 +183,15 @@
       .filter((id) => Number.isInteger(id) && id > 0);
   }
 
-  async function postBulkDeleteIds(endpoint, ids, failedMsg) {
+  async function postBulkDeleteIds(endpoint, ids, failedMsg, extraBody) {
+    const payload = extraBody && typeof extraBody === 'object' ? { ids, ...extraBody } : { ids };
     const res = await window.fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify({ ids })
+      body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
@@ -176,7 +206,29 @@
     return tpl ? formatCountText(tpl, count) : `${count} data berhasil dihapus.`;
   }
 
-  async function executeBulkDelete(container, btn, selected) {
+  function formatSkippedMessage(btn, data, deletedCount, skippedCount) {
+    if (deletedCount === 0) {
+      return { type: 'error', msg: btn.getAttribute('data-bulk-all-skipped-text') || data.message || 'Tidak ada data yang dihapus.' };
+    }
+    const tpl = btn.getAttribute('data-bulk-success-skipped-text');
+    const msg = tpl
+      ? tpl.replace(/\{deleted\}/g, String(deletedCount)).replace(/\{skipped\}/g, String(skippedCount))
+      : getSuccessMessage(btn, data, deletedCount);
+    return { type: 'success', msg };
+  }
+
+  function notifyBulkResult(btn, data, count) {
+    const skippedCount = Array.isArray(data?.skippedIds) ? data.skippedIds.length : 0;
+    const deletedCount = typeof data?.deletedCount === 'number' ? data.deletedCount : count;
+    if (skippedCount > 0) {
+      const result = formatSkippedMessage(btn, data || {}, deletedCount, skippedCount);
+      notifyToast(result.type, result.msg);
+      return;
+    }
+    notifyToast('success', getSuccessMessage(btn, data, deletedCount));
+  }
+
+  async function executeBulkDelete(container, btn, selected, extraBody) {
     const endpoint = container.getAttribute('data-bulk-endpoint');
     const ids = extractSelectedIds(selected);
     if (!endpoint || ids.length === 0) return;
@@ -185,8 +237,8 @@
     setButtonLoading(btn, true);
 
     try {
-      const data = await postBulkDeleteIds(endpoint, ids, failedMsg);
-      notifyToast('success', getSuccessMessage(btn, data, ids.length));
+      const data = await postBulkDeleteIds(endpoint, ids, failedMsg, extraBody);
+      notifyBulkResult(btn, data, ids.length);
       reset(container);
       refreshAfterDelete(container, data);
     } catch (err) {
@@ -194,6 +246,25 @@
     } finally {
       setButtonLoading(btn, false);
     }
+  }
+
+  async function resolveDeleteConfirmation(container, btn, selected, ids) {
+    const tableName = container.getAttribute('data-bulk-table') || '';
+    const hook = beforeDeleteHooks.get(tableName);
+    if (typeof hook === 'function') {
+      const result = await hook({ container, btn, selected, ids });
+      if (!result || typeof result !== 'object') return { confirmed: false, extraBody: null };
+      return {
+        confirmed: Boolean(result.confirmed),
+        extraBody: result.extraBody && typeof result.extraBody === 'object' ? result.extraBody : null
+      };
+    }
+
+    const confirmOpts = buildConfirmOptions(container, btn, selected);
+    const confirmed = typeof window.showAdminConfirm === 'function'
+      ? await window.showAdminConfirm(confirmOpts)
+      : false;
+    return { confirmed, extraBody: null };
   }
 
   async function handleBulkDeleteClick(btn) {
@@ -207,14 +278,28 @@
       return;
     }
 
-    const confirmOpts = buildConfirmOptions(container, btn, selected);
-    const confirmed = typeof window.showAdminConfirm === 'function'
-      ? await window.showAdminConfirm(confirmOpts)
-      : false;
-
-    if (confirmed) {
-      await executeBulkDelete(container, btn, selected);
+    const ids = extractSelectedIds(selected);
+    setButtonLoading(btn, true);
+    let decision;
+    try {
+      decision = await resolveDeleteConfirmation(container, btn, selected, ids);
+    } finally {
+      setButtonLoading(btn, false);
     }
+    if (decision?.confirmed) await executeBulkDelete(container, btn, selected, decision.extraBody);
+  }
+
+  function handleSelectNClick(btn) {
+    if (btn.disabled) return;
+    const container = btn.closest('[data-bulk-table]');
+    if (!container) return;
+    const count = parseInt(btn.getAttribute('data-bulk-select-n') || '', 10);
+    if (!Number.isInteger(count) || count <= 0) return;
+
+    getVisibleCheckboxes(container).forEach((cb, idx) => {
+      cb.checked = idx < count;
+    });
+    sync(container);
   }
 
   function handleSelectAllChange(selectAll) {
@@ -230,30 +315,24 @@
 
   function init() {
     document.querySelectorAll('[data-bulk-table]').forEach(sync);
-
     document.addEventListener('change', (e) => {
       const target = e.target;
-      if (!target || !target.matches) return;
-      if (target.matches(SELECT_ALL_SEL)) {
-        handleSelectAllChange(target);
-        return;
-      }
-      if (target.matches(ROW_CHECKBOX_SEL)) {
-        sync(target.closest('[data-bulk-table]'));
-      }
+      if (!target?.matches) return;
+      if (target.matches(SELECT_ALL_SEL)) return handleSelectAllChange(target);
+      if (target.matches(ROW_CHECKBOX_SEL)) sync(target.closest('[data-bulk-table]'));
     });
-
     document.addEventListener('click', (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest(DELETE_BTN_SEL) : null;
+      const selectNBtn = e.target?.closest?.(SELECT_N_SEL);
+      if (selectNBtn) return handleSelectNClick(selectNBtn);
+      const btn = e.target?.closest?.(DELETE_BTN_SEL);
       if (btn) handleBulkDeleteClick(btn);
     });
-
-    document.addEventListener('admin:table-filtered', resetAllContainers);
-    document.addEventListener('admin:products-loaded', resetAllContainers);
-    document.addEventListener('admin:table-loaded', resetAllContainers);
+    ['admin:table-filtered', 'admin:products-loaded', 'admin:table-loaded', 'admin:media-loaded'].forEach((evt) => {
+      document.addEventListener(evt, resetAllContainers);
+    });
   }
 
-  window.AdminBulkSelect = { reset, sync, registerRefreshHandler };
+  window.AdminBulkSelect = { reset, sync, registerRefreshHandler, registerBeforeDeleteHook };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

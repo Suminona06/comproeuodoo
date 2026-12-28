@@ -23,6 +23,7 @@ export const ADMIN_CSS_FILES = [
   'page-catalog.css',
   'page-product-editors.css',
   'page-content-cms.css',
+  'page-media.css',
   'page-org-contact.css',
   'page-home.css',
   'page-about.css',

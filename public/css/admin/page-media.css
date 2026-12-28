@@ -1,0 +1,312 @@
+/* Media Library Page (.adm-media-*) */
+
+.adm-media-body {
+  padding: 1.25rem;
+}
+
+.adm-media-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0.65rem 1.25rem;
+  border-bottom: 1px solid var(--border-main);
+  background: var(--bg-surface-alt);
+}
+
+.adm-media-quick-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-media-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  padding-right: 4px;
+}
+
+.adm-media-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-main);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+}
+
+.adm-media-quick-btn.is-active,
+.adm-media-quick-btn[aria-pressed="true"] {
+  background: var(--primary-subtle);
+  border-color: var(--primary-border);
+  color: var(--primary-hover);
+}
+
+.adm-media-quick-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.adm-media-bulk-bar .adm-bulk-delete-btn {
+  margin-left: auto;
+}
+
+.adm-media-grid-wrap {
+  opacity: 1;
+  transition: opacity 160ms var(--ease);
+}
+
+.adm-media-grid-wrap.is-loading {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.adm-media-card-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--ease), border-color var(--ease);
+}
+
+.adm-media-card-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.adm-media-card-check:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.media-item.is-bulk-selected {
+  border-color: var(--primary);
+  background: var(--primary-subtle);
+}
+
+.media-item.is-bulk-selected .media-actions {
+  background: var(--primary-subtle);
+  border-top-color: var(--primary-border);
+}
+
+.media-item.is-bulk-selected .adm-media-card-check {
+  background: var(--primary-subtle);
+  border-color: var(--primary);
+}
+
+.adm-media-type-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.adm-media-type-yt {
+  color: var(--color-error);
+}
+
+.adm-media-type-video {
+  color: var(--primary);
+}
+
+.adm-media-type-doc {
+  color: var(--warning-text-strong);
+}
+
+.adm-media-type-tag {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.adm-media-delete-form {
+  margin: 0;
+  display: inline-flex;
+}
+
+.adm-media-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 1.5rem;
+}
+
+.adm-media-pgn-wrap {
+  margin-top: 1.25rem;
+}
+
+.adm-media-pgn-wrap:empty {
+  display: none;
+  margin-top: 0;
+}
+
+.adm-media-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-muted);
+}
+
+.adm-media-empty-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.adm-media-empty-desc {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.adm-media-modal-icon {
+  color: var(--primary);
+}
+
+.adm-media-mb-0 {
+  margin-bottom: 0;
+}
+
+.adm-media-yt-modal-icon {
+  color: var(--color-error);
+}
+
+.adm-media-yt-preview {
+  margin-top: 10px;
+}
+
+.adm-media-yt-iframe {
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-main);
+}
+
+.adm-media-multi-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--text-inverse);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.adm-media-file-ext-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  .adm-media-quick-btn:not(.is-active):not([aria-pressed="true"]):hover {
+    background: var(--bg-hover);
+    border-color: var(--border-hover);
+    color: var(--text-main);
+  }
+
+  .adm-media-card-check:hover {
+    background: var(--bg-surface);
+    border-color: var(--primary);
+  }
+}
+
+@media (max-width: 768px) {
+  .adm-media-bulk-bar {
+    padding: 0.75rem 1rem;
+  }
+
+  .adm-media-select-all {
+    min-height: 44px;
+  }
+
+  .adm-media-quick-btn {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .adm-media-bulk-bar .adm-bulk-delete-btn {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .adm-media-card-check {
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .adm-media-card-check::before {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+  }
+
+  .media-item.is-bulk-selected .adm-media-card-check::before {
+    background: var(--primary-subtle);
+    border-color: var(--primary);
+  }
+
+  .adm-media-card-check input[type="checkbox"] {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-media-quick-btn,
+  .adm-media-grid-wrap,
+  .adm-media-card-check {
+    transition: none;
+  }
+}

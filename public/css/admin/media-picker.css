@@ -138,8 +138,10 @@
 .media-picker-modal .admin-modal-box {
   max-width: 920px;
   width: 95vw;
+  height: min(calc(100vh - 24px), 760px);
+  height: min(calc(100dvh - 24px), 760px);
   max-height: calc(100vh - 24px);
-  max-height: min(calc(100dvh - 24px), 820px);
+  max-height: min(calc(100dvh - 24px), 760px);
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -166,6 +168,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .media-picker-tabs {
@@ -177,6 +180,7 @@
   gap: 0.75rem;
   overflow-x: auto;
   scrollbar-width: none;
+  flex-shrink: 0;
 }
 
 .media-picker-tabs::-webkit-scrollbar {
@@ -253,16 +257,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .media-picker-tab-btn,
-  .media-picker-tab-btn::after {
+  .media-picker-tab-btn::after,
+  .media-picker-grid {
     transition: none;
   }
 }
 
 .media-picker-body {
   padding: 1.25rem 1.5rem;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
-  min-height: 120px;
+  min-height: 0;
+  position: relative;
   background: rgba(255, 255, 255, 0.88);
 }
 
@@ -270,6 +278,21 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 12px;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  padding: 3px 4px 3px 3px;
+  opacity: 1;
+  transition: opacity 160ms var(--ease);
+}
+
+.media-picker-grid.is-loading {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .media-picker-card {
@@ -321,6 +344,7 @@
 
 .media-picker-card-thumb {
   flex: 1;
+  min-height: 0;
   width: 100%;
   object-fit: cover;
 }

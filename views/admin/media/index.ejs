@@ -17,106 +17,113 @@
   </div>
 </div>
 
-<div class="table-card">
+<%
+  const canManageMedia = Boolean(user && ['superadmin', 'admin'].includes(user.role));
+  const activePerPage = typeof perPage !== 'undefined' ? perPage : 25;
+  const encodedSearch = searchQuery ? encodeURIComponent(searchQuery) : '';
+  const buildTabHref = (typeKey) => {
+    const parts = [`type=${typeKey}`];
+    if (encodedSearch) parts.push(`search=${encodedSearch}`);
+    parts.push(`per_page=${activePerPage}`);
+    return `/admin/media?${parts.join('&')}`;
+  };
+%>
+<div class="table-card"<% if (canManageMedia) { %> data-bulk-table="media" data-bulk-endpoint="/admin/media/bulk-delete" data-bulk-mode="fetch" data-bulk-item-selector="[data-bulk-item]"<% } %>>
   <div class="table-toolbar">
-    <div class="filter-tabs-wrap">
-      <a href="/admin/media?type=all" class="tab-btn <%= currentType === 'all' ? 'active' : '' %>">
-        Semua (<%= countsByType.all %>)
+    <div class="filter-tabs-wrap" id="mediaFilterTabs">
+      <a href="<%= buildTabHref('all') %>" data-type="all" class="tab-btn <%= currentType === 'all' ? 'active' : '' %>">
+        Semua (<span data-media-count="all"><%= countsByType.all %></span>)
       </a>
-      <a href="/admin/media?type=image" class="tab-btn <%= currentType === 'image' ? 'active' : '' %>">
-        Gambar (<%= countsByType.image %>)
+      <a href="<%= buildTabHref('image') %>" data-type="image" class="tab-btn <%= currentType === 'image' ? 'active' : '' %>">
+        Gambar (<span data-media-count="image"><%= countsByType.image %></span>)
       </a>
-      <a href="/admin/media?type=video" class="tab-btn <%= currentType === 'video' ? 'active' : '' %>">
-        Video (<%= countsByType.video %>)
+      <a href="<%= buildTabHref('video') %>" data-type="video" class="tab-btn <%= currentType === 'video' ? 'active' : '' %>">
+        Video (<span data-media-count="video"><%= countsByType.video %></span>)
       </a>
-      <a href="/admin/media?type=document" class="tab-btn <%= currentType === 'document' ? 'active' : '' %>">
-        Dokumen (<%= countsByType.document %>)
+      <a href="<%= buildTabHref('document') %>" data-type="document" class="tab-btn <%= currentType === 'document' ? 'active' : '' %>">
+        Dokumen (<span data-media-count="document"><%= countsByType.document %></span>)
       </a>
-      <a href="/admin/media?type=youtube" class="tab-btn <%= currentType === 'youtube' ? 'active' : '' %>">
-        YouTube (<%= countsByType.youtube %>)
+      <a href="<%= buildTabHref('youtube') %>" data-type="youtube" class="tab-btn <%= currentType === 'youtube' ? 'active' : '' %>">
+        YouTube (<span data-media-count="youtube"><%= countsByType.youtube %></span>)
       </a>
     </div>
 
-    <form action="/admin/media" method="GET" class="search-input-wrap">
+    <form action="/admin/media" method="GET" class="search-input-wrap" id="mediaSearchForm">
       <input type="hidden" name="type" value="<%= currentType %>">
-      <svg class="search-icon-svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      <input type="text" name="search" placeholder="Cari nama berkas..." value="<%= searchQuery %>" aria-label="Cari berkas">
+      <input type="hidden" name="per_page" value="<%= activePerPage %>">
+      <svg class="search-icon-svg" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" id="mediaSearchInput" name="search" placeholder="Cari nama berkas..." value="<%= searchQuery %>" aria-label="Cari berkas">
     </form>
   </div>
 
-  <div class="adm-media-body">
-    <% if (mediaList && mediaList.length > 0) { %>
-      <div class="media-grid">
-        <% mediaList.forEach(function(item) { %>
-          <div class="media-item">
-            <div class="media-preview-box">
-              <% if (item.media_type === 'image') { %>
-                <img src="<%= item.file_url %>" alt="<%= item.filename %>" loading="lazy">
-              <% } else if (item.media_type === 'youtube') { %>
-                <div class="adm-media-type-box adm-media-type-yt">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                  <span class="adm-media-type-tag">YouTube</span>
-                </div>
-              <% } else if (item.media_type === 'video') { %>
-                <div class="adm-media-type-box adm-media-type-video">
-                  <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-                  <span class="adm-media-type-tag">Video File</span>
-                </div>
-              <% } else { %>
-                <div class="adm-media-type-box adm-media-type-doc">
-                  <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                  <span class="adm-media-type-tag">Dokumen PDF</span>
-                </div>
-              <% } %>
-            </div>
-
-            <div class="media-info">
-              <div class="media-name" title="<%= item.filename %>"><%= item.filename %></div>
-              <div class="media-meta-txt">
-                <%= item.media_type.toUpperCase() %>
-                <% if (item.file_size > 0) { %>
-                  &bull; <%= (item.file_size / 1024).toFixed(0) %> KB
-                <% } %>
-              </div>
-            </div>
-
-            <div class="media-actions">
-              <button type="button" class="btn-action btn-action-view" data-action="copy-url" data-url="<%= item.file_url %>">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>Salin URL</span>
-              </button>
-
-              <% if (['superadmin', 'admin'].includes(user?.role)) { %>
-                <form action="/admin/media/<%= item.id %>/delete" method="POST" data-confirm-delete="true" data-confirm-message="Hapus berkas media ini secara permanen?" data-confirm-title="Hapus Media" data-media-url="<%= item.file_url %>" data-media-id="<%= item.id %>" class="adm-media-delete-form">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <button type="submit" class="btn-action btn-action-delete" title="Hapus Berkas">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                    <span>Hapus</span>
-                  </button>
-                </form>
-              <% } %>
-            </div>
-          </div>
-        <% }); %>
+  <% if (canManageMedia) { %>
+    <div class="adm-media-bulk-bar">
+      <div class="adm-media-quick-select">
+        <label class="adm-media-select-all">
+          <input type="checkbox" class="adm-bulk-check" data-bulk-select-all aria-label="<%= t('admin_bulk.select_all_page') %>">
+          <span><%= t('admin_bulk.select_all_page') %></span>
+        </label>
+        <button type="button" class="adm-media-quick-btn" data-bulk-select-n="5" aria-pressed="false">
+          <%= t('admin_bulk.select_first_5') %>
+        </button>
+        <button type="button" class="adm-media-quick-btn" data-bulk-select-n="10" aria-pressed="false">
+          <%= t('admin_bulk.select_first_10') %>
+        </button>
       </div>
 
-      <% if (totalPages > 1) { %>
-        <div class="adm-media-pagination">
-          <% for (let p = 1; p <= totalPages; p++) { %>
-            <a href="/admin/media?type=<%= currentType %>&search=<%= searchQuery %>&page=<%= p %>"
-               class="adm-btn adm-btn-sm <%= p === currentPage ? 'adm-btn-primary' : 'adm-btn-neutral' %>">
-              <%= p %>
-            </a>
-          <% } %>
-        </div>
-      <% } %>
+      <button
+        type="button"
+        class="adm-btn adm-btn-danger adm-btn-sm adm-bulk-delete-btn adm-bulk-hidden"
+        data-bulk-delete-btn
+        data-bulk-label-template="<%= t('admin_bulk.delete_selected') %>"
+        data-bulk-confirm-title="<%= t('admin_bulk.confirm_title') %>"
+        data-bulk-confirm-text="<%= t('admin_bulk.confirm_media') %>"
+        data-bulk-success-text="<%= t('admin_bulk.success_deleted') %>"
+        data-bulk-success-skipped-text="<%= t('admin_bulk.success_deleted_with_skipped') %>"
+        data-bulk-all-skipped-text="<%= t('admin_bulk.error_all_in_use_skipped') %>"
+        data-bulk-error-empty="<%= t('admin_bulk.error_empty') %>"
+        data-bulk-error-failed="<%= t('admin_bulk.error_failed') %>"
+        data-bulk-usage-title="<%= t('admin_bulk.usage_warn_title') %>"
+        data-bulk-usage-intro="<%= t('admin_bulk.usage_warn_intro') %>"
+        data-bulk-usage-footer="<%= t('admin_bulk.usage_warn_footer') %>"
+        data-bulk-btn-unused="<%= t('admin_bulk.btn_delete_unused_only') %>"
+        data-bulk-btn-force="<%= t('admin_bulk.btn_force_delete_all') %>"
+        data-bulk-clear-label="<%= t('admin_bulk.clear_selection') %>"
+        data-bulk-counter-template="<%= t('admin_bulk.selected_counter') %>"
+      >
+        <svg class="adm-btn-icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span data-bulk-btn-label><%= t('admin_bulk.delete_selected', { count: 0 }) %></span>
+      </button>
+    </div>
+  <% } %>
 
-    <% } else { %>
-      <div class="adm-media-empty">
-        <p class="adm-media-empty-title">Belum ada berkas media yang tersimpan.</p>
-        <p class="adm-media-empty-desc">Klik tombol "Unggah Berkas" untuk menambahkan gambar, dokumen, atau video.</p>
-      </div>
-    <% } %>
+  <div class="adm-media-body" data-error-load-media="<%= t('admin_media.error_load_media') %>">
+    <div id="mediaGridWrap" class="adm-media-grid-wrap">
+      <%- include('partials/media-grid', {
+        mediaList: mediaList,
+        user: user,
+        csrfToken: csrfToken,
+        currentType: currentType,
+        t: t
+      }) %>
+    </div>
+
+    <div id="mediaPaginationWrap" class="adm-media-pgn-wrap">
+      <%- include('../../partials/pagination', {
+        id: 'mediaPaginationBar',
+        pagination: {
+          page: currentPage,
+          perPage: activePerPage,
+          totalRows: totalCount,
+          totalPages: totalPages,
+          baseUrl: '/admin/media',
+          queryParams: {
+            type: currentType,
+            search: searchQuery
+          }
+        }
+      }) %>
+    </div>
   </div>
 </div>
 
@@ -229,6 +236,7 @@
   </div>
 </div>
 
-<script src="/js/admin-media.js"></script>
+<script src="/js/pagination.js" defer></script>
+<script src="/js/admin-media.js" defer></script>
 
 <%- include('../../partials/admin-footer') %>
