@@ -22,6 +22,7 @@ Modul Kontak & Footer menangani saluran komunikasi konversi prospek B2B, penanga
 
 ### FR-15: Floating Button WhatsApp & Pengaturan WA Global
 - Tombol mengambang persisten di sudut kanan bawah seluruh halaman publik (`views/partials/whatsapp-btn.ejs`) menuju `https://wa.me/<nomor_terpilih>?text=<pesan>` berbasis SSR *weighted rolling*, salam pembuka dwibahasa, dan fallback otomatis ke nomor tunggal legacy; hanya dirender saat `whatsapp_floating_enabled` aktif (default `'1'`, tidak dirender saat `'0'`).
+- **Animasi Dual-Ring Ripple `[PENDING T-680]`:** Tombol menampilkan efek dual-ring ripple halus berulang tiap ~2.8–3 detik (stagger ~1.4 detik) di belakang tombol lintas desktop & mobile, berhenti saat hover/focus, nonaktif total pada `prefers-reduced-motion: reduce`, dan bebas konflik scroll/layout maupun `.hero-explore-indicator`.
 
 ### FR-24: Kendali Visibilitas Kartu Alamat Dual Lokasi di Publik
 - Visibilitas kartu Head Office dan Factory dikendalikan independen via `office_card_visible` & `factory_card_visible`. Pada footer (`views/partials/footer.ejs`), jika keduanya nonaktif, `.ft-offices` tidak dirender ke DOM.
