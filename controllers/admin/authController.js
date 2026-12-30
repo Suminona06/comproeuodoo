@@ -16,17 +16,68 @@ export const LOGIN_ERROR_MESSAGES = Object.freeze({
   auth_required: 'Silakan masuk terlebih dahulu untuk mengakses halaman tersebut.'
 });
 
+export const LOGIN_ALERT_META = Object.freeze({
+  session_expired: Object.freeze({
+    code: 'session_expired',
+    title: 'Sesi Berakhir',
+    icon: 'info',
+    retryAfterSeconds: 0
+  }),
+  auth_required: Object.freeze({
+    code: 'auth_required',
+    title: 'Akses Memerlukan Login',
+    icon: 'info',
+    retryAfterSeconds: 0
+  }),
+  validation_error: Object.freeze({
+    code: 'validation_error',
+    title: 'Input Login Belum Valid',
+    icon: 'warning',
+    retryAfterSeconds: 0
+  }),
+  invalid_credentials: Object.freeze({
+    code: 'invalid_credentials',
+    title: 'Login Gagal',
+    icon: 'error',
+    retryAfterSeconds: 0
+  }),
+  server_error: Object.freeze({
+    code: 'server_error',
+    title: 'Gangguan Sistem Autentikasi',
+    icon: 'error',
+    retryAfterSeconds: 0
+  })
+});
+
+export function buildLoginAlert(code) {
+  if (typeof code !== 'string') return null;
+  if (!Object.hasOwn(LOGIN_ALERT_META, code)) return null;
+  return { ...LOGIN_ALERT_META[code] };
+}
+
 export function resolveLoginQueryError(rawError) {
   if (typeof rawError !== 'string') return null;
   if (!Object.hasOwn(LOGIN_ERROR_MESSAGES, rawError)) return null;
   return LOGIN_ERROR_MESSAGES[rawError];
 }
 
-function renderLoginView(res, { statusCode, error = null } = {}) {
+export function resolveLoginQueryAlert(rawError) {
+  if (typeof rawError !== 'string') return null;
+  if (!Object.hasOwn(LOGIN_ERROR_MESSAGES, rawError)) return null;
+  return buildLoginAlert(rawError);
+}
+
+function resolveAuthFailureAlertCode(status) {
+  if (status === 'validation_error') return 'validation_error';
+  return 'invalid_credentials';
+}
+
+function renderLoginView(res, { statusCode, error = null, loginAlert = null } = {}) {
   const target = statusCode ? res.status(statusCode) : res;
   return target.render('admin/login', {
     title: LOGIN_TITLE,
     error,
+    loginAlert,
     csrfToken: res.locals.csrfToken || ''
   });
 }
@@ -88,7 +139,10 @@ export const authController = {
     if (req.user) {
       return res.redirect('/admin/dashboard');
     }
-    return renderLoginView(res, { error: resolveLoginQueryError(req.query?.error) });
+    return renderLoginView(res, {
+      error: resolveLoginQueryError(req.query?.error),
+      loginAlert: resolveLoginQueryAlert(req.query?.error)
+    });
   },
 
   async login(req, res) {
@@ -96,10 +150,18 @@ export const authController = {
       const result = await authenticateAdmin(req.body);
       if (result.status === 'locked') {
         logLockedLogin(result);
-        return renderLoginView(res, { statusCode: result.statusCode, error: result.error });
+        return renderLoginView(res, {
+          statusCode: result.statusCode,
+          error: result.error,
+          loginAlert: buildLoginAlert('invalid_credentials')
+        });
       }
       if (result.status !== 'ok') {
-        return renderLoginView(res, { statusCode: result.statusCode, error: result.error });
+        return renderLoginView(res, {
+          statusCode: result.statusCode,
+          error: result.error,
+          loginAlert: buildLoginAlert(resolveAuthFailureAlertCode(result.status))
+        });
       }
 
       await establishAuthenticatedSession(req, result.user.id);
@@ -109,7 +171,8 @@ export const authController = {
       logger.error('Login error:', { message: err.message, stack: err.stack });
       return renderLoginView(res, {
         statusCode: 500,
-        error: 'Terjadi kendala pada sistem autentikasi. Silakan coba kembali.'
+        error: 'Terjadi kendala pada sistem autentikasi. Silakan coba kembali.',
+        loginAlert: buildLoginAlert('server_error')
       });
     }
   },

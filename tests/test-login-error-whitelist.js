@@ -7,20 +7,30 @@ const { APP_CONFIG } = await import('../config/constants.js');
 const {
   authController,
   LOGIN_ERROR_MESSAGES,
-  resolveLoginQueryError
+  LOGIN_ALERT_META,
+  buildLoginAlert,
+  resolveLoginQueryError,
+  resolveLoginQueryAlert
 } = await import('../controllers/admin/authController.js');
 const { requireAuth } = await import('../middleware/authMiddleware.js');
+const {
+  handleLoginRateLimit,
+  resolveRetryAfterSeconds
+} = await import('../middleware/rateLimiter.js');
 const { default: userModel } = await import('../models/userModel.js');
 
 function createMockRes() {
   return {
     statusCode: 200,
     locals: { csrfToken: 'test-csrf' },
+    headers: {},
     rendered: null,
     redirectedTo: null,
     jsonPayload: null,
     clearedCookies: [],
     status(code) { this.statusCode = code; return this; },
+    set(key, val) { this.headers[String(key).toLowerCase()] = String(val); return this; },
+    setHeader(key, val) { this.headers[String(key).toLowerCase()] = String(val); return this; },
     render(view, data) { this.rendered = { view, data }; return this; },
     redirect(url) { this.redirectedTo = url; return this; },
     json(payload) { this.jsonPayload = payload; return this; },
@@ -169,5 +179,148 @@ describe('Login Error Whitelist & requireAuth Redirect (T-651)', () => {
       success: false,
       error: 'Sesi kedaluwarsa. Silakan login kembali.'
     });
+  });
+});
+
+describe('Login Alert Metadata & Rate Limit 429 Handler (T-678)', () => {
+  it('resolveLoginQueryAlert only emits metadata for whitelisted query codes', () => {
+    assert.equal(Object.isFrozen(LOGIN_ALERT_META), true);
+    assert.deepEqual(resolveLoginQueryAlert('session_expired'), {
+      code: 'session_expired',
+      title: 'Sesi Berakhir',
+      icon: 'info',
+      retryAfterSeconds: 0
+    });
+    assert.deepEqual(resolveLoginQueryAlert('auth_required'), {
+      code: 'auth_required',
+      title: 'Akses Memerlukan Login',
+      icon: 'info',
+      retryAfterSeconds: 0
+    });
+
+    const rejected = [
+      undefined,
+      null,
+      'invalid_credentials',
+      'validation_error',
+      'server_error',
+      'rate_limited',
+      'Teks bebas phishing',
+      ['session_expired'],
+      '__proto__'
+    ];
+    for (const input of rejected) {
+      assert.equal(resolveLoginQueryAlert(input), null, `Expected null loginAlert for ${String(input)}`);
+    }
+
+    const resValid = createMockRes();
+    authController.loginView({ query: { error: 'session_expired' } }, resValid);
+    assert.deepEqual(resValid.rendered.data.loginAlert, buildLoginAlert('session_expired'));
+
+    const resSpoof = createMockRes();
+    authController.loginView({ query: { error: 'server_error' } }, resSpoof);
+    assert.equal(resSpoof.rendered.data.error, null);
+    assert.equal(resSpoof.rendered.data.loginAlert, null);
+  });
+
+  it('authController.login emits validation_error metadata with HTTP 400', async () => {
+    const res = createMockRes();
+    await authController.login({ body: { email: '', password: '' } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(res.rendered.data.loginAlert, {
+      code: 'validation_error',
+      title: 'Input Login Belum Valid',
+      icon: 'warning',
+      retryAfterSeconds: 0
+    });
+  });
+
+  it('authController.login emits identical anti-enumeration error and loginAlert for locked and unauthorized accounts', async () => {
+    const origFindByEmail = userModel.findByEmail;
+    const origIsAccountLocked = userModel.isAccountLocked;
+    try {
+      userModel.findByEmail = async () => null;
+      const resUnauthorized = createMockRes();
+      await authController.login({ body: { email: 'missing@example.com', password: 'wrong-password' } }, resUnauthorized);
+
+      userModel.findByEmail = async () => ({
+        id: 42,
+        email: 'locked@example.com',
+        password_hash: '$2a$12$Y2vjbeh1x.pweS4RrHinRu9A3LdL9cpzgt4YGeMlBQH2QPbRLEqc2',
+        locked_until: new Date(Date.now() + 10 * 60 * 1000),
+        failed_attempts: 5
+      });
+      userModel.isAccountLocked = () => true;
+      const resLocked = createMockRes();
+      await authController.login({ body: { email: 'locked@example.com', password: 'wrong-password' } }, resLocked);
+
+      assert.equal(resUnauthorized.statusCode, 401);
+      assert.equal(resLocked.statusCode, 401);
+      assert.equal(resLocked.rendered.data.error, resUnauthorized.rendered.data.error);
+      assert.deepEqual(resLocked.rendered.data.loginAlert, resUnauthorized.rendered.data.loginAlert);
+      assert.deepEqual(resLocked.rendered.data.loginAlert, {
+        code: 'invalid_credentials',
+        title: 'Login Gagal',
+        icon: 'error',
+        retryAfterSeconds: 0
+      });
+      assert.equal('remainingMinutes' in resLocked.rendered.data, false);
+      assert.equal('attemptsLeft' in resLocked.rendered.data, false);
+      assert.equal('remainingMinutes' in resLocked.rendered.data.loginAlert, false);
+      assert.equal('attemptsLeft' in resLocked.rendered.data.loginAlert, false);
+    } finally {
+      userModel.findByEmail = origFindByEmail;
+      userModel.isAccountLocked = origIsAccountLocked;
+    }
+  });
+
+  it('authController.login emits server_error metadata with HTTP 500 on unexpected failure', async () => {
+    const origFindByEmail = userModel.findByEmail;
+    try {
+      userModel.findByEmail = async () => {
+        throw new Error('Simulated DB error');
+      };
+      const res = createMockRes();
+      await authController.login({ body: { email: 'admin@example.com', password: 'valid-password' } }, res);
+      assert.equal(res.statusCode, 500);
+      assert.deepEqual(res.rendered.data.loginAlert, {
+        code: 'server_error',
+        title: 'Gangguan Sistem Autentikasi',
+        icon: 'error',
+        retryAfterSeconds: 0
+      });
+    } finally {
+      userModel.findByEmail = origFindByEmail;
+    }
+  });
+
+  it('resolveRetryAfterSeconds and handleLoginRateLimit compute Retry-After and render rate_limited loginAlert', () => {
+    const nowMs = Date.UTC(2026, 11, 30, 8, 0, 0);
+    assert.equal(resolveRetryAfterSeconds(new Date(nowMs + 125_200), 900, nowMs), 126);
+    assert.equal(resolveRetryAfterSeconds(new Date(nowMs - 5_000), 900, nowMs), 1);
+    assert.equal(resolveRetryAfterSeconds(undefined, 900, nowMs), 900);
+    assert.equal(resolveRetryAfterSeconds('not-a-date', 900, nowMs), 900);
+
+    const resWithReset = createMockRes();
+    const futureReset = new Date(Date.now() + 90_000);
+    handleLoginRateLimit({ rateLimit: { resetTime: futureReset } }, resWithReset);
+    assert.equal(resWithReset.statusCode, 429);
+    assert.equal(resWithReset.rendered.view, 'admin/login');
+    const retrySec = Number(resWithReset.headers['retry-after']);
+    assert.equal(Number.isInteger(retrySec), true);
+    assert.ok(retrySec >= 88 && retrySec <= 91, `Expected retry-after ~90s, got ${retrySec}`);
+    assert.deepEqual(resWithReset.rendered.data.loginAlert, {
+      code: 'rate_limited',
+      title: 'Terlalu Banyak Percobaan Login',
+      icon: 'warning',
+      retryAfterSeconds: retrySec
+    });
+    assert.equal(resWithReset.rendered.data.csrfToken, 'test-csrf');
+
+    const resFallback = createMockRes();
+    handleLoginRateLimit({}, resFallback);
+    assert.equal(resFallback.statusCode, 429);
+    assert.equal(resFallback.headers['retry-after'], '900');
+    assert.equal(resFallback.rendered.data.loginAlert.retryAfterSeconds, 900);
   });
 });
