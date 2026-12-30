@@ -1360,7 +1360,13 @@ body.menu-scroll-locked {
   min-height: 65vh;
   display: flex;
   align-items: center;
-  padding: 64px 0;
+  padding: calc(var(--header-actual-height, 96px) + var(--space-xl)) 0 var(--space-2xl);
+}
+
+@media (min-width: 768px) {
+  .err404-section {
+    padding-top: calc(var(--header-actual-height, 96px) + var(--space-2xl));
+  }
 }
 
 .err404-wrap {
