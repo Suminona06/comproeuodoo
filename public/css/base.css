@@ -127,20 +127,25 @@ a:hover {
 }
 
 .skip-link {
-  position: absolute;
-  top: -100px;
+  position: fixed;
+  top: var(--space-md);
   left: var(--space-md);
+  transform: translateY(-200%);
+  opacity: 0;
+  pointer-events: none;
   background: var(--surface-dark-deep);
   color: var(--color-on-secondary);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   z-index: 9999;
   font-weight: var(--font-weight-semibold);
-  transition: top var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
 }
 
-.skip-link:focus {
-  top: var(--space-md);
+.skip-link:focus-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Text Selection */
