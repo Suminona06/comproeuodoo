@@ -4,12 +4,40 @@
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   right: calc(24px + env(safe-area-inset-right, 0px));
   z-index: var(--z-modal);
+  isolation: isolate;
   pointer-events: none;
+}
+
+.wa-float-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--color-primary-bright);
+  opacity: 0;
+  animation: wa-float-ripple-pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.wa-float-ripple--2 {
+  animation-delay: 1.4s;
+}
+
+@keyframes wa-float-ripple-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
 }
 
 .wa-float-btn {
   pointer-events: auto;
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,14 +56,6 @@
               box-shadow var(--transition-fast);
 }
 
-.wa-float-btn:hover {
-  background-color: var(--color-primary-dark);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 10px 24px rgba(0, 117, 90, 0.42), 0 4px 10px rgba(7, 31, 23, 0.12);
-  color: var(--color-on-primary);
-}
-
 .wa-float-btn:active {
   background-color: var(--color-primary-dark);
   transform: translateY(0) scale(0.96);
@@ -48,16 +68,17 @@
   box-shadow: 0 0 0 4px rgba(0, 117, 90, 0.25);
 }
 
+.wa-float-btn:focus-visible ~ .wa-float-ripple {
+  animation: none;
+  opacity: 0;
+}
+
 .wa-float-btn .wa-icon {
   width: 28px;
   height: 28px;
   fill: var(--color-on-primary);
   flex-shrink: 0;
   transition: transform var(--transition-fast);
-}
-
-.wa-float-btn:hover .wa-icon {
-  transform: scale(1.06);
 }
 
 .wa-tooltip {
@@ -96,11 +117,35 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .wa-float-btn:hover {
+    background-color: var(--color-primary-dark);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 10px 24px rgba(0, 117, 90, 0.42), 0 4px 10px rgba(7, 31, 23, 0.12);
+    color: var(--color-on-primary);
+  }
+
+  .wa-float-btn:hover .wa-icon {
+    transform: scale(1.06);
+  }
+
+  .wa-float-btn:hover ~ .wa-float-ripple {
+    animation: none;
+    opacity: 0;
+  }
+
   .wa-float-btn:hover .wa-tooltip,
   .wa-float-btn:focus-visible .wa-tooltip {
     opacity: 1;
     visibility: visible;
     transform: translateY(-50%) translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-float-ripple {
+    animation: none;
+    opacity: 0;
   }
 }
 

@@ -1,6 +1,6 @@
 <% const toLocalePath = typeof localePath === 'function' ? localePath : (u) => u; %>
 <%- include('../partials/header', { pageStyle: '404' }) %>
-<%- include('../partials/navbar') %>
+<%- include('../partials/navbar', { headerSolid: true }) %>
 
 <main id="main-content" class="section err404-section">
   <div class="container err404-wrap">

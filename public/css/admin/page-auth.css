@@ -20,6 +20,7 @@
 .loginForm {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 10px;
@@ -280,14 +281,29 @@
   color: var(--text-heading);
 }
 
-.adm-login-body .alert-error {
-  padding: 12px 14px;
+.adm-login-cooldown-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 8px 16px;
   border-radius: var(--r-md);
-  font-size: 0.875rem;
-  margin-bottom: 16px;
-  background-color: var(--st-ditolak-bg);
-  color: var(--st-ditolak-text);
-  border: 1px solid var(--st-ditolak-border);
+  background-color: var(--st-baru-bg);
+  color: var(--st-baru-text);
+  border: 1px solid var(--st-baru-border);
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.adm-login-cooldown-note {
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-slate-dark);
+  text-align: center;
 }
 
 .adm-login-body .form-label-required::after {

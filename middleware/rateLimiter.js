@@ -3,6 +3,39 @@ import { detectLangFromPath } from '../utils/localeUrl.js';
 import logger from '../utils/logger.js';
 
 const RATE_LIMIT_MESSAGE = 'Terlalu banyak permintaan. Silakan coba beberapa saat lagi.';
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_RATE_LIMIT_FALLBACK_SECONDS = 15 * 60;
+
+export function resolveRetryAfterSeconds(
+  resetTime,
+  fallbackSeconds = LOGIN_RATE_LIMIT_FALLBACK_SECONDS,
+  nowMs = Date.now()
+) {
+  if (!resetTime) return fallbackSeconds;
+  const resetMs = resetTime instanceof Date ? resetTime.getTime() : new Date(resetTime).getTime();
+  if (!Number.isFinite(resetMs)) return fallbackSeconds;
+  return Math.max(1, Math.ceil((resetMs - nowMs) / 1000));
+}
+
+export function handleLoginRateLimit(req, res) {
+  const retryAfterSeconds = resolveRetryAfterSeconds(req.rateLimit?.resetTime);
+  if (typeof res.set === 'function') {
+    res.set('Retry-After', String(retryAfterSeconds));
+  } else if (typeof res.setHeader === 'function') {
+    res.setHeader('Retry-After', String(retryAfterSeconds));
+  }
+  return res.status(429).render('admin/login', {
+    title: 'Login Terkunci - PT Euodoo CMS',
+    error: 'Terlalu banyak percobaan login dari IP ini. Silakan coba kembali setelah 15 menit.',
+    loginAlert: {
+      code: 'rate_limited',
+      title: 'Terlalu Banyak Percobaan Login',
+      icon: 'warning',
+      retryAfterSeconds
+    },
+    csrfToken: res.locals?.csrfToken || ''
+  });
+}
 
 /**
  * Resolve Express `trust proxy` configuration from TRUST_PROXY environment variable.
@@ -28,18 +61,12 @@ export function resolveTrustProxySetting(rawValue, env = process.env) {
  * Max 5 attempts per 15 minutes window
  */
 export const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: LOGIN_RATE_LIMIT_WINDOW_MS, // 15 minutes
   max: process.env.NODE_ENV === 'test' ? 1000 : 5,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
-  handler: (req, res) => {
-    res.status(429).render('admin/login', {
-      title: 'Login Terkunci - PT Euodoo CMS',
-      error: 'Terlalu banyak percobaan login dari IP ini. Silakan coba kembali setelah 15 menit.',
-      csrfToken: res.locals.csrfToken || ''
-    });
-  }
+  handler: handleLoginRateLimit
 });
 
 /**
