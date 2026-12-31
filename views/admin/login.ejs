@@ -10,10 +10,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   
+  <link rel="stylesheet" href="/vendor/sweetalert2/sweetalert2.min.css">
   <link rel="stylesheet" href="/css/admin/tokens.css?v=20261126-1">
   <link rel="stylesheet" href="/css/admin/buttons.css?v=20261126-1">
   <link rel="stylesheet" href="/css/admin/forms-inputs.css?v=20261126-1">
-  <link rel="stylesheet" href="/css/admin/page-auth.css?v=20261126-1">
+  <link rel="stylesheet" href="/css/admin/modals-overlays.css?v=20261126-1">
+  <link rel="stylesheet" href="/css/admin/page-auth.css?v=20261231-1">
 
   <% 
     const fav32 = (typeof settings !== 'undefined' && settings && settings.site_favicon_32) ? settings.site_favicon_32 : ((typeof settings !== 'undefined' && settings && settings.site_favicon) ? settings.site_favicon : '/uploads/settings/favicon-32x32.png');
@@ -47,15 +49,22 @@
       <p class="adm-login-subtitle">Content Management System (CMS)</p>
     </div>
 
-    <div class="adm-login-card">
+    <%
+      const alertMeta = (typeof loginAlert !== 'undefined' && loginAlert) ? loginAlert : {};
+      const alertMessage = (typeof error !== 'undefined' && error) ? String(error) : '';
+      const alertCode = alertMeta.code ? String(alertMeta.code) : '';
+      const alertTitle = alertMeta.title ? String(alertMeta.title) : '';
+      const alertIcon = alertMeta.icon ? String(alertMeta.icon) : '';
+      const alertRetryAfter = Number(alertMeta.retryAfterSeconds) > 0 ? Math.ceil(Number(alertMeta.retryAfterSeconds)) : 0;
+    %>
+    <div class="adm-login-card"
+      data-login-alert-code="<%= alertCode %>"
+      data-login-alert-title="<%= alertTitle %>"
+      data-login-alert-message="<%= alertMessage %>"
+      data-login-alert-icon="<%= alertIcon %>"
+      data-login-alert-retry-after="<%= alertRetryAfter %>">
       <div class="adm-login-card-body">
         <h2 class="adm-login-card-title">Masuk ke Portal Admin</h2>
-
-        <% if (typeof error !== 'undefined' && error) { %>
-          <div class="alert alert-error" role="alert">
-            <%= error %>
-          </div>
-        <% } %>
 
         <form action="/admin/login" method="POST" novalidate>
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -85,7 +94,8 @@
       <a href="/" class="adm-login-back-link">&larr; Kembali ke Website Publik</a>
     </div>
   </div>
-  <script src="/js/admin-login.js?v=1.0"></script>
+  <script src="/vendor/sweetalert2/sweetalert2.min.js"></script>
+  <script src="/js/admin-login.js?v=1.1"></script>
   <script src="/js/admin-form-validation.js?v=1.0"></script>
 </body>
 </html>
