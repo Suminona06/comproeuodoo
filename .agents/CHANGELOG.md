@@ -103,3 +103,4 @@
 - 2026-12-23 | Redesign footer publik 2 kolom tanpa kotak berstandar WCAG AA, hapus tautan UI Sitemap, & tambah halaman dwibahasa Terms & Conditions serta Privacy Policy (FR-57, FR-58) | T-658..T-663
 - 2026-12-28 | Stabilitas tab modal Media Picker, async tab/paginasi 25 & bulk delete Media Library (FR-59, FR-60), ekstraksi page-media.css, serta polish hover GPU-only & overlay hijau kategori beranda | T-664..T-670
 - 2026-12-28 | Overlay hero sub-halaman hijau cerah ringan (--page-hero-*), penataan gap desktop & headline WCU, serta animasi GSAP GPU-only bullet ring & hover ikon daun WCU | T-671..T-675
+- 2026-12-31 | Perbaikan header solid & spacing 404, bug fokus non-keyboard skip-link, SweetAlert2 validasi & cooldown rate limit 429 login admin, serta animasi dual-ring ripple GPU-composited floating WhatsApp | T-676..T-680
